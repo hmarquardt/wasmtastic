@@ -80,7 +80,7 @@ const ssrCards = registry.experiments.length > 0
           <div><strong>SIDE B &middot; AI AUTHORING</strong><span>${esc(e.sideB)}</span></div>
           <div><strong>EGRESS</strong><span>${esc(e.privacy?.executionEgress || 'unspecified')}</span></div>
         </div>
-        ${e.status !== 'planned' ? `<a class="filter-btn" style="margin-top:8px;align-self:flex-start;text-decoration:none;display:inline-flex;align-items:center;" href="${esc(e.path)}">Open Lab &rarr;</a>` : ''}
+        ${e.status !== 'planned' ? `<a class="filter-btn cat-open-link" href="${esc(e.path)}">Open Lab &rarr;</a>` : ''}
       </article>`).join('\n')
   : '<p class="catalog-empty">No laboratories published yet.</p>';
 
@@ -118,6 +118,7 @@ for (const [relSrc, dstName] of FONTS) {
 const libOut = path.join(outDir, 'assets', 'lib');
 fs.mkdirSync(libOut, { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'packages/shell-bar/src/index.js'), path.join(libOut, 'shell-bar.js'));
+fs.copyFileSync(path.join(ROOT, 'packages/shell-bar/src/shell-bar.css'), path.join(libOut, 'shell-bar.css'));
 fs.copyFileSync(path.join(ROOT, 'packages/telemetry/src/index.js'), path.join(libOut, 'telemetry.js'));
 copyDir(path.join(ROOT, 'packages/ai-runtime/src'), path.join(libOut, 'ai-runtime'));
 

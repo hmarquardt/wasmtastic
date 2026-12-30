@@ -64,9 +64,34 @@ CONTRAST_JS = r"""
 """
 
 
+LOCAL_PREVIEW_CSP = (
+    "default-src 'none'; "
+    "style-src 'self'; "
+    "img-src 'self' data:; "
+    "font-src 'self'; "
+    "script-src 'self' 'wasm-unsafe-eval'; "
+    "connect-src 'self' https://openrouter.ai; "
+    "worker-src 'self'; "
+    "object-src 'none'; "
+    "base-uri 'none'; "
+    "form-action 'self'; "
+    "frame-ancestors 'none'"
+)
+
+
+class PreviewHTTPServer(http.server.ThreadingHTTPServer):
+    request_queue_size = 128
+    daemon_threads = True
+    allow_reuse_address = True
+
+
 class Quiet404Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:
         pass
+
+    def end_headers(self) -> None:
+        self.send_header("Content-Security-Policy", LOCAL_PREVIEW_CSP)
+        super().end_headers()
 
     def send_error(self, code: int, message: str | None = None, explain: str | None = None) -> None:
         if code == 404:
@@ -106,7 +131,7 @@ def main() -> int:
     live_mode = bool(args.url)
     if args.dist:
         handler = functools.partial(Quiet404Handler, directory=str(args.dist.resolve()))
-        httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
+        httpd = PreviewHTTPServer(("127.0.0.1", 0), handler)
         port = httpd.server_address[1]
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         base = f"http://127.0.0.1:{port}"
@@ -119,7 +144,20 @@ def main() -> int:
     try:
         # 0. In live mode, wait for Workers Static Assets edge propagation before checking
         if live_mode:
-            required_ready = ["/version.json", "/registry.json", "/app.js", "/assets/lib/telemetry.js"]
+            required_ready = [
+                "/version.json",
+                "/registry.json",
+                "/app.js",
+                "/assets/lib/telemetry.js",
+                "/assets/lib/shell-bar.js",
+                "/assets/lib/shell-bar.css",
+                "/assets/lib/ai-runtime/index.js",
+                "/assets/lib/ai-runtime/schema.js",
+                "/assets/lib/ai-runtime/ui/wt-ai-config.css",
+                "/runtime/ai-config/",
+                "/experiments/agentforge/",
+                "/experiments/agentforge/wasm/reconcile_core.wasm",
+            ]
             deadline = time.monotonic() + 30.0
             ready = False
             last_issue = ""

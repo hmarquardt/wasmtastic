@@ -6,64 +6,6 @@
 import { formatMicrosUsd } from '../cost.js';
 import { createConfigController } from './controller.js';
 
-const STYLE = `
-  :host {
-    display: block;
-    background: var(--wt-ai-bg, #181a1e);
-    color: var(--wt-ai-fg, #f2efe9);
-    border: 1.5px solid var(--wt-ai-border, #353941);
-    font-family: var(--wt-ai-font, ui-sans-serif, system-ui, sans-serif);
-    font-size: 16px;
-    line-height: 1.5;
-  }
-  .wrap { padding: 20px; display: grid; gap: 16px; }
-  .head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--wt-ai-border, #353941); padding-bottom: 12px; }
-  .title { font-weight: 700; margin: 0; font-size: 1rem; }
-  .badge { font-family: var(--wt-ai-mono, ui-monospace, monospace); font-size: 0.78rem; padding: 3px 8px; border: 1px solid var(--wt-ai-border, #353941); }
-  .grid { display: grid; gap: 14px; }
-  label { display: grid; gap: 6px; font-size: 0.88rem; font-weight: 600; }
-  input, select {
-    min-height: 44px;
-    padding: 8px 12px;
-    background: var(--wt-ai-input-bg, #0e0f11);
-    color: var(--wt-ai-fg, #f2efe9);
-    border: 1.5px solid var(--wt-ai-border, #353941);
-    font-family: var(--wt-ai-mono, ui-monospace, monospace);
-    font-size: 0.9rem;
-    width: 100%;
-    box-sizing: border-box;
-  }
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  button {
-    min-height: 44px;
-    padding: 0 16px;
-    border: 1.5px solid var(--wt-ai-accent, #c6ff00);
-    background: transparent;
-    color: var(--wt-ai-accent, #c6ff00);
-    font-family: var(--wt-ai-mono, ui-monospace, monospace);
-    font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  button.primary {
-    background: var(--wt-ai-accent, #c6ff00);
-    color: var(--wt-ai-accent-fg, #0e0f11);
-  }
-  button:focus-visible, input:focus-visible, select:focus-visible {
-    outline: 3px solid var(--wt-ai-accent, #c6ff00);
-    outline-offset: 2px;
-  }
-  .status {
-    font-family: var(--wt-ai-mono, ui-monospace, monospace);
-    font-size: 0.82rem;
-    padding: 10px 12px;
-    border: 1px solid var(--wt-ai-border, #353941);
-    margin: 0;
-  }
-  .note { font-size: 0.84rem; opacity: 0.88; margin: 0; }
-  a { color: var(--wt-ai-accent, #c6ff00); }
-`;
-
 const BaseHTMLElement = typeof globalThis.HTMLElement === 'function' ? globalThis.HTMLElement : class {};
 
 export class WtAiConfig extends BaseHTMLElement {
@@ -90,7 +32,7 @@ export class WtAiConfig extends BaseHTMLElement {
   #renderShell() {
     const sr = this.shadowRoot;
     sr.innerHTML = `
-      <style>${STYLE}</style>
+      <link rel="stylesheet" href="/assets/lib/ai-runtime/ui/wt-ai-config.css" />
       <div class="wrap" part="panel">
         <div class="head" part="header">
           <p class="title">OpenRouter Configuration (Session-Only)</p>

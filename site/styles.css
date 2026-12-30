@@ -397,6 +397,11 @@ h1 {
   font-size: 0.76rem;
   font-weight: 700;
 }
+.ledger-spine-link {
+  color: #f4f7f4;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .ledger-inner {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -471,6 +476,13 @@ h1 {
 }
 .filter-btn:hover { background: #ded9cd; }
 .filter-btn.is-active { background: var(--bg); color: var(--acid); }
+.cat-open-link {
+  margin-top: 8px;
+  align-self: flex-start;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
 
 .catalog-grid {
   display: grid;
