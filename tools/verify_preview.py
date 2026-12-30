@@ -11,6 +11,7 @@ import json
 import pathlib
 import socketserver
 import threading
+import time
 import urllib.error
 import urllib.request
 from typing import Any
@@ -116,6 +117,38 @@ def main() -> int:
     report: dict[str, Any] = {"base": base, "liveMode": live_mode}
 
     try:
+        # 0. In live mode, wait for Workers Static Assets edge propagation before checking
+        if live_mode:
+            required_ready = ["/version.json", "/registry.json", "/app.js", "/assets/lib/telemetry.js"]
+            deadline = time.monotonic() + 30.0
+            ready = False
+            last_issue = ""
+            while time.monotonic() < deadline:
+                all_ok = True
+                for rp in required_ready:
+                    rs, _, rbody = fetch(f"{base}{rp}")
+                    if rs != 200:
+                        all_ok = False
+                        last_issue = f"{rp} returned HTTP {rs}"
+                        break
+                    if rp == "/version.json" and args.commit:
+                        try:
+                            rv = json.loads(rbody.decode("utf-8"))
+                            if rv.get("commit") != args.commit:
+                                all_ok = False
+                                last_issue = f"/version.json commit {rv.get('commit')} != {args.commit}"
+                                break
+                        except Exception as exc:
+                            all_ok = False
+                            last_issue = f"/version.json invalid JSON: {exc}"
+                            break
+                if all_ok:
+                    ready = True
+                    break
+                time.sleep(2.0)
+            if not ready:
+                errors.append(f"Live edge readiness timed out: {last_issue}")
+
         # 1. HTTP & Asset checks
         st, hdrs, body = fetch(f"{base}/")
         if st != 200:
@@ -176,89 +209,115 @@ def main() -> int:
             page = ctx.new_page()
             console_errors: list[str] = []
             page_errors: list[str] = []
+            failed_requests: list[str] = []
+            loaded_200_paths: set[str] = set()
             page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
             page.on("pageerror", lambda e: page_errors.append(str(e)))
+            page.on("requestfailed", lambda r: failed_requests.append(f"{r.url} ({r.failure})"))
+            page.on(
+                "response",
+                lambda r: loaded_200_paths.add(r.url)
+                if r.status == 200
+                else failed_requests.append(f"HTTP {r.status} {r.url}")
+                if r.status >= 400
+                else None,
+            )
 
-            page.goto(f"{base}/", wait_until="networkidle", timeout=25000)
-            page.evaluate("() => document.fonts.ready")
-            page.wait_for_timeout(350)
+            try:
+                page.goto(f"{base}/", wait_until="networkidle", timeout=25000)
+                page.evaluate("() => document.fonts.ready")
+                page.wait_for_timeout(350)
 
-            h1_count = page.locator("h1").count()
-            h1_text = (page.locator("h1").first.text_content() or "").strip()
-            if h1_count != 1:
-                errors.append(f"Expected 1 <h1>, got {h1_count}")
-            if "AI DESIGNS IT" not in h1_text or "YOUR BROWSER" not in h1_text:
-                errors.append(f"Unexpected <h1> copy: {h1_text}")
+                # Explicitly verify critical ES module & data requests loaded (SSR must not mask broken JS)
+                for suffix in ("/app.js", "/assets/lib/telemetry.js", "/registry.json"):
+                    if not any(u.endswith(suffix) for u in loaded_200_paths):
+                        errors.append(f"Expected HTTP 200 browser load for {suffix}")
 
-            # Verify registry loaded into catalog
-            page.wait_for_selector(".cat-card", timeout=5000)
-            cat_count = page.locator(".cat-card").count()
-            report["catalogCards"] = cat_count
+                h1_count = page.locator("h1").count()
+                h1_text = (page.locator("h1").first.text_content() or "").strip()
+                if h1_count != 1:
+                    errors.append(f"Expected 1 <h1>, got {h1_count}")
+                if "AI DESIGNS IT" not in h1_text or "YOUR BROWSER" not in h1_text:
+                    errors.append(f"Unexpected <h1> copy: {h1_text}")
 
-            # Verify inline SVG favicon
-            icon_href = page.locator('link[rel="icon"]').get_attribute("href") or ""
-            if not icon_href.startswith("data:image/svg+xml,"):
-                errors.append("Missing inline SVG data-URI favicon")
+                # Verify registry loaded into catalog
+                page.wait_for_selector(".cat-card", timeout=5000)
+                cat_count = page.locator(".cat-card").count()
+                report["catalogCards"] = cat_count
 
-            # Execute real 44-byte WASM kernel
-            page.click("#run-wasm-btn")
-            page.wait_for_timeout(150)
-            wasm_out = page.locator("#wasm-out").text_content() or ""
-            if "50,005,000" not in wasm_out:
-                errors.append(f"WASM kernel failed or unexpected output: {wasm_out}")
-            report["wasmOutput"] = wasm_out
+                # Verify inline SVG favicon
+                icon_href = page.locator('link[rel="icon"]').get_attribute("href") or ""
+                if not icon_href.startswith("data:image/svg+xml,"):
+                    errors.append("Missing inline SVG data-URI favicon")
 
-            # Contrast check
-            contrast = page.evaluate(CONTRAST_JS)
-            report["contrastChecked"] = contrast["checked"]
-            if contrast["failures"]:
-                errors.append(f"Contrast failures: {contrast['failures'][:5]}")
+                # Execute real 44-byte WASM kernel
+                page.click("#run-wasm-btn")
+                page.wait_for_timeout(150)
+                wasm_out = page.locator("#wasm-out").text_content() or ""
+                if "50,005,000" not in wasm_out:
+                    errors.append(f"WASM kernel failed or unexpected output: {wasm_out}")
+                report["wasmOutput"] = wasm_out
 
-            # Heading hierarchy
-            skips = page.evaluate("""() => {
-              const hs = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).map(h => Number(h.tagName[1]));
-              const s = [];
-              for (let i = 1; i < hs.length; i++) if (hs[i] > hs[i-1] + 1) s.push(`h${hs[i-1]}->h${hs[i]}`);
-              return s;
-            }""")
-            if skips:
-                errors.append(f"Skipped heading levels: {skips}")
+                # Contrast check
+                contrast = page.evaluate(CONTRAST_JS)
+                report["contrastChecked"] = contrast["checked"]
+                if contrast["failures"]:
+                    errors.append(f"Contrast failures: {contrast['failures'][:5]}")
 
-            if args.screenshot_dir:
-                args.screenshot_dir.mkdir(parents=True, exist_ok=True)
-                page.screenshot(path=str(args.screenshot_dir / "m1-1-desktop.png"), full_page=False)
-                page.screenshot(path=str(args.screenshot_dir / "m1-1-desktop-full.png"), full_page=True)
+                # Heading hierarchy
+                skips = page.evaluate("""() => {
+                  const hs = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).map(h => Number(h.tagName[1]));
+                  const s = [];
+                  for (let i = 1; i < hs.length; i++) if (hs[i] > hs[i-1] + 1) s.push(`h${hs[i-1]}->h${hs[i]}`);
+                  return s;
+                }""")
+                if skips:
+                    errors.append(f"Skipped heading levels: {skips}")
 
-            # Responsive overflow & mobile target size
-            overflows: dict[str, int] = {}
-            for w, h in VIEWPORTS:
-                page.set_viewport_size({"width": w, "height": h})
-                page.wait_for_timeout(120)
-                diff = int(page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"))
-                overflows[f"{w}x{h}"] = diff
-                if diff > 1:
-                    errors.append(f"Horizontal overflow at {w}x{h}: {diff}px")
-                if w == 390:
-                    bad_targets = page.evaluate("""() => {
-                      const bad = [];
-                      for (const el of document.querySelectorAll('button, nav a, .btn')) {
-                        const r = el.getBoundingClientRect();
-                        if (r.width === 0 || r.height === 0) continue;
-                        if (r.height < 44) bad.push({ text: (el.textContent || '').trim(), h: r.height });
-                      }
-                      return bad;
-                    }""")
-                    if bad_targets:
-                        errors.append(f"Mobile targets < 44px: {bad_targets}")
-                    if args.screenshot_dir:
-                        page.screenshot(path=str(args.screenshot_dir / "m1-1-mobile.png"), full_page=False)
-                        page.screenshot(path=str(args.screenshot_dir / "m1-1-mobile-full.png"), full_page=True)
+                if args.screenshot_dir:
+                    args.screenshot_dir.mkdir(parents=True, exist_ok=True)
+                    page.screenshot(path=str(args.screenshot_dir / "m1-1-desktop.png"), full_page=False)
+                    page.screenshot(path=str(args.screenshot_dir / "m1-1-desktop-full.png"), full_page=True)
 
-            report["overflowPx"] = overflows
+                # Responsive overflow & mobile target size
+                overflows: dict[str, int] = {}
+                for w, h in VIEWPORTS:
+                    page.set_viewport_size({"width": w, "height": h})
+                    page.wait_for_timeout(120)
+                    diff = int(page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"))
+                    overflows[f"{w}x{h}"] = diff
+                    if diff > 1:
+                        errors.append(f"Horizontal overflow at {w}x{h}: {diff}px")
+                    if w == 390:
+                        bad_targets = page.evaluate("""() => {
+                          const bad = [];
+                          for (const el of document.querySelectorAll('button, nav a, .btn')) {
+                            const r = el.getBoundingClientRect();
+                            if (r.width === 0 || r.height === 0) continue;
+                            if (r.height < 44) bad.push({ text: (el.textContent || '').trim(), h: r.height });
+                          }
+                          return bad;
+                        }""")
+                        if bad_targets:
+                            errors.append(f"Mobile targets < 44px: {bad_targets}")
+                        if args.screenshot_dir:
+                            page.screenshot(path=str(args.screenshot_dir / "m1-1-mobile.png"), full_page=False)
+                            page.screenshot(path=str(args.screenshot_dir / "m1-1-mobile-full.png"), full_page=True)
+
+                report["overflowPx"] = overflows
+            except Exception as exc:
+                errors.append(f"Browser verification exception: {type(exc).__name__}: {exc}")
+                try:
+                    report["catalogHtmlSample"] = page.locator("#catalog-list").inner_html()[:400]
+                except Exception:
+                    pass
+
             if console_errors:
                 errors.append(f"Console errors: {console_errors}")
             if page_errors:
                 errors.append(f"Page errors: {page_errors}")
+            if failed_requests:
+                errors.append(f"Failed requests: {failed_requests}")
             browser.close()
     finally:
         if httpd:

@@ -57,6 +57,39 @@ function copyDir(src, dst) {
 }
 copyDir(path.join(ROOT, 'site'), outDir);
 
+// 3b. Pre-render catalog cards into index.html for zero-flash progressive enhancement
+function esc(v) {
+  return String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+const ssrCards = registry.experiments.length > 0
+  ? registry.experiments.map((e) => `
+      <article class="cat-card">
+        <div class="cat-top mono">
+          <span class="cat-no">${esc(e.catalogNo)}</span>
+          <span class="cat-status">${esc(e.status.replace(/-/g, ' '))}</span>
+        </div>
+        <h3>${esc(e.title)}</h3>
+        <p>${esc(e.tagline)}</p>
+        <div class="cat-sides">
+          <div><strong>SIDE A &middot; ENGINE</strong><span>${esc(e.sideA)}</span></div>
+          <div><strong>SIDE B &middot; AI AUTHORING</strong><span>${esc(e.sideB)}</span></div>
+          <div><strong>EGRESS</strong><span>${esc(e.privacy?.executionEgress || 'unspecified')}</span></div>
+        </div>
+      </article>`).join('\n')
+  : '<p class="catalog-empty">No laboratories published yet.</p>';
+
+const indexHtmlPath = path.join(outDir, 'index.html');
+if (fs.existsSync(indexHtmlPath)) {
+  const html = fs.readFileSync(indexHtmlPath, 'utf8');
+  if (html.includes('<!-- WASMTASTIC_CATALOG_SSR -->')) {
+    fs.writeFileSync(indexHtmlPath, html.replace('<!-- WASMTASTIC_CATALOG_SSR -->', ssrCards), 'utf8');
+  }
+}
+
 // 4. Copy minimal self-hosted WOFF2 fonts
 const FONTS = [
   ['@fontsource/syne/files/syne-latin-700-normal.woff2', 'syne-700.woff2'],
