@@ -175,7 +175,7 @@ if (isProduction) {
       html = stripNoindexMeta(html);
       html = html.replace(
         '<span>Preview Environment &middot; noindex &middot; Zero Analytics</span>',
-        '<span>Production Release &middot; CFLab Analytics</span>',
+        '<span>Public Alpha &middot; Production &middot; CFLab Analytics</span>',
       );
     }
     html = injectAnalytics(html, analyticsSiteId);

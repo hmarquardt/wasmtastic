@@ -56,14 +56,10 @@
 - **Consequences:** High engineering credibility; extra rigor required per experiment release.
 
 ## ADR-008 — Software & Content Licensing Strategy
-- **Status:** **Deferred — Owner Approval Required**
+- **Status:** **Adopted — MITNC-1.0 (MIT + No Claude)**
 - **Context:** No license file has been committed yet. Future third-party integrations carry mixed licenses (MIT, Apache-2.0, BSD, MPL-2.0, LGPL/GPL caveats in FFmpeg/OpenCascade, CC-BY-NC-SA 4.0 in BirdNET weights).
-- **Owner Preference (not yet finalized):** **MIT-NC / No Claude** — a custom noncommercial license with a No Claude / Anthropic restriction. It is not a standard OSI license; exact proposed text and implications are in [`docs/license-proposal.md`](license-proposal.md). No `LICENSE` file is committed until the owner approves the exact wording.
-- **Options Preserved (earlier):**
-  - **Option A — MIT** (maximally simple, familiar across portfolio).
-  - **Option B — Apache-2.0** (explicit patent grant, aligns with Wasmtime/Rapier/Photon).
-  - **Option C — Dual MIT OR Apache-2.0** (standard Rust/WASM ecosystem convention for `packages/` & capability modules; separate license note for site copy/artwork and third-party notices).
-- **Consequences:** No license file committed until owner chooses; all rights reserved by default in the interim.
+- **Adopted Decision (Owner Authorized):** **MITNC-1.0 (MIT + No Claude)** — frozen upstream text from `the-shop/mitnc` `versions/MITNC-1.0/LICENSE`, with the copyright holder set to Elastic Banana. This is a source-available license with a No Claude / Excluded Party restriction, **not** an OSI-approved open-source license. The earlier custom noncommercial proposal was discarded.
+- **Consequences:** `LICENSE` is committed at repository root; `THIRD-PARTY-NOTICES.md` preserves third-party font attribution and the SIL Open Font License 1.1. Third-party dependencies retain their own licenses. Public documentation accurately describes WASMtastic as source-available, not OSI open source.
 
 ## ADR-009 — Brand Hierarchy, Domain Naming & Publishing Integration
 - **Status:** **Deferred — Owner Approval Required**

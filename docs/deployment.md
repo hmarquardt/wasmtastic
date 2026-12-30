@@ -5,7 +5,7 @@
 | Environment | Worker Name | Config | Public URL | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Preview** | `wasmtastic-preview` | `wrangler.preview.json` | `https://wasmtastic-preview.hmarquardt.workers.dev/` | Active through `.github/workflows/preview.yml` on `main` |
-| **Production** | `wasmtastic` | `wrangler.json` | `https://wasmtastic.elasticbanana.com/` (apex; `www` 308 → apex) | **Prepared, NOT deployed.** Awaiting explicit owner authorization gate |
+| **Production** | `wasmtastic` | `wrangler.json` | `https://wasmtastic.elasticbanana.com/` (apex; `www` 308 → apex) | **Active public alpha** — released through `.github/workflows/production.yml` |
 
 Both Workers share `worker/index.mjs` but use separate configs, separate assets (`dist-preview/` vs. `dist/`), separate Worker names, and separate CI workflows. Preview has no routes, no Custom Domains, `workers_dev` only, `noindex, nofollow`, zero analytics, and no production bindings. Production has `workers_dev: false`, `preview_urls: false`, and no `routes`, `custom_domains`, or `account_id` in `wrangler.json`.
 
@@ -17,7 +17,7 @@ On `hmarquardt/wasmtastic` → **Settings → Secrets and variables → Actions*
 | :--- | :--- | :--- | :--- |
 | `CLOUDFLARE_API_TOKEN` | Secret | Preview + Production | Scoped to the target Cloudflare account with Workers Scripts Edit. For the first authorized production cutover with `attach_custom_domains=true`, also Workers Routes Edit (or attach Custom Domains manually in the Cloudflare dashboard). Never a global API key. |
 | `CLOUDFLARE_ACCOUNT_ID` | Variable (or Secret) | Preview + Production | Target account ID. |
-| `CFLAB_ANALYTICS_SITE_ID` | Variable | Production only | Registered CFLab Analytics Site `as_...` ID. Not yet registered — register only at the production authorization gate. |
+| `CFLAB_ANALYTICS_SITE_ID` | Variable | Production only | Registered CFLab Analytics Site `as_C2uronyQjgpnE7TWMdZW81` (public ID; configured in Actions). |
 | `WASMTASTIC_SITE_URL` | Variable (optional) | Production verify | Defaults to `https://wasmtastic.elasticbanana.com`. |
 | `CLOUDFLARE_DEPLOY_ENABLED` | Variable (optional) | Production gate | **Default/absent = false.** Must be `true` only if the owner separately authorizes automatic push-to-main production releases. Manual `workflow_dispatch` with `deploy_production=true` remains the authorized path. |
 
@@ -59,7 +59,7 @@ Preview safety invariants every response enforces:
 - `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `COOP`/`CORP`, HSTS on HTTPS.
 - `Cache-Control: no-store` on `/version.json` and `/registry.json`, `no-transform` on HTML.
 
-## 5. Production Preparation (NOT Yet Deployed)
+## 5. Production Release (Active Public Alpha)
 
 ### 5a. Production build & Worker config
 
@@ -87,22 +87,13 @@ Worker production behavior (`worker/index.mjs`):
   2. manual `workflow_dispatch` with `deploy_production=true`.
 - Deploy job requires `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and a valid `CFLAB_ANALYTICS_SITE_ID`; runs a redacted token preflight; rebuilds with the registered Site ID; deploys `wrangler.deploy.json`; verifies live production with `tools/verify_production.py --url ... --commit "$GITHUB_SHA" --analytics-site-id "$CFLAB_ANALYTICS_SITE_ID" --check-www`.
 
-### 5c. CFLab Analytics Site (Task at gate)
+### 5c. CFLab Analytics Site (Registered)
 
-Read-only check performed during preparation: `cflab-analytics` D1 contains 15 Sites and **no existing `wasmtastic` Site or domain** (queries run read-only; no infrastructure changed). **No Site has been created.**
+Read-only check before registration confirmed 15 existing Sites and **no existing `wasmtastic` Site or domain**. Registered Site `16` (`as_C2uronyQjgpnE7TWMdZW81`, slug `wasmtastic`, name `WASMtastic`, primary domain `wasmtastic.elasticbanana.com`, UTC, 90-day raw retention, DNT + GPC enabled, no alias). Repository variable `CFLAB_ANALYTICS_SITE_ID` is configured in GitHub Actions; do not commit a real Site ID into source. Pre-change `cflab-analytics` D1 Time Travel bookmark: `000016b4-00000000-00005151-8826f04502ee4350a21a44eb433d6a0b`.
 
-Proposed new Site (to be created only at the production authorization gate via existing authorized CFLab procedure):
-- slug: `wasmtastic`
-- name: `WASMtastic`
-- primary domain: `wasmtastic.elasticbanana.com`
-- alias: none (`www` immediately 308-redirects to apex, so it does not serve analytics pages)
-- timezone UTC, 90-day raw retention, DNT + GPC respected, no legacy key.
+### 5d. First authorized production cutover commands (executed)
 
-After registration, set repository variable `CFLAB_ANALYTICS_SITE_ID` to the returned `as_...` public ID. Do not commit the ID into source; the build reads it from the workflow variable.
-
-### 5d. First authorized production cutover commands (OWNER GATE ONLY)
-
-Prerequisites: explicit owner authorization for license, CFLab Site registration, registry change, production Worker/domain, and production release; `CFLAB_ANALYTICS_SITE_ID` repository variable set.
+Prerequisites completed: owner authorization, license adoption, CFLab Site registration, `CFLAB_ANALYTICS_SITE_ID` repository variable configured, and green validation.
 
 1. Confirm the production workflow is green on `main` for the intended commit:
    ```sh
@@ -119,7 +110,7 @@ Prerequisites: explicit owner authorization for license, CFLab Site registration
    ```sh
    gh run watch
    ```
-   The workflow exits non-zero if live verification fails; a release is not complete until the verified run succeeds.
+   The workflow exits non-zero if live verification fails; a release is not complete until the verified run succeeds. The initial public-alpha cutover attached apex + `www` Custom Domains with `attach_custom_domains=true`; subsequent releases omit that flag and leave Custom Domains untouched.
 
 Subsequent production releases (Custom Domains already attached; do not touch DNS):
 ```sh

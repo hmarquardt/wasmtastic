@@ -280,6 +280,8 @@ def main(argv: list[str] | None = None) -> int:
         if is_production:
             if 'name="robots" content="noindex' in html_text.lower():
                 errors.append("Production / must not declare noindex meta")
+            if "public alpha" not in html_text.lower():
+                errors.append("Production / must clearly identify the public alpha")
             expected_tag = f'<script defer src="/assets/analytics.js" data-site="{args.analytics_site_id}"></script>'
             if expected_tag not in html_text:
                 errors.append("Production / missing self-hosted CFLab analytics tag with exact Site ID")
@@ -301,6 +303,10 @@ def main(argv: list[str] | None = None) -> int:
                     errors.append("Production AgentForge page missing CFLab analytics tag/Site ID")
                 if "og-agentforge.png" not in af_html:
                     errors.append("Production AgentForge page missing og-agentforge.png social card")
+                if "not yet live-verified" not in af_html.lower():
+                    errors.append("Production AgentForge page must label authenticated OpenRouter as not yet live-verified")
+                if "public alpha" not in af_html.lower():
+                    errors.append("Production AgentForge page must identify the public alpha")
             st_cfg, _, body_cfg = fetch(f"{base}/runtime/ai-config/")
             if st_cfg != 200:
                 errors.append(f"GET /runtime/ai-config/ returned {st_cfg}")
@@ -308,6 +314,10 @@ def main(argv: list[str] | None = None) -> int:
                 cfg_html = body_cfg.decode("utf-8", errors="ignore")
                 if 'name="robots" content="noindex, nofollow"' not in cfg_html:
                     errors.append("Production /runtime/ai-config/ must remain noindex")
+                if "not yet live-verified" not in cfg_html.lower():
+                    errors.append("Production /runtime/ai-config/ must label authenticated OpenRouter as not yet live-verified")
+                if "public alpha" not in cfg_html.lower():
+                    errors.append("Production /runtime/ai-config/ must identify the public alpha")
             st_sm, _, body_sm = fetch(f"{base}/sitemap.xml")
             if st_sm != 200:
                 errors.append(f"Production /sitemap.xml returned {st_sm}")

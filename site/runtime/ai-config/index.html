@@ -6,15 +6,15 @@
   <meta name="color-scheme" content="dark" />
   <meta name="theme-color" content="#0e0f11" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Shared AI Runtime Config — WASM//TASTIC</title>
-  <meta name="description" content="Session-scoped OpenRouter BYOK configuration and zero-cost mock runtime checks for WASMtastic browser laboratories." />
+  <title>Shared AI Runtime Config (Experimental) — WASM//TASTIC</title>
+  <meta name="description" content="Public alpha: experimental session-scoped OpenRouter BYOK configuration and zero-cost mock runtime checks for WASMtastic browser laboratories. Authenticated OpenRouter is not yet live-verified." />
   <link rel="canonical" href="https://wasmtastic.elasticbanana.com/runtime/ai-config/" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2032%22%3E%3Crect%20width=%2232%22%20height=%2232%22%20fill=%22%23c6ff00%22/%3E%3Cpath%20d=%22M5%208h4l3%2011%204-9%204%209%203-11h4l-5%2016h-4l-2-6-2%206h-4z%22%20fill=%22%230e0f11%22/%3E%3C/svg%3E" />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="WASM//TASTIC" />
-  <meta property="og:title" content="Shared AI Runtime Config — WASM//TASTIC" />
-  <meta property="og:description" content="Session-scoped OpenRouter BYOK configuration and zero-cost mock runtime checks for WASMtastic browser laboratories." />
+  <meta property="og:title" content="Shared AI Runtime Config (Experimental) — WASM//TASTIC" />
+  <meta property="og:description" content="Public alpha: experimental session-scoped OpenRouter BYOK configuration and zero-cost mock runtime checks for WASMtastic browser laboratories. Authenticated OpenRouter is not yet live-verified." />
   <meta property="og:url" content="https://wasmtastic.elasticbanana.com/runtime/ai-config/" />
   <meta property="og:image" content="https://wasmtastic.elasticbanana.com/assets/og-wasmtastic.png" />
   <meta property="og:image:width" content="1200" />
@@ -22,8 +22,8 @@
   <meta property="og:image:alt" content="WASM//TASTIC — Shared AI Runtime Configuration" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Shared AI Runtime Config — WASM//TASTIC" />
-  <meta name="twitter:description" content="Session-scoped OpenRouter BYOK configuration and zero-cost mock runtime checks for WASMtastic browser laboratories." />
+  <meta name="twitter:title" content="Shared AI Runtime Config (Experimental) — WASM//TASTIC" />
+  <meta name="twitter:description" content="Public alpha: experimental session-scoped OpenRouter BYOK configuration and zero-cost mock runtime checks for WASMtastic browser laboratories. Authenticated OpenRouter is not yet live-verified." />
   <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-wasmtastic.png" />
   <meta name="twitter:image:alt" content="WASM//TASTIC — Shared AI Runtime Configuration" />
 
@@ -35,12 +35,16 @@
 
   <main id="main" class="shell">
     <header class="page-head">
-      <p class="kicker">WORKSPACE PACKAGE &middot; @wasmtastic/ai-runtime</p>
+      <p class="kicker">WORKSPACE PACKAGE &middot; @wasmtastic/ai-runtime &middot; PUBLIC ALPHA</p>
       <h1>Shared OpenRouter Configuration</h1>
       <p class="lead">
         Configure once inside this browser tab and navigate seamlessly across WASMtastic subpath laboratories without
         re-entering your key. Persistent <code>localStorage</code> key storage is deferred; credentials clear automatically
         when the tab closes or when you click Sign Out.
+      </p>
+      <p class="alpha-note mono" role="note">
+        PUBLIC ALPHA &middot; Authenticated OpenRouter functionality is experimental and not yet live-verified.
+        Deterministic workflow execution and zero-cost mock checks are the verified paths; this site makes no paid inference calls.
       </p>
     </header>
 
@@ -52,7 +56,7 @@
 
       <aside class="sandbox-box" aria-labelledby="mock-heading">
         <h2 id="mock-heading">Zero-Cost Verification &amp; Readiness</h2>
-        <p>Test provider abstraction, SSE streaming, and capability filtering using the built-in <code>MockAIProvider</code> (zero network, $0.00). <strong>Refresh Live Models</strong> calls OpenRouter's public <code>/api/v1/models</code> endpoint with no key or cost. Key validation, chat completions, and OAuth exchange require a user BYOK credential.</p>
+        <p>Test provider abstraction, SSE streaming, and capability filtering using the built-in <code>MockAIProvider</code> (zero network, $0.00). <strong>Refresh Live Models</strong> calls OpenRouter's public <code>/api/v1/models</code> endpoint with no key or cost. Key validation, chat completions, and OAuth exchange are experimental and not yet live-verified in this public alpha; they require a user BYOK credential.</p>
         <div class="btn-row">
           <button type="button" class="btn-accent" id="btn-mock-stream">Run Mock Stream</button>
           <button type="button" class="btn-wire" id="btn-filter-cap">Filter Structured + Tools</button>

@@ -35,7 +35,7 @@ export class WtAiConfig extends BaseHTMLElement {
       <link rel="stylesheet" href="/assets/lib/ai-runtime/ui/wt-ai-config.css" />
       <div class="wrap" part="panel">
         <div class="head" part="header">
-          <p class="title">OpenRouter Configuration (Session-Only)</p>
+          <p class="title">OpenRouter Configuration (Session-Only &middot; Experimental)</p>
           <span class="badge" id="fp" part="fingerprint">Not configured</span>
         </div>
         <div class="grid">
@@ -66,6 +66,10 @@ export class WtAiConfig extends BaseHTMLElement {
             differ (unknown/dynamic pricing, reasoning, routing, or price changes).
           </p>
           <p class="status" id="status" role="status" aria-live="polite" part="status"></p>
+          <p class="note">
+            <strong>Public alpha:</strong> authenticated OpenRouter calls are experimental and not yet live-verified.
+            Deterministic local workflow execution and zero-cost mock checks are the verified paths.
+          </p>
           <p class="note">
             Persistent <code>localStorage</code> key storage is deferred. Manage or revoke keys remotely at
             <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">openrouter.ai/settings/keys</a>.

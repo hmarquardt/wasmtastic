@@ -8,10 +8,10 @@ WASMtastic is an experimental browser-native computing and AI automation laborat
 
 | Environment | URL | Status |
 | :--- | :--- | :--- |
-| Preview | https://wasmtastic-preview.hmarquardt.workers.dev/ | Active via `.github/workflows/preview.yml` (`noindex`, zero analytics, isolated Worker) |
-| Production | https://wasmtastic.elasticbanana.com/ | **Prepared, not deployed** — awaiting explicit owner authorization gate |
+| Preview | https://wasmtastic-preview.hmarquardt.workers.dev/ | Permanent isolated preview via `.github/workflows/preview.yml` (`noindex`, zero analytics) |
+| Production | https://wasmtastic.elasticbanana.com/ | **Public alpha** — released through gated `.github/workflows/production.yml` |
 
-Current public-alpha release preparation state, WPS evidence, OpenRouter smoke-test blocker, license proposal, registry entry, and exact cutover/rollback commands: [`docs/13-public-alpha-preparation.md`](docs/13-public-alpha-preparation.md). Deployment runbook: [`docs/deployment.md`](docs/deployment.md).
+Public-alpha release notes, known limitations, license provenance, and rollback overview: [`docs/13-public-alpha-release.md`](docs/13-public-alpha-release.md). Deployment runbook: [`docs/deployment.md`](docs/deployment.md).
 
 ## Positioning & Identity
 
@@ -24,8 +24,8 @@ Current public-alpha release preparation state, WPS evidence, OpenRouter smoke-t
 
 | Path | Purpose |
 | :--- | :--- |
-| `site/` | Direction C portal, shared AI-config page, 404, self-hosted fonts assets, social cards, self-hosted CFLab analytics client |
-| `experiments/agentforge/` | **WT-001 AgentForge — Reconcile // Ledger**: fixed 4-stage `parse → normalize → reconcile → report` pipeline, 64-bit integer cents WASM core (895-byte build artifact) + JS parity in an isolated Web Worker, optional BYOK OpenRouter parameter drafting, portable `.aflow.json` |
+| `site/` | Direction C portal, experimental shared AI-config page, 404, self-hosted fonts assets, social cards, self-hosted CFLab analytics client |
+| `experiments/agentforge/` | **WT-001 AgentForge — Reconcile // Ledger (Public Alpha)**: fixed 4-stage `parse → normalize → reconcile → report` pipeline, 64-bit integer cents WASM core (895-byte build artifact) + JS parity in an isolated Web Worker, portable `.aflow.json`, zero-cost deterministic workflow execution; optional BYOK OpenRouter parameter drafting is experimental and not yet live-verified |
 | `packages/ai-runtime/` | Shared `@wasmtastic/ai-runtime`: OpenRouter adapter, SSE parser, JSON Schema verification, integer micro-USD cost accounting, session credential store, OAuth PKCE helper, styleable `<wt-ai-config>` Web Component |
 | `packages/shell-bar/`, `packages/telemetry/` | Minimal federated shell bar and honest client-side telemetry helpers |
 | `worker/index.mjs` | Single Worker module with strict security headers, preview/production environment separation, production canonical host redirects, per-route COI readiness |
@@ -58,17 +58,17 @@ npx wrangler deploy --dry-run --config wrangler.json --outdir .wrangler/dry-run-
 python3 tools/generate_social_cards.py
 ```
 
-Preview deploys automatically from `main` via CI. Production deploys only through the gated `.github/workflows/production.yml` (`deploy_production=true` manual dispatch on `main`, or opt-in `CLOUDFLARE_DEPLOY_ENABLED=true`). Never use a local Wrangler deploy as the release path.
+Preview deploys automatically from `main` via CI and is retained permanently. Production deploys only through the gated `.github/workflows/production.yml` (`deploy_production=true` manual dispatch on `main`; `CLOUDFLARE_DEPLOY_ENABLED` remains disabled). Never use a local Wrangler deploy as the release path.
 
 ### Optional OpenRouter Smoke Test
 
-Requires a dedicated, explicitly authorized, tightly capped test key and explicit confirmation. Enforces a client-side estimate maximum of `$0.05` (estimate-based guard, not a guaranteed provider cap):
+Authenticated smoke testing is **deferred for the public alpha**; authenticated OpenRouter functionality is clearly marked experimental and not yet live-verified. The tool remains available for a future explicitly authorized run with a dedicated, tightly capped test key; it enforces a client-side estimate maximum of `$0.05` (estimate-based guard, not a guaranteed provider cap):
 
 ```sh
 OPENROUTER_TEST_KEY=... node tools/smoke_openrouter.mjs --confirm-spend
 ```
 
-Never harvest credentials from sibling repositories. See [`docs/13-public-alpha-preparation.md`](docs/13-public-alpha-preparation.md) for the current credential-blocker status and smoke-test coverage.
+Never harvest credentials from sibling repositories. No paid inference calls are made by the public alpha site; deterministic workflow execution and mock checks remain zero-cost.
 
 ## Standards & Security
 
@@ -81,4 +81,4 @@ Never harvest credentials from sibling repositories. See [`docs/13-public-alpha-
 
 ## License
 
-**Pending owner approval — no `LICENSE` file is committed.** The owner's stated preference is MIT-NC / No Claude; the exact proposed custom text, implications, and open questions are in [`docs/license-proposal.md`](docs/license-proposal.md). All rights reserved until formal adoption.
+Source-available under the **MIT + No Claude License (MITNC-1.0)** — see [`LICENSE`](LICENSE). This is a source-available license with a No Claude / Excluded Party restriction; it is **not** an OSI-approved open-source license. Upstream frozen text provenance: `the-shop/mitnc` `versions/MITNC-1.0/LICENSE` (copyright holder updated to Elastic Banana). Third-party font attributions and the SIL Open Font License 1.1 are in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).

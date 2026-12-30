@@ -233,7 +233,7 @@ document.getElementById('btn-ai-draft')?.addEventListener('click', async () => {
   if (!ctrl?.credentialStore.getKey()) {
     if (wfStatusEl) {
       wfStatusEl.textContent =
-        'No session OpenRouter key configured. Expand "Shared OpenRouter Configuration" below to connect BYOK, or use Build Candidate Workflow (Zero AI).';
+        'No session OpenRouter key configured. Authenticated OpenRouter drafting is experimental and not yet live-verified; expand "Shared OpenRouter Configuration" to connect BYOK, or use Build Candidate Workflow (Zero AI).';
     }
     return;
   }

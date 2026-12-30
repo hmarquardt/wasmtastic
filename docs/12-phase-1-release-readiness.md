@@ -1,6 +1,6 @@
 # WASMtastic — Phase 1 Release Readiness Assessment (Milestone 1.4)
 
-> **Superseded for current release state by [`docs/13-public-alpha-preparation.md`](13-public-alpha-preparation.md).** This file is retained as historical Phase 1.4 evidence.
+> **Superseded for current release state by [`docs/13-public-alpha-release.md`](13-public-alpha-release.md).** This file is retained as historical Phase 1.4 evidence.
 
 > **Date:** 2026-12-30  
 > **Live Preview URL:** `https://wasmtastic-preview.hmarquardt.workers.dev/`  

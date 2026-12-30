@@ -88,8 +88,10 @@ Key non-negotiables for deployable phases:
 ## 8. Current Release State & Authoritative References
 
 - Canonical WPS + publishing rules live only in `hmarquardt/elasticbanana` `main` (`skills/web-project-standard/SKILL.md`, `skills/web-project-standard/release-checklist.json`, `skills/publish-where-it-belongs/SKILL.md`, `publishing-registry.json`). Do not maintain drifting copies here.
-- Preview Worker: `wasmtastic-preview` (`https://wasmtastic-preview.hmarquardt.workers.dev/`) — active through `.github/workflows/preview.yml`.
-- Production Worker: `wasmtastic` (`https://wasmtastic.elasticbanana.com/`) — **prepared, NOT deployed**. Production releases only through `.github/workflows/production.yml`; never local Wrangler deploys.
-- Production authorization gates still closed until explicit owner approval: CFLab Analytics Site registration, DNS/Custom Domain changes, production cutover, Elastic Banana `publishing-registry.json` modification, license finalization (`docs/license-proposal.md`), automatic social posting, and any paid AI inference without an explicitly authorized capped test key.
-- OpenRouter smoke test requires a dedicated `OPENROUTER_TEST_KEY`; never harvest sibling credentials.
-- Release prep/evidence: `docs/13-public-alpha-preparation.md`; deployment/rollback: `docs/deployment.md`; license proposal: `docs/license-proposal.md`; proposed registry entry: `docs/proposed-publishing-registry-entry.json`.
+- Preview Worker: `wasmtastic-preview` (`https://wasmtastic-preview.hmarquardt.workers.dev/`) — permanent isolated preview through `.github/workflows/preview.yml`, always `noindex` with zero analytics.
+- Production Worker: `wasmtastic` (`https://wasmtastic.elasticbanana.com/`) — **public alpha**, released only through gated `.github/workflows/production.yml`; `CLOUDFLARE_DEPLOY_ENABLED` remains disabled; never local Wrangler deploys.
+- Production custom domains are attached only through an explicitly authorized cutover; normal releases and rollbacks never alter DNS/Custom Domains.
+- Authenticated OpenRouter functionality is experimental and not yet live-verified in the public alpha; smoke testing is deferred and no paid inference calls are made without explicit owner authorization and a dedicated capped test key. Zero-cost deterministic workflow execution remains the verified path.
+- License: source-available **MITNC-1.0 (MIT + No Claude)**, not OSI-approved open source; see `LICENSE` and `THIRD-PARTY-NOTICES.md`. Preserve third-party attributions.
+- CFLab Analytics Site is registered for `wasmtastic.elasticbanana.com`; `CFLAB_ANALYTICS_SITE_ID` is configured as a GitHub Actions variable, never hardcoded into source. Analytics remain inert on preview/localhost/404 and during isolated workflow execution.
+- Do not expose Elastic Banana's private `publishing-registry.json` data in this repository or its builds. Release notes/evidence: `docs/13-public-alpha-release.md`; deployment/rollback: `docs/deployment.md`.

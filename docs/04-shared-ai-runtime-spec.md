@@ -123,7 +123,7 @@ Keep `@wasmtastic/ai-runtime` inside `wasmtastic/packages/ai-runtime/` until **a
 1. AgentForge MVP runs cleanly on v0.1 in production-equivalent browser tests.
 2. At least **one additional repository** (e.g., a Junk Drawer app or a future Elastic Banana tool) is ready to adopt it.
 3. Public API shape (`types.ts`, `AIProvider`, `BudgetGuard`, `CredentialStore`) has survived real-world use without weekly breaking changes.
-4. Licensing for WASMtastic packages is finalized by the owner (`ADR-008`).
+4. Licensing for WASMtastic packages is settled under MITNC-1.0 (`ADR-008`; source-available, not OSI open source).
 
 ---
 
