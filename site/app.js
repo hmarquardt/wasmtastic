@@ -142,6 +142,7 @@ function renderCatalog() {
           <div><strong>SIDE B &middot; AI AUTHORING</strong><span>${escapeHtml(e.sideB)}</span></div>
           <div><strong>EGRESS</strong><span>${escapeHtml(e.privacy?.executionEgress || 'unspecified')}</span></div>
         </div>
+        ${e.status !== 'planned' ? `<a class="filter-btn" style="margin-top:8px;align-self:flex-start;text-decoration:none;display:inline-flex;align-items:center;" href="${escapeHtml(e.path)}">Open Lab &rarr;</a>` : ''}
       </article>`,
     )
     .join('');

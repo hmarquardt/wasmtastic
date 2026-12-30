@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildRegistry } from './build-registry.mjs';
+import { compileAgentForgeWasm } from './build-wasm.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -79,6 +80,7 @@ const ssrCards = registry.experiments.length > 0
           <div><strong>SIDE B &middot; AI AUTHORING</strong><span>${esc(e.sideB)}</span></div>
           <div><strong>EGRESS</strong><span>${esc(e.privacy?.executionEgress || 'unspecified')}</span></div>
         </div>
+        ${e.status !== 'planned' ? `<a class="filter-btn" style="margin-top:8px;align-self:flex-start;text-decoration:none;display:inline-flex;align-items:center;" href="${esc(e.path)}">Open Lab &rarr;</a>` : ''}
       </article>`).join('\n')
   : '<p class="catalog-empty">No laboratories published yet.</p>';
 
@@ -118,6 +120,13 @@ fs.mkdirSync(libOut, { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'packages/shell-bar/src/index.js'), path.join(libOut, 'shell-bar.js'));
 fs.copyFileSync(path.join(ROOT, 'packages/telemetry/src/index.js'), path.join(libOut, 'telemetry.js'));
 copyDir(path.join(ROOT, 'packages/ai-runtime/src'), path.join(libOut, 'ai-runtime'));
+
+// 5b. Compile AgentForge WASM kernel and copy experiment static bundle
+await compileAgentForgeWasm();
+const afOut = path.join(outDir, 'experiments', 'agentforge');
+copyDir(path.join(ROOT, 'experiments', 'agentforge'), afOut);
+// Remove WAT source from deployed static output (ship binary + runtime JS only)
+fs.rmSync(path.join(afOut, 'wasm', 'reconcile_core.wat'), { force: true });
 
 // 6. Emit registry.json, robots.txt (preview: Disallow all), and version.json
 fs.writeFileSync(path.join(outDir, 'registry.json'), JSON.stringify(registry, null, 2) + '\n', 'utf8');

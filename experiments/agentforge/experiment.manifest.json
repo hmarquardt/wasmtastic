@@ -4,7 +4,7 @@
   "title": "AgentForge — Reconcile // Ledger",
   "tagline": "Build invoice and purchase order reconciliation once with optional AI, then run it locally whenever you need it.",
   "lane": "automation",
-  "status": "in-development",
+  "status": "alpha",
   "path": "/experiments/agentforge/",
   "sideA": "Closed-set deterministic CSV/PO reconciliation engine (WASM + Web Worker)",
   "sideB": "Optional BYOK OpenRouter workflow authoring exporting portable .aflow.json",

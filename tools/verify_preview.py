@@ -305,6 +305,65 @@ def main() -> int:
                             page.screenshot(path=str(args.screenshot_dir / "m1-1-mobile-full.png"), full_page=True)
 
                 report["overflowPx"] = overflows
+
+                # E2E Check A: Shared AI runtime session credential persistence across subpath navigation
+                page.set_viewport_size({"width": 1440, "height": 900})
+                page.goto(f"{base}/runtime/ai-config/", wait_until="networkidle", timeout=25000)
+                page.evaluate("() => document.fonts.ready")
+                fake_key = "sk-or-v1-" + "testsessiononly1234"
+                page.locator("#ai-config #key-input").fill(fake_key)
+                page.locator("#ai-config #save-btn").click()
+                page.wait_for_timeout(100)
+                fp1 = page.locator("#ai-config #fp").text_content() or ""
+                if "1234" not in fp1:
+                    errors.append(f"AI config failed to save session key: {fp1}")
+
+                # Navigate to AgentForge in the SAME tab and verify credential persists without re-entry!
+                page.goto(f"{base}/experiments/agentforge/", wait_until="networkidle", timeout=25000)
+                page.evaluate("() => document.fonts.ready")
+                page.locator(".ai-details summary").click()
+                fp2 = page.locator("#af-ai-config #fp").text_content() or ""
+                if "1234" not in fp2:
+                    errors.append(f"Session credential did not persist across subpaths: {fp2}")
+                page.locator("#af-ai-config #signout-btn").click()
+                fp3 = page.locator("#af-ai-config #fp").text_content() or ""
+                if "Not configured" not in fp3:
+                    errors.append(f"Sign Out did not clear session credential: {fp3}")
+                report["sessionCredentialPersistence"] = "verified (save -> navigate -> persisted -> signOut cleared)"
+
+                # E2E Check B: AgentForge Q1 execution, 0 outbound execution egress, Q2 replay, benchmark
+                outbound_exec = []
+                page.on("request", lambda r: outbound_exec.append(r.url) if not r.url.startswith(base) and not r.url.startswith("data:") else None)
+                page.click("#btn-approve-run")
+                page.wait_for_function("() => (document.getElementById('proof-banner')?.textContent || '').includes('PASS')", timeout=8000)
+                proof_q1 = page.locator("#proof-banner").text_content() or ""
+                if outbound_exec:
+                    errors.append(f"AgentForge execution leaked external requests: {outbound_exec}")
+
+                page.click("#btn-load-q2")
+                page.click("#btn-approve-run")
+                page.wait_for_function("() => (document.getElementById('kpi-counts')?.textContent || '').includes('2 / 2 / 1 / 1')", timeout=8000)
+                proof_q2 = page.locator("#proof-banner").text_content() or ""
+                report["agentforgeQ1"] = proof_q1[:90]
+                report["agentforgeQ2"] = proof_q2[:90]
+                report["agentforgeExecutionExternalRequests"] = len(outbound_exec)
+
+                page.click("#btn-run-bench")
+                page.wait_for_function("() => document.querySelectorAll('#bench-body tr').length === 3", timeout=15000)
+                report["agentforgeBenchmarkRows"] = page.locator("#bench-body tr").count()
+
+                if args.screenshot_dir:
+                    page.screenshot(path=str(args.screenshot_dir / "m1-3-agentforge-desktop.png"), full_page=True)
+
+                af_over_1440 = int(page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"))
+                page.set_viewport_size({"width": 390, "height": 844})
+                page.wait_for_timeout(120)
+                af_over_390 = int(page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"))
+                report["agentforgeOverflowPx"] = {"390x844": af_over_390, "1440x900": af_over_1440}
+                if af_over_390 > 1 or af_over_1440 > 1:
+                    errors.append(f"AgentForge horizontal overflow: 390={af_over_390}px, 1440={af_over_1440}px")
+                if args.screenshot_dir:
+                    page.screenshot(path=str(args.screenshot_dir / "m1-3-agentforge-mobile.png"), full_page=False)
             except Exception as exc:
                 errors.append(f"Browser verification exception: {type(exc).__name__}: {exc}")
                 try:

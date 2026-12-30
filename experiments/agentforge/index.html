@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#1b4d2e" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Reconcile // Ledger — AgentForge | WASM//TASTIC</title>
+  <meta name="description" content="Local-first invoice and purchase order reconciliation workbench powered by a deterministic WebAssembly kernel and portable .aflow.json workflows." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2032%22%3E%3Crect%20width=%2232%22%20height=%2232%22%20fill=%22%231b4d2e%22/%3E%3Cpath%20d=%22M7%2010h18M7%2016h12M7%2022h18%22%20stroke=%22%23fbfaf5%22%20stroke-width=%222.5%22/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/experiments/agentforge/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <wt-shell-bar parent-href="/" lab="WT-001 · AGENTFORGE" egress="EXECUTION: 0 B OUT"></wt-shell-bar>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <div>
+        <p class="eyebrow mono">AGENTFORGE MVP &middot; LOCAL-FIRST FINANCIAL INSTRUMENT</p>
+        <h1>Reconcile // Ledger</h1>
+        <p class="subtitle">
+          Build the reconciliation workflow once. Own the portable <code>.aflow.json</code> file.
+          Replay monthly invoice and purchase-order batches locally at <strong>$0.00 inference cost</strong>.
+        </p>
+      </div>
+      <div class="status-stamp mono" id="run-stamp">
+        <span>EXECUTION EGRESS</span>
+        <strong>0 B OUT</strong>
+        <span>WORKER + 662B WASM</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <!-- 1. Datasets -->
+    <section class="sheet" aria-labelledby="s1-title">
+      <div class="sheet-head">
+        <span class="step-num mono">01</span>
+        <h2 id="s1-title">Load Local CSV Datasets</h2>
+        <div class="btn-row">
+          <button type="button" class="btn-forest" id="btn-load-q1">Load Synthetic Q1</button>
+          <button type="button" class="btn-outline" id="btn-load-q2">Load Synthetic Q2 (Replay)</button>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="field-box">
+          <label for="po-csv">Purchase Orders CSV (<code>po_number, vendor, amount</code>)</label>
+          <input type="file" id="po-file" accept=".csv,text/csv" aria-label="Import purchase orders CSV file" />
+          <textarea id="po-csv" rows="6" spellcheck="false"></textarea>
+        </div>
+        <div class="field-box">
+          <label for="inv-csv">Vendor Invoices CSV (<code>invoice_number, vendor, po_number, amount</code>)</label>
+          <input type="file" id="inv-file" accept=".csv,text/csv" aria-label="Import vendor invoices CSV file" />
+          <textarea id="inv-csv" rows="6" spellcheck="false"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 & 3. Rules + Build Candidate Workflow -->
+    <section class="sheet" aria-labelledby="s2-title">
+      <div class="sheet-head">
+        <span class="step-num mono">02</span>
+        <h2 id="s2-title">Rules &amp; Candidate Workflow (<code>.aflow.json</code>)</h2>
+      </div>
+      <div class="rules-grid">
+        <div class="field-box">
+          <label for="policy-text">Reconciliation Policy (plain language)</label>
+          <textarea id="policy-text" rows="3">Match POs by normalized vendor and PO number, flag duplicates, allow split shipments, and flag variances over $2.00.</textarea>
+        </div>
+        <div class="param-pair">
+          <label for="tol-usd">Variance Tolerance (USD)
+            <input type="number" id="tol-usd" min="0" max="1000" step="0.25" value="2.00" />
+          </label>
+          <label for="date-days">Date Window (days)
+            <input type="number" id="date-days" min="1" max="365" step="1" value="30" />
+          </label>
+        </div>
+      </div>
+      <div class="btn-row spaced">
+        <button type="button" class="btn-forest" id="btn-build-wf">Build Candidate Workflow (Zero AI)</button>
+        <button type="button" class="btn-outline" id="btn-ai-draft">Draft Parameters via BYOK AI</button>
+        <label class="file-btn btn-outline">
+          Import .aflow.json
+          <input type="file" id="wf-import" accept=".json,application/json" hidden />
+        </label>
+        <button type="button" class="btn-outline" id="btn-wf-export">Export .aflow.json</button>
+      </div>
+      <p class="inline-status mono" id="wf-status" role="status" aria-live="polite">Ready to construct workflow.</p>
+
+      <details class="ai-details">
+        <summary>Optional: Shared OpenRouter Configuration (Session-Scoped BYOK)</summary>
+        <p class="ai-privacy-note">
+          Drafting sends <strong>CSV column headers and policy text only</strong> &mdash; never invoice rows or dollar amounts.
+          Configure once here or at <a href="/runtime/ai-config/">/runtime/ai-config/</a>; session keys persist across both paths in this tab.
+        </p>
+        <wt-ai-config id="af-ai-config" lab="agentforge"></wt-ai-config>
+      </details>
+    </section>
+
+    <!-- 4 & 5. Capability & Permission Review Gate -->
+    <section class="sheet" aria-labelledby="s3-title">
+      <div class="sheet-head">
+        <span class="step-num mono">03</span>
+        <h2 id="s3-title">Capability Review Gate &amp; Isolated Execution</h2>
+      </div>
+      <div class="perm-strip mono">
+        <span>NETWORK: <strong>NONE</strong></span>
+        <span>STORAGE: <strong>SESSION-ONLY</strong></span>
+        <span>ARBITRARY CODE: <strong>BLOCKED</strong></span>
+        <span id="wf-diff">DIFF: initial draft</span>
+      </div>
+      <div class="table-wrap" role="region" aria-label="Pinned capability manifest" tabindex="0">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th scope="col">Step</th>
+              <th scope="col">Capability ID</th>
+              <th scope="col">Runtime</th>
+              <th scope="col">Integrity Digest (SHA-256)</th>
+              <th scope="col">Parameters</th>
+            </tr>
+          </thead>
+          <tbody id="cap-body"></tbody>
+        </table>
+      </div>
+      <div class="btn-row spaced">
+        <button type="button" class="btn-forest btn-lg" id="btn-approve-run">Approve &amp; Execute in Isolated Worker</button>
+        <button type="button" class="btn-outline" id="btn-save-local">Save Workflow in Tab Session</button>
+        <span class="mono run-msg" id="exec-status" role="status" aria-live="polite">Awaiting approval.</span>
+      </div>
+    </section>
+
+    <!-- 6. Reconciliation Proof & Results -->
+    <section class="sheet" aria-labelledby="s4-title">
+      <div class="sheet-head">
+        <span class="step-num mono">04</span>
+        <h2 id="s4-title">Reconciliation Proof &amp; Exceptions</h2>
+        <button type="button" class="btn-outline" id="btn-export-csv" disabled>Export Neutralized Exceptions CSV</button>
+      </div>
+
+      <dl class="kpi-row">
+        <div><dt>Invoices Total</dt><dd class="mono" id="kpi-inv-total">&mdash;</dd></div>
+        <div><dt>Matched PO Total</dt><dd class="mono" id="kpi-po-total">&mdash;</dd></div>
+        <div><dt>Net Variance</dt><dd class="mono" id="kpi-variance">&mdash;</dd></div>
+        <div><dt>Matches / Splits / Dup / Unm</dt><dd class="mono" id="kpi-counts">&mdash;</dd></div>
+      </dl>
+
+      <div class="proof-banner mono" id="proof-banner">
+        Execute a workflow to verify mathematical invariants and output SHA-256 checksum.
+      </div>
+
+      <div class="table-wrap" role="region" aria-label="Invoice reconciliation results" tabindex="0">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th scope="col">Invoice</th>
+              <th scope="col">Vendor (Normalized)</th>
+              <th scope="col">PO</th>
+              <th scope="col">Amount</th>
+              <th scope="col">Status</th>
+              <th scope="col">Memo</th>
+            </tr>
+          </thead>
+          <tbody id="results-body">
+            <tr><td colspan="6" class="empty-cell">No execution yet. Click <strong>Approve &amp; Execute</strong> above.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. Telemetry & Honest WASM vs JS Benchmark -->
+    <section class="sheet" aria-labelledby="s5-title">
+      <div class="sheet-head">
+        <span class="step-num mono">05</span>
+        <h2 id="s5-title">Telemetry &amp; Honest WASM vs. JS Benchmark</h2>
+        <button type="button" class="btn-outline" id="btn-run-bench">Run Benchmark (100 / 2k / 8k rows)</button>
+      </div>
+      <div class="two-col">
+        <div class="tel-box mono">
+          <p class="tel-head">NETWORK &amp; COST BOUNDARY</p>
+          <p><strong>Execution Network Egress:</strong> <span id="tel-egress">0 bytes</span></p>
+          <p><strong>Page-Level Network Activity:</strong> static HTML/CSS/JS/WASM assets loaded from preview origin only (plus optional BYOK OpenRouter if you click Draft).</p>
+          <p><strong>Repeat AI Cost:</strong> $0.000000</p>
+          <p><strong>WASM Binary / Linear Mem:</strong> <span id="tel-wasm">&mdash;</span></p>
+          <p><strong>Compute Latency:</strong> <span id="tel-latency">&mdash;</span></p>
+        </div>
+        <div class="table-wrap" role="region" aria-label="WASM vs JavaScript benchmark table" tabindex="0">
+          <table class="ledger-table">
+            <thead>
+              <tr><th scope="col">Batch Rows</th><th scope="col">JS Median (ms)</th><th scope="col">WASM Median (ms)</th><th scope="col">Faster</th></tr>
+            </thead>
+            <tbody id="bench-body">
+              <tr><td colspan="4" class="empty-cell">Run benchmark to measure on your browser hardware.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="note-honest">
+        <strong>Honest engineering note:</strong> On 100-row batches, the compact 662-byte WASM kernel is sub-millisecond
+        and competitive with JavaScript. At 2,000&ndash;8,000 rows, JavaScript <strong>beats</strong> this v0.1 WASM kernel
+        because the auditable WAT module uses <code>O(N&sup2;)</code> linear scans with zero allocator, whereas the JS baseline
+        uses an <code>O(1)</code> hash <code>Map</code>/<code>Set</code>. Adding a hash table in WASM or Rust is the clear next
+        optimization &mdash; proving why we measure rather than assuming WASM always wins. Also note: SHA-256 digests in
+        <code>.aflow.json</code> provide <strong>integrity verification</strong>, not publisher <strong>digital signatures</strong>.
+      </p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-inner">
+      <span><strong>Reconcile // Ledger</strong> &middot; AgentForge MVP (Alpha) &middot; Synthetic demonstration data</span>
+      <a href="/">Return to WASM//TASTIC</a>
+    </div>
+  </footer>
+
+  <script type="module" src="/experiments/agentforge/app.js"></script>
+</body>
+</html>

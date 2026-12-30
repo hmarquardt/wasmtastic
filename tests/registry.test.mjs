@@ -13,7 +13,7 @@ test('repository experiment manifests pass schema validation', () => {
   assert.ok(af, 'agentforge manifest must exist');
   assert.equal(af.catalogNo, 'WT-001');
   assert.equal(af.path, '/experiments/agentforge/');
-  assert.equal(af.status, 'in-development');
+  assert.equal(af.status, 'alpha');
 });
 
 test('validateManifest rejects mismatched path and missing fields', () => {
