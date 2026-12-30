@@ -145,29 +145,34 @@ def main() -> int:
         # 0. In live mode, wait for Workers Static Assets edge propagation before checking
         if live_mode:
             required_ready = [
-                "/version.json",
-                "/registry.json",
-                "/app.js",
-                "/assets/lib/telemetry.js",
-                "/assets/lib/shell-bar.js",
-                "/assets/lib/shell-bar.css",
-                "/assets/lib/ai-runtime/index.js",
-                "/assets/lib/ai-runtime/schema.js",
-                "/assets/lib/ai-runtime/ui/wt-ai-config.css",
-                "/runtime/ai-config/",
-                "/experiments/agentforge/",
-                "/experiments/agentforge/wasm/reconcile_core.wasm",
+                ("/version.json", "application/json"),
+                ("/registry.json", "application/json"),
+                ("/app.js", "javascript"),
+                ("/assets/lib/telemetry.js", "javascript"),
+                ("/assets/lib/shell-bar.js", "javascript"),
+                ("/assets/lib/shell-bar.css", "text/css"),
+                ("/assets/lib/ai-runtime/index.js", "javascript"),
+                ("/assets/lib/ai-runtime/schema.js", "javascript"),
+                ("/assets/lib/ai-runtime/ui/wt-ai-config.css", "text/css"),
+                ("/runtime/ai-config/", "text/html"),
+                ("/experiments/agentforge/", "text/html"),
+                ("/experiments/agentforge/wasm/reconcile_core.wasm", "application/wasm"),
             ]
-            deadline = time.monotonic() + 30.0
-            ready = False
+            deadline = time.monotonic() + 60.0
+            consecutive_ok = 0
             last_issue = ""
             while time.monotonic() < deadline:
                 all_ok = True
-                for rp in required_ready:
-                    rs, _, rbody = fetch(f"{base}{rp}")
+                for rp, expected_ct in required_ready:
+                    rs, rhdrs, rbody = fetch(f"{base}{rp}")
+                    actual_ct = rhdrs.get("content-type", "").lower()
                     if rs != 200:
                         all_ok = False
                         last_issue = f"{rp} returned HTTP {rs}"
+                        break
+                    if expected_ct not in actual_ct:
+                        all_ok = False
+                        last_issue = f"{rp} returned Content-Type '{actual_ct}' (expected '{expected_ct}')"
                         break
                     if rp == "/version.json" and args.commit:
                         try:
@@ -181,11 +186,14 @@ def main() -> int:
                             last_issue = f"/version.json invalid JSON: {exc}"
                             break
                 if all_ok:
-                    ready = True
-                    break
-                time.sleep(2.0)
-            if not ready:
-                errors.append(f"Live edge readiness timed out: {last_issue}")
+                    consecutive_ok += 1
+                    if consecutive_ok >= 3:
+                        break
+                else:
+                    consecutive_ok = 0
+                time.sleep(3.0)
+            if consecutive_ok < 3:
+                errors.append(f"Live edge readiness timed out (consecutive_ok={consecutive_ok}/3): {last_issue}")
 
         # 1. HTTP & Asset checks
         st, hdrs, body = fetch(f"{base}/")
