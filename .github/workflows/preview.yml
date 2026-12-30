@@ -1,0 +1,183 @@
+name: Validate and Deploy Preview
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wasmtastic-preview-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  WRANGLER_VERSION: "4.156.0"
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install Python browser verification dependencies
+        run: |
+          python -m pip install --upgrade pip pillow playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Run unit and registry tests
+        run: npm test
+
+      - name: Run secret-hygiene and build-leakage check
+        run: npm run security:check
+
+      - name: Build isolated preview site
+        run: node tools/build.mjs --env preview --commit "$GITHUB_SHA"
+
+      - name: Verify built preview bundle in Chromium
+        run: python tools/verify_preview.py --dist dist-preview --commit "$GITHUB_SHA"
+
+      - name: Confirm wrangler.preview.json isolation invariants
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const cfg = JSON.parse(fs.readFileSync("wrangler.preview.json", "utf8"));
+            if (cfg.name !== "wasmtastic-preview") throw new Error("Unexpected Worker name: " + cfg.name);
+            for (const key of ["routes", "custom_domains", "account_id"]) {
+              if (key in cfg) throw new Error(key + " must not appear in wrangler.preview.json");
+            }
+            if (cfg.vars?.DEPLOYMENT_ENVIRONMENT !== "preview") throw new Error("Missing DEPLOYMENT_ENVIRONMENT=preview");
+            if (cfg.assets?.directory !== "./dist-preview") throw new Error("assets.directory must be ./dist-preview");
+            console.log("wrangler.preview.json isolation OK");
+          '
+
+      - name: Validate Wrangler bundle without deploying
+        run: npx wrangler deploy --dry-run --config wrangler.preview.json --outdir .wrangler/dry-run
+
+  deploy-preview:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Require dedicated preview Cloudflare credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          missing=0
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo '::error::Missing CLOUDFLARE_API_TOKEN repository secret on hmarquardt/wasmtastic. Add a Workers-scoped token to enable automated preview deploys.'
+            missing=1
+          fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo '::error::Missing CLOUDFLARE_ACCOUNT_ID repository variable (or secret) on hmarquardt/wasmtastic.'
+            missing=1
+          fi
+          exit "$missing"
+
+      - name: Redacted Cloudflare token preflight
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -uo pipefail
+          status="$(curl -sS --retry 3 --retry-delay 2 -o /dev/null -w '%{http_code}' \
+            --max-time 30 -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts" || printf '000')"
+          echo "Cloudflare Workers access probe: HTTP ${status}"
+          case "$status" in
+            200) ;;
+            *)
+              echo "::error::Token preflight failed (HTTP ${status}). Verify CLOUDFLARE_API_TOKEN has Workers Scripts Edit on this account."
+              exit 1
+              ;;
+          esac
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install Python verification dependencies
+        run: |
+          python -m pip install --upgrade pip pillow playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Build isolated preview bundle
+        run: node tools/build.mjs --env preview --commit "$GITHUB_SHA"
+
+      - name: Deploy wasmtastic-preview Worker
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          set +e
+          output="$(npx wrangler deploy --config wrangler.preview.json --message "Preview $GITHUB_SHA (run $GITHUB_RUN_ID)" 2>&1)"
+          code=$?
+          set -e
+          printf '%s\n' "$output"
+          if [ "$code" -ne 0 ]; then
+            exit "$code"
+          fi
+          url="$(printf '%s\n' "$output" | grep -Eo 'https://[A-Za-z0-9.-]+\.workers\.dev' | head -n 1 || true)"
+          if [ -z "$url" ]; then
+            echo '::error::Wrangler did not report a workers.dev preview URL.'
+            exit 1
+          fi
+          case "$url" in
+            *wasmtastic-preview.*) ;;
+            *)
+              echo "::error::Refusing unexpected preview URL: $url"
+              exit 1
+              ;;
+          esac
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Verify live preview headers, version.json, 404, OG card, and WASM execution
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+        run: python tools/verify_preview.py --url "$PREVIEW_URL" --commit "$GITHUB_SHA"
+
+      - name: Record verified preview deployment
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          {
+            echo "### WASMtastic Preview Deployed & Verified"
+            echo ""
+            echo "- **URL:** $PREVIEW_URL"
+            echo "- **Worker:** \`wasmtastic-preview\` (isolated; zero production bindings)"
+            echo "- **Commit:** \`$GITHUB_SHA\`"
+            echo "- **Robots:** \`noindex, nofollow\` (header + meta + robots.txt)"
+            echo "- **Analytics:** Disabled (excluded from CSP and bundle)"
+            echo "- **Production deploys:** Disabled pending release review"
+          } >> "$GITHUB_STEP_SUMMARY"

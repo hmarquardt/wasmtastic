@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wasmtastic.elasticbanana.com/schemas/experiment.manifest.schema.json",
+  "title": "WASMtastic Experiment Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "slug",
+    "catalogNo",
+    "title",
+    "tagline",
+    "lane",
+    "status",
+    "path",
+    "sideA",
+    "sideB",
+    "capabilities",
+    "privacy",
+    "identity"
+  ],
+  "properties": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "catalogNo": {
+      "type": "string",
+      "pattern": "^WT-[0-9]{3}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 100
+    },
+    "tagline": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 220
+    },
+    "lane": {
+      "enum": ["automation", "curiosity", "hybrid"]
+    },
+    "status": {
+      "enum": ["planned", "in-development", "alpha", "stable", "archived"]
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^/experiments/[a-z0-9-]+/$"
+    },
+    "sideA": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 180
+    },
+    "sideB": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 180
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["wasm", "simd", "threads", "webgpu", "crossOriginIsolation"],
+      "properties": {
+        "wasm": { "type": "boolean" },
+        "simd": { "type": "boolean" },
+        "threads": { "type": "boolean" },
+        "webgpu": { "type": "boolean" },
+        "crossOriginIsolation": { "type": "boolean" }
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["executionEgress", "aiAuthoringOptional"],
+      "properties": {
+        "executionEgress": { "type": "string" },
+        "aiAuthoringOptional": { "type": "boolean" }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["themeSummary"],
+      "properties": {
+        "themeSummary": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { buildRegistry, validateManifest } from '../tools/build-registry.mjs';
+
+test('repository experiment manifests pass schema validation', () => {
+  const { registry, errors } = buildRegistry();
+  assert.deepEqual(errors, []);
+  assert.equal(registry.schema, 'wasmtastic.registry/v0.1');
+  assert.ok(registry.experiments.length >= 1);
+  const af = registry.experiments.find((e) => e.slug === 'agentforge');
+  assert.ok(af, 'agentforge manifest must exist');
+  assert.equal(af.catalogNo, 'WT-001');
+  assert.equal(af.path, '/experiments/agentforge/');
+  assert.equal(af.status, 'in-development');
+});
+
+test('validateManifest rejects mismatched path and missing fields', () => {
+  const errs = validateManifest({ slug: 'bad', path: '/wrong/' }, 'test');
+  assert.ok(errs.length > 0);
+});
+
+test('wrangler.preview.json enforces strict preview isolation', () => {
+  const cfg = JSON.parse(fs.readFileSync(path.resolve('wrangler.preview.json'), 'utf8'));
+  assert.equal(cfg.name, 'wasmtastic-preview');
+  assert.equal(cfg.vars?.DEPLOYMENT_ENVIRONMENT, 'preview');
+  assert.equal(cfg.assets?.directory, './dist-preview');
+  assert.equal(cfg.routes, undefined);
+  assert.equal(cfg.custom_domains, undefined);
+  assert.equal(cfg.account_id, undefined);
+});

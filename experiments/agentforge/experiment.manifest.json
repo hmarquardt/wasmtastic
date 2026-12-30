@@ -1,0 +1,25 @@
+{
+  "slug": "agentforge",
+  "catalogNo": "WT-001",
+  "title": "AgentForge — Reconcile // Ledger",
+  "tagline": "Build invoice and purchase order reconciliation once with optional AI, then run it locally whenever you need it.",
+  "lane": "automation",
+  "status": "in-development",
+  "path": "/experiments/agentforge/",
+  "sideA": "Closed-set deterministic CSV/PO reconciliation engine (WASM + Web Worker)",
+  "sideB": "Optional BYOK OpenRouter workflow authoring exporting portable .aflow.json",
+  "capabilities": {
+    "wasm": true,
+    "simd": false,
+    "threads": false,
+    "webgpu": false,
+    "crossOriginIsolation": false
+  },
+  "privacy": {
+    "executionEgress": "0 bytes outbound during workflow execution",
+    "aiAuthoringOptional": true
+  },
+  "identity": {
+    "themeSummary": "Direction B1 broadsheet financial instrument (#FBFAF5 newsprint, #1B4D2E forest ledger)"
+  }
+}

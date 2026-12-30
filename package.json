@@ -1,0 +1,26 @@
+{
+  "name": "wasmtastic",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "experiments/*"
+  ],
+  "scripts": {
+    "build:registry": "node tools/build-registry.mjs",
+    "build:preview": "node tools/build.mjs --env preview",
+    "test": "node --test tests/*.test.mjs",
+    "security:check": "node tools/security_check.mjs",
+    "verify:preview": "python3 tools/verify_preview.py --dist dist-preview",
+    "dry-run:preview": "npx wrangler deploy --dry-run --config wrangler.preview.json --outdir .wrangler/dry-run"
+  },
+  "devDependencies": {
+    "@fontsource/archivo": "^5.2.8",
+    "@fontsource/space-mono": "^5.2.9",
+    "@fontsource/syne": "^5.2.7",
+    "wrangler": "4.156.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

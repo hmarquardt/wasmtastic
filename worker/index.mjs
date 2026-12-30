@@ -1,0 +1,119 @@
+/**
+ * WASMtastic preview Worker.
+ *
+ * Serves static assets from `env.ASSETS` with strict security headers,
+ * `X-Robots-Tag: noindex, nofollow` in preview mode, per-route COOP/COEP
+ * readiness for future cross-origin-isolated labs, and GET/HEAD enforcement.
+ *
+ * Production routing is intentionally inactive during Phase 1 preview milestones.
+ */
+
+const PREVIEW = 'preview';
+const PRODUCTION = 'production';
+const PRODUCTION_HOST = 'wasmtastic.elasticbanana.com';
+
+// Routes declaring SharedArrayBuffer / threaded WASM isolation can be added here.
+const COI_PATH_PREFIXES = [];
+
+export function deploymentEnvironment(url, env = {}) {
+  const declared =
+    typeof env.DEPLOYMENT_ENVIRONMENT === 'string'
+      ? env.DEPLOYMENT_ENVIRONMENT.trim().toLowerCase()
+      : '';
+  if (declared === PREVIEW) return PREVIEW;
+  if (declared === PRODUCTION) return PRODUCTION;
+  const target = typeof url === 'string' ? new URL(url) : url;
+  return target.hostname.toLowerCase() === PRODUCTION_HOST ? PRODUCTION : PREVIEW;
+}
+
+export function needsCrossOriginIsolation(pathname) {
+  return COI_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
+export function buildCsp(environment = PREVIEW) {
+  // Preview strictly excludes external analytics collectors and third-party scripts.
+  // `'wasm-unsafe-eval'` enables WebAssembly.instantiate without allowing JS eval.
+  const connectSrc =
+    environment === PRODUCTION
+      ? "'self' https://analytics.aismallbizguru.com"
+      : "'self'";
+  return (
+    "default-src 'none'; " +
+    "style-src 'self'; " +
+    "img-src 'self' data:; " +
+    "font-src 'self'; " +
+    "script-src 'self' 'wasm-unsafe-eval'; " +
+    `connect-src ${connectSrc}; ` +
+    "worker-src 'self'; " +
+    "object-src 'none'; " +
+    "base-uri 'none'; " +
+    "form-action 'self'; " +
+    "frame-ancestors 'none'; " +
+    'upgrade-insecure-requests'
+  );
+}
+
+export function secureResponse(response, url, { environment = PREVIEW } = {}) {
+  const target = typeof url === 'string' ? new URL(url) : url;
+  const mode = environment === PRODUCTION ? PRODUCTION : PREVIEW;
+  const headers = new Headers(response.headers);
+
+  headers.set('Content-Security-Policy', buildCsp(mode));
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('X-Frame-Options', 'DENY');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+  headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+
+  if (needsCrossOriginIsolation(target.pathname)) {
+    headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
+  }
+  if (target.protocol === 'https:') {
+    headers.set('Strict-Transport-Security', 'max-age=31536000');
+  }
+
+  const contentType = headers.get('Content-Type') || '';
+  if (target.pathname === '/version.json' || target.pathname === '/registry.json') {
+    headers.set('Cache-Control', 'no-store');
+  } else if (contentType.includes('text/html')) {
+    headers.set('Cache-Control', 'public, max-age=0, must-revalidate, no-transform');
+  } else if (target.pathname.startsWith('/assets/fonts/')) {
+    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  }
+
+  if (mode === PREVIEW || response.status === 404) {
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const environment = deploymentEnvironment(url, env);
+
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return secureResponse(
+        new Response('Method Not Allowed\n', {
+          status: 405,
+          headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'no-store',
+            Allow: 'GET, HEAD',
+          },
+        }),
+        url,
+        { environment },
+      );
+    }
+
+    const assetResponse = await env.ASSETS.fetch(request);
+    return secureResponse(assetResponse, url, { environment });
+  },
+};

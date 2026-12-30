@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""Verify WASMtastic preview build (--dist) or live preview Worker (--url) with Playwright."""
+
+from __future__ import annotations
+
+import argparse
+import functools
+import http.server
+import io
+import json
+import pathlib
+import socketserver
+import threading
+import urllib.error
+import urllib.request
+from typing import Any
+
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+VIEWPORTS = [(320, 568), (390, 844), (768, 1024), (1024, 768), (1440, 900)]
+
+CONTRAST_JS = r"""
+() => {
+  function parseRgb(str) {
+    const m = str && str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    if (!m) return null;
+    return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])];
+  }
+  function lum([r, g, b]) {
+    const f = (c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  }
+  function ratio(a, b) { const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); }
+  function effectiveBg(el) {
+    let cur = el;
+    while (cur) {
+      const rgba = parseRgb(getComputedStyle(cur).backgroundColor);
+      if (rgba && rgba[3] > 0.85) return rgba;
+      cur = cur.parentElement;
+    }
+    return [255, 255, 255, 1];
+  }
+  const failures = [];
+  let checked = 0;
+  for (const el of document.querySelectorAll('h1,h2,h3,p,a,button,dt,dd,th,td,span,strong,li')) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue;
+    const txt = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent.trim()).join(' ');
+    if (!txt) continue;
+    const fg = parseRgb(cs.color), bg = effectiveBg(el);
+    if (!fg || !bg) continue;
+    const size = parseFloat(cs.fontSize), weight = parseInt(cs.fontWeight, 10) || 400;
+    const min = (size >= 24 || (size >= 18.66 && weight >= 700)) ? 3.0 : 4.5;
+    const cr = ratio(fg, bg);
+    checked += 1;
+    if (cr < min) failures.push({ tag: el.tagName.toLowerCase(), text: txt.slice(0, 40), ratio: Number(cr.toFixed(2)), required: min });
+  }
+  return { checked, failures };
+}
+"""
+
+
+class Quiet404Handler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, format: str, *args: Any) -> None:
+        pass
+
+    def send_error(self, code: int, message: str | None = None, explain: str | None = None) -> None:
+        if code == 404:
+            p = pathlib.Path(self.directory) / "404.html"
+            if p.exists():
+                body = p.read_bytes()
+                self.send_response(404)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+        super().send_error(code, message, explain)
+
+
+def fetch(url: str) -> tuple[int, dict[str, str], bytes]:
+    req = urllib.request.Request(url, headers={"User-Agent": "WASMtastic-Verifier/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
+    except urllib.error.HTTPError as e:
+        return e.code, {k.lower(): v for k, v in e.headers.items()}, e.read()
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dist", type=pathlib.Path)
+    ap.add_argument("--url", type=str)
+    ap.add_argument("--commit", type=str, default=None)
+    ap.add_argument("--screenshot-dir", type=pathlib.Path, default=None)
+    args = ap.parse_args()
+
+    if not args.dist and not args.url:
+        ap.error("Specify --dist or --url")
+
+    httpd = None
+    live_mode = bool(args.url)
+    if args.dist:
+        handler = functools.partial(Quiet404Handler, directory=str(args.dist.resolve()))
+        httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
+        port = httpd.server_address[1]
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{port}"
+    else:
+        base = args.url.rstrip("/")
+
+    errors: list[str] = []
+    report: dict[str, Any] = {"base": base, "liveMode": live_mode}
+
+    try:
+        # 1. HTTP & Asset checks
+        st, hdrs, body = fetch(f"{base}/")
+        if st != 200:
+            errors.append(f"GET / returned {st}")
+        html_text = body.decode("utf-8", errors="ignore")
+        if "analytics.aismallbizguru.com" in html_text or "gtag(" in html_text:
+            errors.append("Preview HTML must not reference analytics scripts")
+        if 'name="robots" content="noindex, nofollow"' not in html_text:
+            errors.append("Preview HTML missing noindex, nofollow meta tag")
+
+        if live_mode:
+            if "noindex" not in hdrs.get("x-robots-tag", "").lower():
+                errors.append("Live preview missing X-Robots-Tag: noindex, nofollow")
+            csp = hdrs.get("content-security-policy", "")
+            if "'wasm-unsafe-eval'" not in csp or "analytics.aismallbizguru.com" in csp:
+                errors.append(f"Unexpected live CSP: {csp}")
+            if hdrs.get("x-content-type-options", "").lower() != "nosniff":
+                errors.append("Missing X-Content-Type-Options: nosniff")
+            if hdrs.get("x-frame-options", "").upper() != "DENY":
+                errors.append("Missing X-Frame-Options: DENY")
+            if not hdrs.get("strict-transport-security"):
+                errors.append("Missing Strict-Transport-Security on HTTPS")
+
+        st_v, hdrs_v, body_v = fetch(f"{base}/version.json")
+        if st_v != 200:
+            errors.append(f"GET /version.json returned {st_v}")
+        else:
+            ver = json.loads(body_v.decode("utf-8"))
+            report["version"] = ver
+            if args.commit and ver.get("commit") != args.commit:
+                errors.append(f"/version.json commit mismatch: {ver.get('commit')} != {args.commit}")
+            if live_mode and "no-store" not in hdrs_v.get("cache-control", "").lower():
+                errors.append("/version.json missing Cache-Control: no-store")
+
+        st_r, _, body_r = fetch(f"{base}/robots.txt")
+        if st_r != 200 or "disallow: /" not in body_r.decode("utf-8", errors="ignore").lower():
+            errors.append(f"Invalid preview /robots.txt (status={st_r})")
+
+        st_og, hdrs_og, body_og = fetch(f"{base}/assets/og-wasmtastic.png")
+        if st_og != 200 or not hdrs_og.get("content-type", "").startswith("image/png"):
+            errors.append(f"OG image check failed (status={st_og}, ct={hdrs_og.get('content-type')})")
+        else:
+            im = Image.open(io.BytesIO(body_og))
+            if im.size != (1200, 630):
+                errors.append(f"OG image dimensions {im.size} != (1200, 630)")
+            report["ogImage"] = f"{im.size[0]}x{im.size[1]}"
+
+        st_404, _, body_404 = fetch(f"{base}/does-not-exist-preview-probe")
+        if st_404 != 404:
+            errors.append(f"Unknown route returned {st_404} instead of 404")
+        elif 'name="robots" content="noindex, nofollow"' not in body_404.decode("utf-8", errors="ignore"):
+            errors.append("404.html missing noindex meta tag")
+
+        # 2. Rendered Browser Verification
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+            page = ctx.new_page()
+            console_errors: list[str] = []
+            page_errors: list[str] = []
+            page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: page_errors.append(str(e)))
+
+            page.goto(f"{base}/", wait_until="networkidle", timeout=25000)
+            page.evaluate("() => document.fonts.ready")
+            page.wait_for_timeout(350)
+
+            h1_count = page.locator("h1").count()
+            h1_text = (page.locator("h1").first.text_content() or "").strip()
+            if h1_count != 1:
+                errors.append(f"Expected 1 <h1>, got {h1_count}")
+            if "AI DESIGNS IT" not in h1_text or "YOUR BROWSER" not in h1_text:
+                errors.append(f"Unexpected <h1> copy: {h1_text}")
+
+            # Verify registry loaded into catalog
+            page.wait_for_selector(".cat-card", timeout=5000)
+            cat_count = page.locator(".cat-card").count()
+            report["catalogCards"] = cat_count
+
+            # Verify inline SVG favicon
+            icon_href = page.locator('link[rel="icon"]').get_attribute("href") or ""
+            if not icon_href.startswith("data:image/svg+xml,"):
+                errors.append("Missing inline SVG data-URI favicon")
+
+            # Execute real 44-byte WASM kernel
+            page.click("#run-wasm-btn")
+            page.wait_for_timeout(150)
+            wasm_out = page.locator("#wasm-out").text_content() or ""
+            if "50,005,000" not in wasm_out:
+                errors.append(f"WASM kernel failed or unexpected output: {wasm_out}")
+            report["wasmOutput"] = wasm_out
+
+            # Contrast check
+            contrast = page.evaluate(CONTRAST_JS)
+            report["contrastChecked"] = contrast["checked"]
+            if contrast["failures"]:
+                errors.append(f"Contrast failures: {contrast['failures'][:5]}")
+
+            # Heading hierarchy
+            skips = page.evaluate("""() => {
+              const hs = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).map(h => Number(h.tagName[1]));
+              const s = [];
+              for (let i = 1; i < hs.length; i++) if (hs[i] > hs[i-1] + 1) s.push(`h${hs[i-1]}->h${hs[i]}`);
+              return s;
+            }""")
+            if skips:
+                errors.append(f"Skipped heading levels: {skips}")
+
+            if args.screenshot_dir:
+                args.screenshot_dir.mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=str(args.screenshot_dir / "m1-1-desktop.png"), full_page=False)
+                page.screenshot(path=str(args.screenshot_dir / "m1-1-desktop-full.png"), full_page=True)
+
+            # Responsive overflow & mobile target size
+            overflows: dict[str, int] = {}
+            for w, h in VIEWPORTS:
+                page.set_viewport_size({"width": w, "height": h})
+                page.wait_for_timeout(120)
+                diff = int(page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"))
+                overflows[f"{w}x{h}"] = diff
+                if diff > 1:
+                    errors.append(f"Horizontal overflow at {w}x{h}: {diff}px")
+                if w == 390:
+                    bad_targets = page.evaluate("""() => {
+                      const bad = [];
+                      for (const el of document.querySelectorAll('button, nav a, .btn')) {
+                        const r = el.getBoundingClientRect();
+                        if (r.width === 0 || r.height === 0) continue;
+                        if (r.height < 44) bad.push({ text: (el.textContent || '').trim(), h: r.height });
+                      }
+                      return bad;
+                    }""")
+                    if bad_targets:
+                        errors.append(f"Mobile targets < 44px: {bad_targets}")
+                    if args.screenshot_dir:
+                        page.screenshot(path=str(args.screenshot_dir / "m1-1-mobile.png"), full_page=False)
+                        page.screenshot(path=str(args.screenshot_dir / "m1-1-mobile-full.png"), full_page=True)
+
+            report["overflowPx"] = overflows
+            if console_errors:
+                errors.append(f"Console errors: {console_errors}")
+            if page_errors:
+                errors.append(f"Page errors: {page_errors}")
+            browser.close()
+    finally:
+        if httpd:
+            httpd.shutdown()
+
+    report["errors"] = errors
+    report["ok"] = len(errors) == 0
+    print(json.dumps(report, indent=2))
+    return 0 if not errors else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#0e0f11" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>WASM//TASTIC — AI Designs It. Your Browser Runs It.</title>
+  <meta name="description" content="An independent experimental computing laboratory from Elastic Banana exploring AI-assisted workflows that run deterministically in your browser without per-run inference fees." />
+  <link rel="canonical" href="https://wasmtastic.elasticbanana.com/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2032%22%3E%3Crect%20width=%2232%22%20height=%2232%22%20fill=%22%23c6ff00%22/%3E%3Cpath%20d=%22M5%208h4l3%2011%204-9%204%209%203-11h4l-5%2016h-4l-2-6-2%206h-4z%22%20fill=%22%230e0f11%22/%3E%3C/svg%3E" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="WASM//TASTIC" />
+  <meta property="og:title" content="WASM//TASTIC — AI Designs It. Your Browser Runs It." />
+  <meta property="og:description" content="Build the automation once. Own it. Run it again whenever you need it. Portable browser-native computing labs from Elastic Banana." />
+  <meta property="og:url" content="https://wasmtastic.elasticbanana.com/" />
+  <meta property="og:image" content="https://wasmtastic.elasticbanana.com/assets/og-wasmtastic.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WASM//TASTIC — AI Designs It. Your Browser Runs It." />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="WASM//TASTIC — AI Designs It. Your Browser Runs It." />
+  <meta name="twitter:description" content="Build the automation once. Own it. Run it again whenever you need it. Portable browser-native computing labs from Elastic Banana." />
+  <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-wasmtastic.png" />
+  <meta name="twitter:image:alt" content="WASM//TASTIC — AI Designs It. Your Browser Runs It." />
+
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="top">
+    <div class="shell header-bar">
+      <a class="brand" href="/" aria-label="WASM//TASTIC home">
+        <svg class="brand-bars" viewBox="0 0 46 34" width="46" height="34" aria-hidden="true">
+          <rect x="0" y="0" width="5" height="34" fill="#c6ff00" />
+          <rect x="7" y="0" width="2" height="34" fill="#f2efe9" />
+          <rect x="11" y="0" width="7" height="34" fill="#c6ff00" />
+          <rect x="20" y="0" width="2" height="34" fill="#f2efe9" />
+          <rect x="24" y="0" width="5" height="34" fill="#ff5c28" />
+          <rect x="31" y="0" width="2" height="34" fill="#f2efe9" />
+          <rect x="35" y="0" width="11" height="34" fill="#c6ff00" />
+        </svg>
+        <span class="brand-wordmark">WASM<span class="brand-slash">//</span>TASTIC</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="#how">How It Works</a>
+        <a href="#catalog">Catalog</a>
+        <a href="#agentforge">AgentForge</a>
+        <a href="#lanes">Research Lanes</a>
+      </nav>
+    </div>
+
+    <div class="probe-bar" role="region" aria-label="Live WebAssembly kernel probe">
+      <div class="shell probe-inner">
+        <div class="probe-status">
+          <span class="probe-badge">LIVE WASM</span>
+          <span class="mono" id="wasm-status">44-byte inline module ready</span>
+        </div>
+        <div class="probe-controls">
+          <button type="button" class="probe-btn" id="run-wasm-btn">Run 44-Byte Kernel</button>
+          <span class="probe-out mono" id="wasm-out" aria-live="polite">SUM(1..10000) = &mdash;</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <h1 id="hero-title">
+            <span class="h1-top">AI DESIGNS IT.</span>
+            <span class="h1-block">YOUR BROWSER<br />RUNS IT.</span>
+          </h1>
+          <p class="hero-lead">
+            <strong>Build the automation once. Own it. Run it again whenever you need it.</strong>
+            WASMtastic is an independent computing laboratory exploring AI-assisted workflows pressed into
+            deterministic, portable software that runs locally &mdash; without an inference call or cloud service
+            on every operation.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-acid" href="#agentforge">Preview AgentForge</a>
+            <a class="btn btn-wire" href="#catalog">Browse Catalog</a>
+          </div>
+          <p class="hero-note mono">
+            WebAssembly when it wins &middot; JavaScript or WebGPU when they do &middot; Honest benchmarks only
+          </p>
+        </div>
+
+        <div class="automaton-panel">
+          <div class="automaton-top mono">
+            <span>CELLULAR AUTOMATON</span>
+            <span id="ca-rule-readout">RULE 110</span>
+          </div>
+          <div class="automaton-stage">
+            <canvas id="ca-canvas" width="512" height="320" aria-label="Elementary cellular automaton generated locally on canvas"></canvas>
+          </div>
+          <div class="automaton-controls" role="group" aria-label="Cellular automaton rules">
+            <button type="button" class="sw-btn is-on" data-rule="110" aria-pressed="true">R110</button>
+            <button type="button" class="sw-btn" data-rule="30" aria-pressed="false">R030</button>
+            <button type="button" class="sw-btn" data-rule="90" aria-pressed="false">R090</button>
+            <button type="button" class="sw-btn sw-orange" id="ca-reseed">New Seed</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Three-Step Thesis Band -->
+    <section id="how" class="how-band" aria-labelledby="how-title">
+      <div class="shell">
+        <div class="band-head">
+          <h2 id="how-title">Why Pay Inference Twice?</h2>
+          <p>Most AI tools bill you every time you repeat the same task. WASMtastic flips the loop into portable software you control.</p>
+        </div>
+
+        <ol class="step-grid">
+          <li>
+            <span class="step-no mono">01</span>
+            <h3>Draft with AI</h3>
+            <p>Describe a messy rule in plain language. Optional BYOK models turn your policy into an inspectable, declarative workflow manifest.</p>
+          </li>
+          <li>
+            <span class="step-no mono">02</span>
+            <h3>Verify &amp; Isolate</h3>
+            <p>Review exact vetted capabilities, parameters, and permissions before anything executes inside a sandboxed Web Worker.</p>
+          </li>
+          <li>
+            <span class="step-no mono">03</span>
+            <h3>Own &amp; Replay</h3>
+            <p>Export a portable <code>.aflow.json</code> workflow and run it next month locally &mdash; <strong>$0.00 inference cost</strong> and zero execution egress.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Featured Federated Lab Preview: AgentForge (Direction B1 Broadsheet Inspiration) -->
+    <section id="agentforge" class="featured-band" aria-labelledby="af-heading">
+      <div class="shell">
+        <div class="featured-head">
+          <h2 id="af-heading">First Release in Development</h2>
+          <p>Each laboratory owns its own visual identity &mdash; like records on an independent label. AgentForge adapts a calm financial broadsheet aesthetic built for real bookkeeping work.</p>
+        </div>
+
+        <article class="ledger-plate" aria-labelledby="ledger-title">
+          <div class="ledger-spine mono">
+            <span>&uarr; WASM//TASTIC &middot; WT-001</span>
+            <span>IN DEVELOPMENT &middot; MILESTONE 1.3</span>
+          </div>
+          <div class="ledger-inner">
+            <div class="ledger-copy-col">
+              <p class="ledger-eyebrow mono">FLAGSHIP MVP &middot; AUTOMATION</p>
+              <h3 id="ledger-title">Reconcile // Ledger</h3>
+              <p class="ledger-lead">
+                Match vendor invoices against purchase orders in exact integer cents. Draft reconciliation rules
+                once with optional AI, verify the capability manifest, and replay monthly batches locally.
+              </p>
+              <div class="ledger-specs mono">
+                <div><strong>SIDE A</strong><span>6 vetted deterministic ops (WASM + Worker)</span></div>
+                <div><strong>SIDE B</strong><span>Optional BYOK OpenRouter &rarr; .aflow.json</span></div>
+                <div><strong>EXECUTION</strong><span>0 bytes outbound &middot; $0.00 repeat cost</span></div>
+              </div>
+            </div>
+
+            <div class="ledger-proof-col">
+              <div class="proof-wrap" role="region" aria-label="Synthetic illustrative reconciliation sample" tabindex="0">
+                <table class="proof-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Vendor Alias</th>
+                      <th scope="col">PO</th>
+                      <th scope="col">Invoice</th>
+                      <th scope="col">Result</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>Acme Supplies LLC</td><td class="mono">$1,240.00</td><td class="mono">$1,240.00</td><td class="st-ok">MATCHED</td></tr>
+                    <tr><td>Northwind Freight</td><td class="mono">$380.00</td><td class="mono">$381.50</td><td class="st-var">+$1.50 VAR</td></tr>
+                    <tr><td>Oakridge Paper Co</td><td class="mono">$615.20</td><td class="mono">$615.20</td><td class="st-dup">DUPLICATE</td></tr>
+                    <tr><td>Summit Hardware</td><td class="mono">&mdash;</td><td class="mono">$219.40</td><td class="st-miss">UNMATCHED</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="proof-caption mono">Synthetic demonstration data only &middot; Interactive workbench ships in Milestone 1.3</p>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Registry Catalog -->
+    <section id="catalog" class="catalog-band" aria-labelledby="catalog-title">
+      <div class="shell">
+        <div class="band-head">
+          <h2 id="catalog-title">Laboratory Catalog</h2>
+          <p>Populated directly from <code>/registry.json</code>. Only real, declared laboratories appear here &mdash; zero fake placeholders.</p>
+        </div>
+
+        <div class="filter-row" role="group" aria-label="Filter catalog">
+          <button type="button" class="filter-btn is-active" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="filter-btn" data-filter="automation" aria-pressed="false">Automation</button>
+          <button type="button" class="filter-btn" data-filter="curiosity" aria-pressed="false">Curiosity</button>
+        </div>
+
+        <div id="catalog-list" class="catalog-grid" aria-live="polite">
+          <p class="catalog-loading mono" role="status">Loading registry&hellip;</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dual Research Lanes -->
+    <section id="lanes" class="lanes-band" aria-labelledby="lanes-title">
+      <div class="shell lanes-grid">
+        <div class="lane-col">
+          <p class="lane-kicker mono">LANE 01 &middot; PRACTICAL</p>
+          <h2 id="lanes-title">Small-Business Automation</h2>
+          <p>Local-first tools built to keep sensitive business data inside your browser and cut recurring SaaS and inference spend.</p>
+          <ul class="lane-list">
+            <li><strong>Data Auditing:</strong> DuckDB-Wasm &amp; PGlite SQL over local CSV and Parquet exports</li>
+            <li><strong>Scheduling &amp; Rules:</strong> Z3 constraint solving for rosters, routes, and pricing checks</li>
+            <li><strong>Media &amp; Images:</strong> Photon &amp; FFmpeg.wasm batch asset preparation without uploads</li>
+            <li><strong>Document Triage:</strong> ONNX Runtime Web classifiers and redaction with WebGPU fallback</li>
+          </ul>
+        </div>
+
+        <div class="lane-col lane-curiosity">
+          <p class="lane-kicker mono">LANE 02 &middot; CURIOSITY</p>
+          <h2 class="lane-h2">Science &amp; Creative Computing</h2>
+          <p>Explorations built because they are genuinely interesting &mdash; no manufactured business justification required.</p>
+          <ul class="lane-list">
+            <li><strong>Bioacoustics:</strong> Local dawn-chorus spectrograms and WebAudio field listening</li>
+            <li><strong>Fluid Dynamics:</strong> Real-time lattice Boltzmann and vortex studies in WebGPU / WASM</li>
+            <li><strong>Physics &amp; A-Life:</strong> Deterministic Rapier simulations and cellular ecosystems</li>
+            <li><strong>Programmable CAD &amp; Emulation:</strong> Replicad / OpenCascade.js and browser-hosted v86</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-grid">
+      <div>
+        <p class="footer-brand">WASM<span class="brand-slash">//</span>TASTIC</p>
+        <p class="footer-copy">
+          An experimental computing lab under <strong>Elastic Banana</strong>.
+          Practical small-business guides and playbooks live at <strong>AI Small Business Guru</strong>.
+        </p>
+      </div>
+      <div class="footer-meta mono">
+        <a href="https://github.com/hmarquardt/wasmtastic" rel="noopener">GitHub Repository</a>
+        <a href="/version.json">Build Version</a>
+        <span>Preview Environment &middot; noindex &middot; Zero Analytics</span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
