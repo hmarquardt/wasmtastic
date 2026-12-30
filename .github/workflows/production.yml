@@ -116,6 +116,8 @@ jobs:
       - name: Require dedicated Cloudflare credentials and registered CFLab Site
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CFLAB_ANALYTICS_SITE_ID: ${{ vars.CFLAB_ANALYTICS_SITE_ID }}
+          CLOUDFLARE_DEPLOY_ENABLED: ${{ vars.CLOUDFLARE_DEPLOY_ENABLED }}
         run: |
           missing=0
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
@@ -139,10 +141,6 @@ jobs:
             echo "Automatic production release gate is disabled; manual owner dispatch is required."
           fi
           exit "$missing"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CFLAB_ANALYTICS_SITE_ID: ${{ vars.CFLAB_ANALYTICS_SITE_ID }}
-          CLOUDFLARE_DEPLOY_ENABLED: ${{ vars.CLOUDFLARE_DEPLOY_ENABLED }}
 
       - name: Redacted Cloudflare token preflight
         env:
