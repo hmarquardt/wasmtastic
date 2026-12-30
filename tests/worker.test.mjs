@@ -11,10 +11,10 @@ test('deploymentEnvironment defaults to preview on workers.dev and declared prev
   assert.equal(deploymentEnvironment('https://wasmtastic.elasticbanana.com/', {}), 'production');
 });
 
-test('preview CSP allows wasm-unsafe-eval, self fonts/scripts, and blocks analytics & unsafe-eval', () => {
+test('preview CSP allows wasm-unsafe-eval, self fonts/scripts, BYOK OpenRouter, and blocks analytics & unsafe-eval', () => {
   const csp = buildCsp('preview');
   assert.match(csp, /script-src 'self' 'wasm-unsafe-eval';/);
-  assert.match(csp, /connect-src 'self';/);
+  assert.match(csp, /connect-src 'self' https:\/\/openrouter\.ai;/);
   assert.match(csp, /font-src 'self';/);
   assert.match(csp, /img-src 'self' data:;/);
   assert.match(csp, /object-src 'none';/);

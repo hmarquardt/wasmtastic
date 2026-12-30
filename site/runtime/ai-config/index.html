@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0e0f11" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Shared AI Runtime Config — WASM//TASTIC</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2032%22%3E%3Crect%20width=%2232%22%20height=%2232%22%20fill=%22%23c6ff00%22/%3E%3Cpath%20d=%22M5%208h4l3%2011%204-9%204%209%203-11h4l-5%2016h-4l-2-6-2%206h-4z%22%20fill=%22%230e0f11%22/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/runtime/ai-config/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <wt-shell-bar parent-href="/" lab="SHARED AI RUNTIME" egress="BYOK ONLY · SESSION-SCOPED"></wt-shell-bar>
+
+  <main id="main" class="shell">
+    <header class="page-head">
+      <p class="kicker">WORKSPACE PACKAGE &middot; @wasmtastic/ai-runtime</p>
+      <h1>Shared OpenRouter Configuration</h1>
+      <p class="lead">
+        Configure once inside this browser tab and navigate seamlessly across WASMtastic subpath laboratories without
+        re-entering your key. Persistent <code>localStorage</code> key storage is deferred; credentials clear automatically
+        when the tab closes or when you click Sign Out.
+      </p>
+    </header>
+
+    <section class="panel-grid" aria-label="AI Runtime configuration and verification">
+      <div>
+        <wt-ai-config id="ai-config" dry-run-pkce></wt-ai-config>
+        <p class="pkce-note mono" id="pkce-preview" hidden></p>
+      </div>
+
+      <aside class="sandbox-box" aria-labelledby="mock-heading">
+        <h2 id="mock-heading">Zero-Cost Runtime Checks</h2>
+        <p>Test provider abstraction, SSE streaming, and capability filtering using the built-in <code>MockAIProvider</code>. Zero network requests or paid calls are made.</p>
+        <div class="btn-row">
+          <button type="button" class="btn-accent" id="btn-mock-stream">Run Mock Stream</button>
+          <button type="button" class="btn-wire" id="btn-filter-cap">Filter Structured + Tools</button>
+        </div>
+        <pre id="sandbox-out" class="out" aria-live="polite">Ready.</pre>
+      </aside>
+    </section>
+  </main>
+
+  <script type="module" src="/runtime/ai-config/app.js"></script>
+</body>
+</html>

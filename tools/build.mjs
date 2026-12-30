@@ -112,11 +112,12 @@ for (const [relSrc, dstName] of FONTS) {
   fs.copyFileSync(src, path.join(fontsOut, dstName));
 }
 
-// 5. Copy shared client-side runtime primitives (shell-bar + telemetry)
+// 5. Copy shared client-side runtime primitives (shell-bar + telemetry + ai-runtime)
 const libOut = path.join(outDir, 'assets', 'lib');
 fs.mkdirSync(libOut, { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'packages/shell-bar/src/index.js'), path.join(libOut, 'shell-bar.js'));
 fs.copyFileSync(path.join(ROOT, 'packages/telemetry/src/index.js'), path.join(libOut, 'telemetry.js'));
+copyDir(path.join(ROOT, 'packages/ai-runtime/src'), path.join(libOut, 'ai-runtime'));
 
 // 6. Emit registry.json, robots.txt (preview: Disallow all), and version.json
 fs.writeFileSync(path.join(outDir, 'registry.json'), JSON.stringify(registry, null, 2) + '\n', 'utf8');

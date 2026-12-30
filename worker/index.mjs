@@ -35,8 +35,8 @@ export function buildCsp(environment = PREVIEW) {
   // `'wasm-unsafe-eval'` enables WebAssembly.instantiate without allowing JS eval.
   const connectSrc =
     environment === PRODUCTION
-      ? "'self' https://analytics.aismallbizguru.com"
-      : "'self'";
+      ? "'self' https://openrouter.ai https://analytics.aismallbizguru.com"
+      : "'self' https://openrouter.ai";
   return (
     "default-src 'none'; " +
     "style-src 'self'; " +
