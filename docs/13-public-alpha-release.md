@@ -50,4 +50,19 @@ Production releases and rollback commands are in [`docs/deployment.md`](deployme
 - **Production:** `https://wasmtastic.elasticbanana.com/` (apex; `www` and `http` 308 to canonical HTTPS apex)
 - **Permanent Preview:** `https://wasmtastic-preview.hmarquardt.workers.dev/` (isolated Worker, `noindex, nofollow`, zero analytics)
 
-Live verification evidence, release commit SHA, CI run, and Elastic Banana registry update are recorded in the release receipt and Elastic Banana registry evidence.
+## 5. Live Verification Summary
+
+- Production TLS valid; `HTTP 200` on `/`, `/experiments/agentforge/`, `/runtime/ai-config/`; `404` on unknown route with `noindex, nofollow`, no canonical, zero analytics.
+- Exact deployed commit exposed in `/version.json`; production environment `production`, Worker `wasmtastic`.
+- Real-browser production verification (`tools/verify_production.py`):
+  - Homepage, AgentForge, shared AI configuration rendered with zero console/request errors (analytics collector requests intercepted for privacy verification).
+  - 44-byte inline WASM probe executed (`SUM(1..10000) = 50,005,000`).
+  - AgentForge Q1/Q2 deterministic reconciliation passed 4/4 mathematical invariants, exact 7-bucket counts, parameter enforcement (`dateWindowDays`, `allowSplitPo`), Q2 replay, benchmark, SHA-256 artifact integrity verification, 0 external execution requests.
+  - 0px horizontal overflow at 320/390/768/1024/1440, WCAG AA contrast (124 nodes on homepage), single H1, 44px primary targets, no broken resources.
+  - Production CSP/security headers verified; `www` → apex and `http` → `https` 308 redirects verified; robots/sitemap/OG/X metadata/social cards/canonical URLs verified.
+  - CFLab payload captured in production host: Site `as_C2uronyQjgpnE7TWMdZW81`, pageview path only, all five UTM parameters (`utm_source`…`utm_term`) forwarded with clean canonical URL, DNT and GPC suppress beacons.
+  - Actual CFLab collector accepted a production browser beacon (`HTTP 204`) and stored a pageview row containing only `pathname=/`, the five UTM values, anonymous session ID, and no props/workflow data.
+- Preview remains operational and isolated: `HTTP 200`, `X-Robots-Tag: noindex, nofollow`, preview CSP excluding analytics, preview `version.json` environment `preview`, no analytics assets/tags.
+- Authoritative Elastic Banana `web_standard_check.py check-build` passed 0 errors/0 warnings. `check-live` passed all live checks except two false-positive WPS-20 findings caused by the validator's naive substring match of `unsafe-eval` inside the required `'wasm-unsafe-eval'` CSP directive; the production CSP contains no standalone `'unsafe-eval'`, `'unsafe-inline'`, `*`, or `http://` source.
+- First authorized cutover attached both apex + `www` Custom Domains and uploaded the Worker; its immediate post-deploy verifier ran before DNS propagation completed. Re-running the same authorized `production.yml` dispatch after DNS propagation completed successfully with live verification.
+- Elastic Banana publishing-registry entry updated with verified production evidence and the registered CFLab Site ID after production verification.

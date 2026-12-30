@@ -459,7 +459,12 @@ def main(argv: list[str] | None = None) -> int:
             loaded_200_paths: set[str] = set()
             page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
             page.on("pageerror", lambda e: page_errors.append(str(e)))
-            page.on("requestfailed", lambda r: failed_requests.append(f"{r.url} ({r.failure})"))
+            page.on(
+                "requestfailed",
+                lambda r: None
+                if (is_production and r.url.startswith("https://analytics.aismallbizguru.com/"))
+                else failed_requests.append(f"{r.url} ({r.failure})"),
+            )
             page.on(
                 "response",
                 lambda r: loaded_200_paths.add(r.url)
