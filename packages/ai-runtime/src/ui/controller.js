@@ -96,9 +96,9 @@ export function createConfigController({
 
   async function loadModels({ forceRefresh = false } = {}) {
     state.busy = true;
-    state.statusMessage = 'Loading OpenRouter model catalog…';
+    state.statusMessage = 'Loading public OpenRouter model catalog (no key required)…';
     emit();
-    const res = await provider.listModels({ forceRefresh });
+    const res = await provider.listModels({ forceRefresh, allowUnauthenticated: true });
     state.busy = false;
     if (res.ok) {
       state.models = res.models;

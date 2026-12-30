@@ -285,6 +285,9 @@ def main() -> int:
                     errors.append(f"Expected 1 <h1>, got {h1_count}")
                 if "AI DESIGNS IT" not in h1_text or "YOUR BROWSER" not in h1_text:
                     errors.append(f"Unexpected <h1> copy: {h1_text}")
+                body_text = page.locator("body").text_content() or ""
+                if "Milestone 1.3" in body_text or "First Release in Development" in body_text:
+                    errors.append("Stale milestone/development copy found on homepage")
 
                 # Verify registry loaded into catalog
                 page.wait_for_selector(".cat-card", timeout=5000)
@@ -377,21 +380,54 @@ def main() -> int:
                     errors.append(f"Sign Out did not clear session credential: {fp3}")
                 report["sessionCredentialPersistence"] = "verified (save -> navigate -> persisted -> signOut cleared)"
 
-                # E2E Check B: AgentForge Q1 execution, 0 outbound execution egress, Q2 replay, benchmark
+                # E2E Check B: AgentForge Q1 execution, 4/4 invariants, 7 status counts, parameter enforcement, Q2 replay, benchmark
                 outbound_exec = []
                 page.on("request", lambda r: outbound_exec.append(r.url) if not r.url.startswith(base) and not r.url.startswith("data:") else None)
                 page.click("#btn-approve-run")
-                page.wait_for_function("() => (document.getElementById('proof-banner')?.textContent || '').includes('PASS')", timeout=8000)
+                page.wait_for_function("() => (document.getElementById('proof-banner')?.textContent || '').includes('4/4 invariants verified')", timeout=8000)
                 proof_q1 = page.locator("#proof-banner").text_content() or ""
+                if "Worker exec reqs: 0" not in proof_q1:
+                    errors.append(f"Expected 0 Worker exec requests on Q1: {proof_q1}")
                 if outbound_exec:
                     errors.append(f"AgentForge execution leaked external requests: {outbound_exec}")
 
+                counts_q1 = {
+                    k: (page.locator(f"#{k}").text_content() or "").strip()
+                    for k in ("cnt-exact", "cnt-var-ok", "cnt-var-flag", "cnt-split", "cnt-dup", "cnt-unmatched", "cnt-date-flag")
+                }
+                if counts_q1 != {
+                    "cnt-exact": "2",
+                    "cnt-var-ok": "1",
+                    "cnt-var-flag": "1",
+                    "cnt-split": "4",
+                    "cnt-dup": "1",
+                    "cnt-unmatched": "1",
+                    "cnt-date-flag": "0",
+                }:
+                    errors.append(f"Unexpected Q1 7-bucket counts: {counts_q1}")
+
+                # Verify dateWindowDays (5) and allowSplitPo (false) are enforced live
+                page.locator("#date-days").fill("5")
+                page.click("#btn-approve-run")
+                page.wait_for_function("() => Number(document.getElementById('cnt-date-flag')?.textContent || '0') > 0", timeout=8000)
+                date_flag_val = int((page.locator("#cnt-date-flag").text_content() or "0").strip())
+
+                page.locator("#date-days").fill("30")
+                page.locator("#allow-split-po").uncheck()
+                page.click("#btn-approve-run")
+                page.wait_for_function("() => (document.getElementById('cnt-split')?.textContent || '') === '0'", timeout=8000)
+                split_off_val = (page.locator("#cnt-split").text_content() or "").strip()
+                page.locator("#allow-split-po").check()
+
                 page.click("#btn-load-q2")
                 page.click("#btn-approve-run")
-                page.wait_for_function("() => (document.getElementById('kpi-counts')?.textContent || '').includes('2 / 2 / 1 / 1')", timeout=8000)
+                page.wait_for_function("() => (document.getElementById('proof-banner')?.textContent || '').includes('7/7 rows')", timeout=8000)
                 proof_q2 = page.locator("#proof-banner").text_content() or ""
-                report["agentforgeQ1"] = proof_q1[:90]
-                report["agentforgeQ2"] = proof_q2[:90]
+                report["agentforgeQ1"] = proof_q1[:110]
+                report["agentforgeQ1Counts"] = counts_q1
+                report["agentforgeDateWindow5Flags"] = date_flag_val
+                report["agentforgeSplitDisabledCount"] = split_off_val
+                report["agentforgeQ2"] = proof_q2[:110]
                 report["agentforgeExecutionExternalRequests"] = len(outbound_exec)
 
                 page.click("#btn-run-bench")

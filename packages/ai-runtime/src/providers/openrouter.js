@@ -32,7 +32,7 @@ export function normalizeModel(raw) {
     provider,
     contextLength: Number.isFinite(Number(raw.context_length)) ? Number(raw.context_length) : null,
     pricing:
-      Number.isFinite(promptPrice) && Number.isFinite(completionPrice)
+      Number.isFinite(promptPrice) && Number.isFinite(completionPrice) && promptPrice >= 0 && completionPrice >= 0
         ? { promptPerTokenUsd: promptPrice, completionPerTokenUsd: completionPrice }
         : null,
     capabilities: {
@@ -473,8 +473,13 @@ export class OpenRouterProvider {
       yield { type: 'error', errorCode: 'not_configured', error: 'No OpenRouter key is configured in this session.' };
       return;
     }
-    const merged = mergeSignals(request.signal, request.timeoutMs ?? this.#timeoutMs);
     const catalogPricing = this.#catalogById.get(request.model)?.pricing ?? null;
+    const preEstimate = estimateCostMicros(request.model, 800, request.maxOutputTokens ?? 1200, catalogPricing);
+    if (!this.#budget.canAfford(request.skipPreBudgetCheck ? 0 : preEstimate)) {
+      yield { type: 'error', errorCode: 'budget_exceeded', error: 'Session budget cap prevents starting this stream.' };
+      return;
+    }
+    const merged = mergeSignals(request.signal, request.timeoutMs ?? this.#timeoutMs);
 
     try {
       const res = await this.#fetch(`${this.#baseUrl}/chat/completions`, {

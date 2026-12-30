@@ -23,7 +23,7 @@ export async function* parseOpenRouterSse(response, { signal } = {}) {
       }
       const { value, done } = await reader.read();
       if (done) break;
-      buffer += decoder.decode(value, { stream: true });
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
 
       let sepIndex;
       while ((sepIndex = buffer.indexOf('\n\n')) !== -1) {
@@ -83,6 +83,32 @@ export async function* parseOpenRouterSse(response, { signal } = {}) {
         }
         if (parsed.usage) {
           yield { type: 'usage', usage: parsed.usage, model: parsed.model || null, requestId: parsed.id || null };
+        }
+      }
+    }
+    // Flush trailing non-empty SSE block if server closed cleanly without final blank line
+    const trailing = buffer.trim();
+    if (trailing) {
+      const dataLines = trailing
+        .split('\n')
+        .map((l) => l.replace(/\r$/, ''))
+        .filter((l) => l.startsWith('data:'))
+        .map((l) => l.slice(5).trimStart());
+      if (dataLines.length > 0) {
+        const payload = dataLines.join('\n');
+        if (payload !== '[DONE]') {
+          try {
+            const parsed = JSON.parse(payload);
+            const delta = parsed.choices?.[0]?.delta;
+            if (typeof delta?.content === 'string' && delta.content.length > 0) {
+              yield { type: 'text-delta', text: delta.content };
+            }
+            if (parsed.usage) {
+              yield { type: 'usage', usage: parsed.usage, model: parsed.model || null, requestId: parsed.id || null };
+            }
+          } catch {
+            yield { type: 'error', errorCode: 'parse_error', error: 'Malformed trailing SSE JSON chunk' };
+          }
         }
       }
     }

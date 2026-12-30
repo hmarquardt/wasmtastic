@@ -37,8 +37,9 @@ export function estimateCostMicros(modelId, promptTokens, completionTokens, cata
     catalogPricing.promptPerTokenUsd >= 0 &&
     catalogPricing.completionPerTokenUsd >= 0
   ) {
-    promptPerMillion = catalogPricing.promptPerTokenUsd * MICROS_PER_USD;
-    completionPerMillion = catalogPricing.completionPerTokenUsd * MICROS_PER_USD;
+    // $/token * 1,000,000 tokens/M * 1,000,000 micro-USD/$ = 1e12 micro-USD per 1M tokens
+    promptPerMillion = catalogPricing.promptPerTokenUsd * 1e12;
+    completionPerMillion = catalogPricing.completionPerTokenUsd * 1e12;
   } else {
     const p = FALLBACK_PRICE_TABLE[modelId] ?? PESSIMISTIC_PRICE;
     promptPerMillion = p.prompt;

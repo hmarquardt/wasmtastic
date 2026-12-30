@@ -34,17 +34,26 @@
 
 ---
 
-## 3. Honest Engineering Findings & Known Limitations
+## 3. Phase 1.5 Engineering Findings, OpenRouter Readiness & Known Limitations
 
-1. **WASM vs. JS Benchmark (`experiments/agentforge/`):**
-   - Verified in headless Chromium during Milestone 1.3 E2E testing:
-     - **100 rows:** JS `0.20 ms` vs. WASM `0.10 ms` (**WASM faster**)
-     - **2,000 rows:** JS `1.00 ms` vs. WASM `3.50 ms` (**JS faster**)
-     - **8,000 rows:** JS `4.30 ms` vs. WASM `51.30 ms` (**JS faster**)
-   - **Why:** The auditable 662-byte WAT module performs `O(N²)` linear scans over linear memory with zero allocator, whereas the JS baseline uses `O(1)` `Map`/`Set` indexing. Next optimization path is adding a small open-addressing hash table in WASM/Rust — documented openly rather than cherry-picking 100-row numbers.
-2. **Integrity vs. Digital Signatures:** `.aflow.json` SHA-256 digests verify content integrity against tampering/drift, **not** cryptographic publisher signatures (deferred to Phase 2+; see `docs/11-workflow-integrity-and-portability.md`).
+1. **AgentForge Pipeline & Integrity (Remediated in Phase 1.5):**
+   - **Reproducible Artifact Digests:** Generated automatically by `tools/build-agentforge-digests.mjs` from `csv.js`, `vendor.js`, `reconcile_core.wasm` (895 bytes) + `js-reconcile-core.js`, and `report.js`. `worker.js` verifies `reconcile_core.wasm` SHA-256 via Web Crypto before `WebAssembly.instantiate`.
+   - **Fixed 4-Stage Pipeline (`wasmtastic.aflow/v0.2`):** Explicitly models `parse -> normalize -> reconcile -> report` with strict allowlist validation and honest Worker permissions (`network: "none"`, `storage: "none"`). Arbitrary multi-branch DAG orchestration is deferred.
+   - **All Exposed Parameters Enforced:** `maxRows`, `aliasMap`, `toleranceCents`, `dateWindowDays`, `allowSplitPo`, `neutralizeCsvFormulas`, `maxDurationMs`, and `maxMemoryMb`.
+   - **`i64` Currency & Collision-Free IDs:** `reconcile_core.wat` uses signed 64-bit integer arithmetic (`MAX_ROW_CENTS = $1,000,000,000.00` per row; verified on `$25M` single rows and `$50M` aggregates) and exact `Map`-interned integer IDs (zero hashing, zero collision risk).
+   - **4 Mathematical Invariants Verified Independently:** Row conservation across 7 distinct statuses (`Exact`, `Var OK`, `Var Flag`, `Split PO`, `Duplicate`, `Unmatched`, `Date Flag`), monetary conservation across all buckets, balance equation (`matchedInvoiceCents == matchedPoCents + varianceCents`), and PO remaining bounds (`0 <= rem <= amount`).
+   - **WASM vs. JS Benchmark:** The zero-allocator `O(N²)` linear-scan WAT kernel remains slower than the `O(1)` JS `Map`/`Set` baseline on larger batches (e.g., 2k–8k rows) — documented honestly rather than claiming WASM always wins.
+2. **Integrity vs. Digital Signatures:** `.aflow.json` SHA-256 digests verify content integrity against build-time artifacts, **not** cryptographic publisher signatures (deferred to Phase 2+; see `docs/11-workflow-integrity-and-portability.md`).
 3. **Session-Only Credentials:** Persistent `localStorage` credential storage with TTL is intentionally deferred per owner instruction. Keys live strictly in `sessionStorage` + memory within the current tab.
-4. **No Live Paid AI Verification:** OpenRouter calls were contract-tested with mocked `fetch`, SSE streams, schema mismatches, `401`/`402`/`403`, and budget caps. A real BYOK smoke check with your own OpenRouter key can be run manually at `/runtime/ai-config/` or `/experiments/agentforge/`.
+4. **OpenRouter Live-Provider Readiness Matrix (`$0.00` spent):**
+
+| Capability | Verification Status | Evidence / Notes |
+| :--- | :---: | :--- |
+| Public `GET /api/v1/models` + CORS + `normalizeModel` + `selectModels` | **Live Verified (`$0.00`)** | Verified directly against `https://openrouter.ai/api/v1/models` (HTTP `200`, `access-control-allow-origin: *`, `491` models loaded, `417` matched `structured_outputs` + `tools`, dynamic `-1` pricing on `openrouter/auto` normalized to `pricing: null`). |
+| `estimateCostMicros` (`catalogPricing` `1e12` factor) | **Unit Verified** | Regression-tested exact micro-USD calculation (`$0.000001/tok * 1M = 1,000,000 µ$`). |
+| CRLF SSE parsing & trailing-frame flush | **Unit / Mock Verified** | Contract-tested via `MockAIProvider` and mocked `fetch` responses. |
+| `BudgetGuard` on both `complete()` and `stream()` | **Unit / Mock Verified** | Blocks overspend prior to HTTP `fetch`. |
+| `GET /api/v1/key`, `POST /api/v1/chat/completions`, `POST /api/v1/auth/keys` (OAuth PKCE exchange) | **Mock Verified Only** | Requires user-supplied BYOK OpenRouter key; no authenticated or paid inference calls were executed. |
 
 ---
 

@@ -212,3 +212,62 @@ test('PKCE S256 pair and MockAIProvider work cleanly with zero network', async (
   const schemaErrs = validateJsonSchema({ a: 'x' }, { type: 'object', required: ['a'], properties: { a: { type: 'number' } } });
   assert.ok(schemaErrs.length === 1);
 });
+
+test('Item 10: estimateCostMicros, dynamic -1 pricing, CRLF SSE, stream budget guard, and public /models', async () => {
+  // 1. catalogPricing uses exact 1e12 multiplier ($/tok -> micro-USD per 1M tokens)
+  const { estimateCostMicros } = await import('../packages/ai-runtime/src/cost.js');
+  // $0.000001/tok * 1,000,000 tok = $1.00 = 1,000,000 micro-USD
+  assert.equal(
+    estimateCostMicros('x/y', 1_000_000, 0, { promptPerTokenUsd: 0.000001, completionPerTokenUsd: 0.000002 }),
+    1_000_000,
+  );
+
+  // 2. Dynamic router sentinel "-1" pricing normalizes to null (not cheapest!)
+  const dynamicRouter = normalizeModel({
+    id: 'openrouter/auto',
+    pricing: { prompt: '-1', completion: '-1' },
+    supported_parameters: ['tools'],
+  });
+  assert.equal(dynamicRouter.pricing, null);
+  const realCheap = normalizeModel({
+    id: 'acme/cheap',
+    pricing: { prompt: '0.0000001', completion: '0.0000002' },
+    supported_parameters: ['tools'],
+  });
+  const sorted = selectModels([dynamicRouter, realCheap], { require: { toolCalling: true } });
+  assert.equal(sorted.matched[0].id, 'acme/cheap');
+
+  // 3. CRLF SSE chunks + unauthenticated listModels + stream BudgetGuard block
+  const session = memoryStorage();
+  const creds = createCredentialStore({ sessionStorageImpl: session });
+  let fetchCalled = 0;
+  const mockFetch = async (url) => {
+    fetchCalled += 1;
+    if (url.endsWith('/models')) {
+      return new Response(JSON.stringify({ data: [{ id: 'acme/free', pricing: { prompt: '0', completion: '0' }, supported_parameters: ['tools'] }] }), { status: 200 });
+    }
+    const sse = 'data: {"choices":[{"delta":{"content":"CR"}}]}\r\n\r\ndata: {"choices":[{"delta":{"content":"LF"}}]}';
+    return new Response(sse, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+  };
+
+  const pubProvider = new OpenRouterProvider({ credentialStore: creds, fetchImpl: mockFetch, budgetGuard: new BudgetGuard(100) });
+  const listRes = await pubProvider.listModels({ allowUnauthenticated: true });
+  assert.equal(listRes.ok, true);
+  assert.equal(listRes.models[0].id, 'acme/free');
+
+  creds.set(['sk-or-v1', 'budgettestkey000000000'].join('-'));
+  const beforeStreamFetch = fetchCalled;
+  const blockedEvents = [];
+  for await (const ev of pubProvider.stream({ model: 'openai/gpt-4.1-mini', maxOutputTokens: 1200, messages: [] })) {
+    blockedEvents.push(ev);
+  }
+  assert.equal(blockedEvents[0].errorCode, 'budget_exceeded');
+  assert.equal(fetchCalled, beforeStreamFetch); // blocked BEFORE hitting network!
+
+  const crlfProvider = new OpenRouterProvider({ credentialStore: creds, fetchImpl: mockFetch, budgetGuard: new BudgetGuard(5_000_000) });
+  let crlfText = '';
+  for await (const ev of crlfProvider.stream({ model: 'acme/free', messages: [] })) {
+    if (ev.type === 'text-delta') crlfText += ev.text;
+  }
+  assert.equal(crlfText, 'CRLF');
+});
