@@ -1,0 +1,84 @@
+# WASMtastic — Phase 1 Release Readiness Assessment (Milestone 1.4)
+
+> **Date:** 2026-12-30  
+> **Live Preview URL:** `https://wasmtastic-preview.hmarquardt.workers.dev/`  
+> **Production Status:** **HOLD — NOT DEPLOYED.** DNS changes, production Worker creation, CFLab Analytics registration, public announcements, and licensing remain **pending explicit owner authorization**.
+
+---
+
+## 1. Live Preview Walkthrough (All Implemented Routes)
+
+| Route | Purpose | Visual Identity |
+| :--- | :--- | :--- |
+| `/` | Umbrella portal (`AI DESIGNS IT. YOUR BROWSER RUNS IT.`), live 44-byte WASM kernel probe, cellular automaton, thesis steps, broadsheet AgentForge feature, `/registry.json` catalog, dual research lanes | Direction C — Pressing Plant (charcoal, acid chartreuse, bone, signal orange; self-hosted `Syne`/`Archivo`/`Space Mono`) |
+| `/experiments/agentforge/` | **AgentForge MVP (`WT-001`)**: load CSVs or synthetic Q1/Q2, configure policy/tolerance, build `.aflow.json` (zero-AI or optional BYOK schema-only), inspect SHA-256 capability gate, run in isolated Web Worker with 662-byte WASM core, view balanced proofs, export neutralized exceptions CSV, replay Q2 at `$0.00`, run WASM-vs-JS benchmark | Direction B1 — Reconcile // Ledger (`#FBFAF5` newsprint, `#1B4D2E` forest ledger, Georgia serif + tabular `Space Mono`) |
+| `/runtime/ai-config/` | Shared `@wasmtastic/ai-runtime` workbench: session-scoped OpenRouter key setup, zero-cost `/api/v1/key` validation, capability model filtering, PKCE `S256` dry-run URL generator, `MockAIProvider` streaming test, session cap, one-click Sign Out | Direction C utility skin styled via `--wt-ai-*` CSS custom properties |
+| `/registry.json` | Validated catalog manifest (`wasmtastic.registry/v0.1`) | JSON (`Cache-Control: no-store`) |
+| `/version.json` | Exact deployed commit SHA, worker name, environment, build timestamp | JSON (`Cache-Control: no-store`) |
+| `/assets/og-wasmtastic.png` | Deterministic `1200×630` PNG social card (`WPS-05`) | Raster PNG |
+| `/does-not-exist` | Branded HTTP `404` page with `noindex, nofollow` & inline SVG favicon | Direction C |
+
+---
+
+## 2. Elastic Banana Web Project Standard (`WPS-01`–`WPS-28`) Readiness
+
+| Group | Status | Preview Evidence / Production Delta |
+| :--- | :---: | :--- |
+| **Branding & Favicon (`WPS-01`, `WPS-02`)** | **Pass** | Percent-encoded inline SVG data-URI favicon (`<= 356 B`) on `/`, `/404.html`, `/runtime/ai-config/`, `/experiments/agentforge/`. Elastic Banana + AI Small Business Guru attribution in footer. |
+| **Analytics & UTM (`WPS-03`, `WPS-04`)** | **Deferred to Prod Gate** | Zero analytics in preview (excluded from HTML & CSP). Production proposal below uses self-hosted `/assets/analytics.js` posting to CFLab (`https://analytics.aismallbizguru.com/collect`). |
+| **Social Cards & Metadata (`WPS-05`–`WPS-10`)** | **Pass** | Deterministic `1200×630` PNG (`tools/generate_social_cards.py`), absolute `https://wasmtastic.elasticbanana.com/assets/og-wasmtastic.png` OG/X Card tags, canonical URL, unique `<title>` + descriptions. |
+| **Robots & Sitemap (`WPS-11`)** | **Preview-Intentional** | Preview intentionally serves `X-Robots-Tag: noindex, nofollow`, `<meta name="robots" content="noindex, nofollow">`, `Disallow: /`, and omits `sitemap.xml`. Production build must swap to `Allow: /`, remove `noindex`, and generate `/sitemap.xml`. |
+| **Responsive, Typography & A11y (`WPS-12`–`WPS-18`)** | **Pass** | Playwright verified: `0px` horizontal overflow (`320–1440px`), single `<h1>`, `0` skipped heading levels, `H1 > H2 > H3 >= body`, `123/123` WCAG AA contrast nodes on homepage, `>= 44px` mobile targets, honest loading/empty/error/404 states, self-hosted WOFF2 fonts. |
+| **Security & Hygiene (`WPS-19`–`WPS-24`)** | **Pass** | Strict CSP (`script-src 'self' 'wasm-unsafe-eval'`, `connect-src 'self' https://openrouter.ai`, `object-src 'none'`, `frame-ancestors 'none'`), `nosniff`, `DENY`, `HSTS`, `COOP`, `CORP`, `Permissions-Policy`. Automated secret/leakage scan clean. Isolated `wasmtastic-preview` Worker with zero production bindings. |
+| **CI, Smoke Tests & Rollback (`WPS-25`–`WPS-28`)** | **Pass** | Dedicated `.github/workflows/preview.yml` (`validate` → `deploy-preview` → edge propagation gate → Playwright live smoke check). Rollback documented in `docs/deployment.md`. |
+
+---
+
+## 3. Honest Engineering Findings & Known Limitations
+
+1. **WASM vs. JS Benchmark (`experiments/agentforge/`):**
+   - Verified in headless Chromium during Milestone 1.3 E2E testing:
+     - **100 rows:** JS `0.20 ms` vs. WASM `0.10 ms` (**WASM faster**)
+     - **2,000 rows:** JS `1.00 ms` vs. WASM `3.50 ms` (**JS faster**)
+     - **8,000 rows:** JS `4.30 ms` vs. WASM `51.30 ms` (**JS faster**)
+   - **Why:** The auditable 662-byte WAT module performs `O(N²)` linear scans over linear memory with zero allocator, whereas the JS baseline uses `O(1)` `Map`/`Set` indexing. Next optimization path is adding a small open-addressing hash table in WASM/Rust — documented openly rather than cherry-picking 100-row numbers.
+2. **Integrity vs. Digital Signatures:** `.aflow.json` SHA-256 digests verify content integrity against tampering/drift, **not** cryptographic publisher signatures (deferred to Phase 2+; see `docs/11-workflow-integrity-and-portability.md`).
+3. **Session-Only Credentials:** Persistent `localStorage` credential storage with TTL is intentionally deferred per owner instruction. Keys live strictly in `sessionStorage` + memory within the current tab.
+4. **No Live Paid AI Verification:** OpenRouter calls were contract-tested with mocked `fetch`, SSE streams, schema mismatches, `401`/`402`/`403`, and budget caps. A real BYOK smoke check with your own OpenRouter key can be run manually at `/runtime/ai-config/` or `/experiments/agentforge/`.
+
+---
+
+## 4. Production Release Proposals (NOT Executed — Owner Approval Required)
+
+### A. Production Worker & Domain Proposal (`wasmtastic.elasticbanana.com`)
+- Create dedicated `wrangler.json` (`name: "wasmtastic"`, `DEPLOYMENT_ENVIRONMENT: "production"`, zero `routes`/`custom_domains` committed initially).
+- Add gated production workflow `.github/workflows/production.yml` (`CLOUDFLARE_DEPLOY_ENABLED=false` default; manual `workflow_dispatch` with `deploy_production=true` on `main`).
+- Switch production build (`tools/build.mjs --env production`) to:
+  - Omit `noindex` meta/header on indexable pages (`/`, `/experiments/agentforge/`) while keeping `noindex` on `/404.html` and `/runtime/ai-config/`
+  - Emit `/robots.txt` (`Allow: /` + `Sitemap: https://wasmtastic.elasticbanana.com/sitemap.xml`)
+  - Emit `/sitemap.xml` with canonical `https://wasmtastic.elasticbanana.com/` URLs
+  - Attach Custom Domain `wasmtastic.elasticbanana.com` in Cloudflare Dashboard (only upon approval).
+
+### B. CFLab Analytics Site Registration Proposal (`WPS-03`, `WPS-04`)
+- First list existing Sites in CFLab to prevent duplicate creation.
+- Register new Site for `wasmtastic.elasticbanana.com` (obtaining an `as_...` Site ID).
+- Use the **self-hosted first-party collector** `/assets/analytics.js` posting to `https://analytics.aismallbizguru.com/collect` (`credentials: 'omit'`, `sessionStorage` 30m session, DNT + GPC honored, inert on localhost/preview/404, capturing only `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term` with clean canonical URLs).
+
+### C. Elastic Banana `publishing-registry.json` Entry Proposal
+- Proposed addition (NOT applied — sibling repo remains untouched):
+  - `id`: `"wasmtastic"`
+  - `title`: `"WASMtastic"`
+  - `url`: `"https://wasmtastic.elasticbanana.com/"`
+  - `repo`: `"https://github.com/hmarquardt/wasmtastic"`
+  - `role`: `"Working demonstrations, reusable portable capabilities, and experimental laboratories"`
+  - `approval.state`: `"pending"`
+
+---
+
+## 5. Decisions Required to Authorize Production Release
+
+1. **Software License (`ADR-008`):** Select `MIT`, `Apache-2.0`, or dual `MIT OR Apache-2.0` (remains open; no `LICENSE` committed yet).
+2. **Production Domain & Worker Cutover:** Approve creating the `wasmtastic` production Worker and attaching `wasmtastic.elasticbanana.com`.
+3. **CFLab Analytics Registration:** Authorize registering `wasmtastic.elasticbanana.com` on CFLab Analytics (no third-party trackers).
+4. **Elastic Banana Registry Update:** Authorize adding WASMtastic to `hmarquardt/elasticbanana`'s `publishing-registry.json`.
+5. **Visual & Functional Sign-Off:** Confirm approval of `/`, `/experiments/agentforge/`, and `/runtime/ai-config/` on the live preview URL (or request targeted polish before production cutover).
