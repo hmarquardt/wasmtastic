@@ -1,0 +1,86 @@
+# WASMtastic — Engineering & Design Principles (`AGENTS.md`)
+
+Read this file before planning, designing, implementing, or reviewing any work in `hmarquardt/wasmtastic`.
+
+## 1. Core Thesis & Non-Dogmatic Engineering
+
+- **Central thesis:** AI can help us develop workflows that deterministic, portable software can execute repeatedly, without requiring an inference call or cloud service for every operation.
+- **WebAssembly is a tool, not dogma.** Prefer plain JavaScript/TypeScript, WebGPU, or an optional edge/native runtime whenever it is simpler, faster, smaller, or more maintainable than WebAssembly.
+- **Dual lane without forced excuses:** Support both practical small-business automation and curiosity-driven scientific, creative, and recreational computing. Do not manufacture artificial business justifications for creative experiments.
+- **No speculative abstraction.** Build shared modules only where real duplication or clear boundary requirements exist.
+
+## 2. Federated Identity ("Independent Record Label" Model)
+
+WASMtastic operates more like an independent record label than a uniform SaaS suite:
+
+- Each experiment/laboratory owns its own typography, color palette, visual language, information architecture, interaction model, and naming personality.
+- The umbrella identity provides recognition, curation, and discoverability — never forced visual uniformity.
+- The minimal shared contract across every published experiment covers:
+  1. Accessibility (WCAG AA contrast, keyboard navigation, visible focus, `>= 44px` primary targets, responsive `320px–1440px` layouts).
+  2. Transparency (honest execution location, network egress, privacy boundaries, AI cost, and known limitations).
+  3. Interoperability (clean manifest metadata and optional shared runtime interfaces).
+  4. Lightweight navigation back to the parent WASMtastic portal.
+
+## 3. Creative Direction & Anti-Generic Design Mandate
+
+Reject predictable, conservative, AI-generated SaaS aesthetics. Treat the following as suspect defaults rather than mandatory patterns:
+
+- Rounded-card grids
+- Centered hero sections
+- Purple/blue technology gradients
+- Excessive pills and badges
+- Decorative icon libraries
+- Generic dashboard layouts
+- Excessive whitespace without compositional purpose
+- `Inter` as the automatic typography choice
+- Identical visual systems across unrelated applications
+
+Do not replace conventions with gimmicks. Designs must feel deliberately authored, accessible, responsive, fast, and visually inspected in a real browser at both desktop and mobile widths. Where appropriate, use computationally generated artwork as an authentic part of the identity.
+
+## 4. Honest Measurement & Reproducible Engineering
+
+Every published experiment and benchmark should report, where measurable:
+
+- Execution location (`browser-main`, `browser-worker`, `browser-wasm`, `browser-webgpu`, `edge-worker`, `remote-ai-api`)
+- Initialization time (fetch + compile + instantiate + warmup)
+- Computational latency (median/p95 across repeated runs)
+- WASM and asset download size (transfer vs decoded bytes)
+- Memory consumption (exact WASM linear memory; explicitly note when JS heap APIs are unavailable/restricted)
+- Network activity and bytes transmitted outside the browser (highlight zero-egress execution honestly)
+- AI inference costs (integer micro-USD, distinguishing provider-reported vs estimated cost)
+- Browser compatibility and active acceleration tier (SIMD, threads/COI, WebGPU, fallback)
+- Comparative baselines against JavaScript, WebGPU, or native execution
+
+Never assume WebAssembly is faster or preferable. Document unfavorable benchmarks, failed approaches, overhead, and platform limitations honestly. Never fabricate test, browser, or performance evidence.
+
+## 5. Universal Web Project Release Standard (Deployable Phases)
+
+Before scaffolding or releasing any deployable public site or web application in Phase 1+, consult the canonical Elastic Banana standard at:
+
+- `hmarquardt/elasticbanana` → `skills/web-project-standard/SKILL.md` (`WPS-01`–`WPS-28`)
+- Local path: `/Users/hmarquardt/elasticbanana/skills/web-project-standard/SKILL.md`
+
+Key non-negotiables for deployable phases:
+
+- **Inline SVG favicon (`WPS-01`)** on every HTML page (including 404/utility pages), percent-encoded `data:image/svg+xml,...`, `<= 1024` bytes, no scripts/external refs.
+- **Analytics (`WPS-03`, `WPS-04`):** Use only the registered **CFLab Analytics** platform (`https://analytics.aismallbizguru.com`) with an approved `as_...` Site ID (cookieless, `sessionStorage`-only 30m session, DNT + GPC opt-out, inert on localhost/preview/404, clean UTM capture). Never add Google Analytics or third-party trackers without explicit owner authorization.
+- **Social cards & metadata (`WPS-05`–`WPS-11`):** Real `1200×630` raster OG/X images, absolute `https://` URLs, canonical URLs, unique titles/descriptions, `robots.txt`, `sitemap.xml`, `noindex` on 404/preview/utility pages.
+- **Accessibility & UX (`WPS-12`–`WPS-18`):** 0px horizontal overflow across `320–1440px`, single `<h1>` and strict heading hierarchy, `>= 16px` body text, WCAG AA contrast across all states (including sticky mobile `:hover`), `:focus-visible` rings (`>= 3:1`), `>= 44px` primary targets, honest loading/empty/error/404 states.
+- **Security, isolation & gated release (`WPS-19`–`WPS-28`):** Strict CSP and security headers (note per-route `COOP`/`COEP` planning for `SharedArrayBuffer` WASM threads), zero secrets or draft/source leakage in `dist/`, dedicated independent resources, CI `validate` job, gated production deploys (never unapproved local deploys), post-deploy commit-SHA verification, and documented rollback.
+
+## 6. Security, Privacy, Credentials & Cross-Repo Boundaries
+
+- Never embed privileged or owner API keys in frontend bundles, Git history, logs, or screenshots.
+- Keep shared AI runtime code, shared non-secret preferences, and isolated credentials strictly separated.
+- Prefer BYOK (e.g., OpenRouter OAuth PKCE or manual user-entered key) for browser-first tools; any owner-funded hosted demo must route through a dedicated authenticated/rate-limited server or Worker proxy with hard spend caps.
+- Do not make paid AI inference calls without explicit authorization.
+- Do not modify sibling repositories (`junkdrawer`, `ledgerhound`, `dead-reckoning`, `elasticbanana`, etc.) or shared Elastic Banana infrastructure (CFLab, BananaGate, LabBox, DNS/Registrar, Route 53) without explicit owner authorization. Read-only inspection is permitted.
+
+## 7. Approval Gates & Git Hygiene
+
+- `main` is the default branch.
+- Do not deploy anything without explicit owner approval.
+- Do not finalize a software license without explicit owner approval.
+- Do not push Phase 0 deliverables beyond the authorized documentation-only bootstrap commit until the owner completes Phase 0 review.
+- Never force-push or discard unrelated work.
+- Do not create placeholder/fake laboratories merely to populate a homepage; label Phase 0 sample entries explicitly as working concepts/specimens.
