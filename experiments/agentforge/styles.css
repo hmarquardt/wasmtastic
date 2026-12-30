@@ -175,7 +175,7 @@ textarea, input[type="number"] {
   min-height: 44px;
 }
 textarea:focus, input:focus { border-color: var(--forest); }
-input[type="file"] { font-size: 0.82rem; }
+input[type="file"] { font-size: 0.82rem; width: 100%; min-height: 44px; padding: 10px 0; }
 
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .spaced { margin-top: 14px; }

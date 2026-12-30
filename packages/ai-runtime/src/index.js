@@ -17,6 +17,8 @@ export {
   FALLBACK_PRICE_TABLE,
   microsFromUsd,
   formatMicrosUsd,
+  resolveModelPricing,
+  estimateCostDetails,
   estimateCostMicros,
   computeUsageCost,
   BudgetGuard,
@@ -35,6 +37,9 @@ export {
   DEFAULT_OPENROUTER_BASE_URL,
   normalizeModel,
   selectModels,
+  estimateRequestInputTokens,
+  estimateRequestOutputTokens,
+  estimateRequestCost,
   OpenRouterProvider,
 } from './providers/openrouter.js';
 export { MOCK_CATALOG, MockAIProvider } from './providers/mock.js';

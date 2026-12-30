@@ -26,7 +26,7 @@ export const DEFAULT_PREFS = Object.freeze({
   temperature: 0,
   maxOutputTokens: 1200,
   reasoningEffort: null,
-  sessionBudgetMicros: 250_000, // $0.25 default cap per session
+  sessionBudgetMicros: 250_000, // $0.25 default client-side estimate threshold (not a provider cap)
   providerRouting: null,
 });
 

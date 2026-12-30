@@ -29,7 +29,8 @@ function memoryStorage() {
 
 test('redactSecretsInText and maskKeyFingerprint scrub credentials cleanly', () => {
   const fakeKey = ['sk-or-v1', 'abcdef0123456789abcdef012345'].join('-');
-  const scrubbed = redactSecretsInText(`Bearer ${fakeKey} https://u:p@example.com?api_key=xyz123`);
+  const credUrl = ['https://', 'u:p', '@example.com?api_key=xyz123'].join('');
+  const scrubbed = redactSecretsInText(`Bearer ${fakeKey} ${credUrl}`);
   assert.doesNotMatch(scrubbed, /abcdef0123456789/);
   assert.doesNotMatch(scrubbed, /xyz123/);
   assert.match(scrubbed, /\[REDACTED\]/);
@@ -270,4 +271,133 @@ test('Item 10: estimateCostMicros, dynamic -1 pricing, CRLF SSE, stream budget g
     if (ev.type === 'text-delta') crlfText += ev.text;
   }
   assert.equal(crlfText, 'CRLF');
+});
+
+test('Item 11: request-specific OpenRouter budget estimate replaces fixed 800 input tokens and flags unknown/dynamic pricing', async () => {
+  const { estimateRequestInputTokens, estimateRequestCost } = await import(
+    '../packages/ai-runtime/src/providers/openrouter.js'
+  );
+  const { computeUsageCost, estimateCostDetails, resolveModelPricing } = await import(
+    '../packages/ai-runtime/src/cost.js'
+  );
+
+  const small = estimateRequestInputTokens({
+    model: 'acme/unknown',
+    messages: [{ role: 'user', content: 'hi' }],
+    maxOutputTokens: 50,
+  });
+  const large = estimateRequestInputTokens({
+    model: 'acme/unknown',
+    messages: [{ role: 'user', content: 'invoice '.repeat(2000) }],
+    maxOutputTokens: 50,
+  });
+  assert.ok(small >= 16);
+  assert.ok(large > 800, `large request estimate ${large} should exceed old fixed 800`);
+  assert.ok(large > small * 10);
+  const withTools = estimateRequestInputTokens({
+    model: 'acme/unknown',
+    messages: [{ role: 'user', content: 'hi' }],
+    tools: [{ name: 'x', description: 'y'.repeat(300), parameters: { type: 'object' } }],
+    responseSchema: { name: 'r', schema: { type: 'object', properties: { a: { type: 'string' } } } },
+  });
+  assert.ok(withTools > small);
+
+  // Dynamic and unknown pricing are explicit and never treated as cheap/fixed.
+  const dynamic = normalizeModel({
+    id: 'openrouter/auto',
+    pricing: { prompt: '-1', completion: '-1' },
+    supported_parameters: ['structured_outputs'],
+  });
+  assert.equal(dynamic.pricing, null);
+  assert.equal(dynamic.pricingKind, 'dynamic');
+  const unknown = normalizeModel({ id: 'acme/unknown', supported_parameters: ['structured_outputs'] });
+  assert.equal(unknown.pricingKind, 'unknown');
+  const fixed = normalizeModel({
+    id: 'acme/fixed',
+    pricing: { prompt: '0.000001', completion: '0.000002' },
+    supported_parameters: ['structured_outputs'],
+  });
+  assert.equal(fixed.pricingKind, 'known');
+
+  const capped = selectModels([dynamic, unknown, fixed], {
+    require: { structuredOutput: true },
+    maxPromptPriceMicrosPerMillion: 2_000_000,
+  });
+  assert.deepEqual(capped.matched.map((m) => m.id), ['acme/fixed']);
+  assert.equal(capped.excluded.find((e) => e.id === 'openrouter/auto').reasons[0].includes('dynamic'), true);
+  assert.equal(capped.excluded.find((e) => e.id === 'acme/unknown').reasons[0].includes('unknown'), true);
+
+  const detailsDynamic = estimateCostDetails('openrouter/auto', 1000, 100, null, 'dynamic');
+  assert.equal(detailsDynamic.pricingSource, 'pessimistic_unknown');
+  assert.equal(detailsDynamic.pricingKind, 'dynamic');
+  assert.equal(detailsDynamic.guaranteedCap, false);
+  assert.equal(detailsDynamic.isEstimate, true);
+  const detailsFallback = estimateCostDetails('openai/gpt-4.1-mini', 1000, 100, null, null);
+  assert.equal(detailsFallback.pricingSource, 'static_fallback');
+  assert.equal(detailsFallback.pricingKind, 'known');
+  const detailsCatalog = resolveModelPricing('x/y', { promptPerTokenUsd: 0.000001, completionPerTokenUsd: 0.000002 });
+  assert.equal(detailsCatalog.pricingSource, 'catalog');
+  assert.equal(detailsCatalog.pricingKind, 'known');
+
+  const estimated = computeUsageCost('acme/unknown', { prompt_tokens: 100, completion_tokens: 10 });
+  assert.equal(estimated.costReported, false);
+  assert.equal(estimated.costBasis, 'estimated');
+  assert.equal(estimated.pricingSource, 'pessimistic_unknown');
+  assert.equal(estimated.guaranteedCap, false);
+  const reported = computeUsageCost('acme/unknown', { prompt_tokens: 100, completion_tokens: 10, cost: 0.0005 });
+  assert.equal(reported.costReported, true);
+  assert.equal(reported.costBasis, 'provider_reported');
+
+  // Provider preflight blocks an oversized request before fetch using request-specific estimate.
+  const session = memoryStorage();
+  const creds = createCredentialStore({ sessionStorageImpl: session });
+  creds.set(['sk-or-v1', 'budgettestkey000000000'].join('-'));
+  let fetchCalls = 0;
+  const mockFetch = async () => {
+    fetchCalls += 1;
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }], usage: { prompt_tokens: 5, completion_tokens: 2 } }), { status: 200 });
+  };
+  const provider = new OpenRouterProvider({
+    credentialStore: creds,
+    fetchImpl: mockFetch,
+    budgetGuard: new BudgetGuard(5_000),
+  });
+  const blocked = await provider.complete({
+    model: 'acme/unknown',
+    messages: [{ role: 'user', content: 'x'.repeat(30_000) }],
+    maxOutputTokens: 100,
+  });
+  assert.equal(blocked.errorCode, 'budget_exceeded');
+  assert.equal(fetchCalls, 0);
+  assert.equal(blocked.budgetEstimate.pricingSource, 'pessimistic_unknown');
+  assert.ok(blocked.budgetEstimate.promptTokens > 800);
+  assert.match(blocked.error, /not a provider-enforced cap/);
+
+  const allowed = await provider.complete({
+    model: 'acme/unknown',
+    messages: [{ role: 'user', content: 'hi' }],
+    maxOutputTokens: 50,
+  });
+  assert.equal(allowed.ok, true);
+  assert.equal(fetchCalls, 1);
+  assert.equal(allowed.budgetEstimate.guaranteedCap, false);
+  assert.equal(allowed.budgetEstimate.pricingKind, 'unknown');
+
+  const snapshot = budgetGuardSnapshot(provider);
+  assert.equal(snapshot.estimateOnly, true);
+  assert.equal(snapshot.guaranteedCap, false);
+});
+
+function budgetGuardSnapshot(provider) {
+  return provider.budget.snapshot();
+}
+
+test('Item 12: client-side budget copy does not claim a guaranteed spending cap', async () => {
+  const fs = await import('node:fs');
+  const ui = fs.readFileSync('packages/ai-runtime/src/ui/wt-ai-config.js', 'utf8');
+  const controller = fs.readFileSync('packages/ai-runtime/src/ui/controller.js', 'utf8');
+  assert.ok(!ui.includes('Session Spend Cap'));
+  assert.match(ui, /not a guaranteed spend cap/i);
+  assert.match(ui, /Provider billing may\s+differ/i);
+  assert.match(controller, /estimate-based guard, not a guaranteed cap/i);
 });

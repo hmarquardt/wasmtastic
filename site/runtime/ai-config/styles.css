@@ -44,7 +44,7 @@ body {
 .shell { width: min(1160px, calc(100% - 32px)); margin: 0 auto; padding-bottom: 64px; }
 .page-head { padding: 40px 0 28px; border-bottom: 2px solid #353941; margin-bottom: 28px; }
 .kicker { font-family: "Space Mono", monospace; font-size: 0.78rem; color: #c6ff00; margin: 0 0 10px; }
-h1 { font-family: "Syne", sans-serif; font-size: clamp(1.9rem, 4vw, 3rem); line-height: 1.05; margin: 0 0 12px; }
+h1 { font-family: "Syne", sans-serif; font-size: clamp(1.55rem, 4vw, 3rem); line-height: 1.05; margin: 0 0 12px; overflow-wrap: anywhere; }
 h2 { font-family: "Syne", sans-serif; font-size: 1.35rem; margin: 0 0 10px; }
 .lead { max-width: 66ch; color: #c6c3ba; margin: 0; }
 code { font-family: "Space Mono", monospace; font-size: 0.88em; color: #c6ff00; }

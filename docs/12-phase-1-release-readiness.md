@@ -1,5 +1,7 @@
 # WASMtastic — Phase 1 Release Readiness Assessment (Milestone 1.4)
 
+> **Superseded for current release state by [`docs/13-public-alpha-preparation.md`](13-public-alpha-preparation.md).** This file is retained as historical Phase 1.4 evidence.
+
 > **Date:** 2026-12-30  
 > **Live Preview URL:** `https://wasmtastic-preview.hmarquardt.workers.dev/`  
 > **Production Status:** **HOLD — NOT DEPLOYED.** DNS changes, production Worker creation, CFLab Analytics registration, public announcements, and licensing remain **pending explicit owner authorization**.
@@ -11,7 +13,7 @@
 | Route | Purpose | Visual Identity |
 | :--- | :--- | :--- |
 | `/` | Umbrella portal (`AI DESIGNS IT. YOUR BROWSER RUNS IT.`), live 44-byte WASM kernel probe, cellular automaton, thesis steps, broadsheet AgentForge feature, `/registry.json` catalog, dual research lanes | Direction C — Pressing Plant (charcoal, acid chartreuse, bone, signal orange; self-hosted `Syne`/`Archivo`/`Space Mono`) |
-| `/experiments/agentforge/` | **AgentForge MVP (`WT-001`)**: load CSVs or synthetic Q1/Q2, configure policy/tolerance, build `.aflow.json` (zero-AI or optional BYOK schema-only), inspect SHA-256 capability gate, run in isolated Web Worker with 662-byte WASM core, view balanced proofs, export neutralized exceptions CSV, replay Q2 at `$0.00`, run WASM-vs-JS benchmark | Direction B1 — Reconcile // Ledger (`#FBFAF5` newsprint, `#1B4D2E` forest ledger, Georgia serif + tabular `Space Mono`) |
+| `/experiments/agentforge/` | **AgentForge MVP (`WT-001`)**: load CSVs or synthetic Q1/Q2, configure policy/tolerance, build `.aflow.json` (zero-AI or optional BYOK schema-only), inspect SHA-256 capability gate, run in isolated Web Worker with 895-byte WASM core, view balanced proofs, export neutralized exceptions CSV, replay Q2 at `$0.00`, run WASM-vs-JS benchmark | Direction B1 — Reconcile // Ledger (`#FBFAF5` newsprint, `#1B4D2E` forest ledger, Georgia serif + tabular `Space Mono`) |
 | `/runtime/ai-config/` | Shared `@wasmtastic/ai-runtime` workbench: session-scoped OpenRouter key setup, zero-cost `/api/v1/key` validation, capability model filtering, PKCE `S256` dry-run URL generator, `MockAIProvider` streaming test, session cap, one-click Sign Out | Direction C utility skin styled via `--wt-ai-*` CSS custom properties |
 | `/registry.json` | Validated catalog manifest (`wasmtastic.registry/v0.1`) | JSON (`Cache-Control: no-store`) |
 | `/version.json` | Exact deployed commit SHA, worker name, environment, build timestamp | JSON (`Cache-Control: no-store`) |

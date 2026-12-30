@@ -9,11 +9,13 @@ import http.server
 import io
 import json
 import pathlib
+import re
 import socketserver
 import threading
 import time
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
 from typing import Any
 
 from PIL import Image
@@ -78,6 +80,36 @@ LOCAL_PREVIEW_CSP = (
     "frame-ancestors 'none'"
 )
 
+LOCAL_PRODUCTION_CSP = (
+    "default-src 'none'; "
+    "style-src 'self'; "
+    "img-src 'self' data:; "
+    "font-src 'self'; "
+    "script-src 'self' 'wasm-unsafe-eval'; "
+    "connect-src 'self' https://openrouter.ai https://analytics.aismallbizguru.com; "
+    "worker-src 'self'; "
+    "object-src 'none'; "
+    "base-uri 'none'; "
+    "form-action 'self'; "
+    "frame-ancestors 'none'; "
+    "upgrade-insecure-requests"
+)
+
+SITE_ID_RE = re.compile(r"^as_[A-Za-z0-9]{8,64}$")
+PRODUCTION_ORIGIN = "https://wasmtastic.elasticbanana.com"
+
+ANALYTICS_VIOLATION_PATTERNS = (
+    r"googletagmanager\.com",
+    r"google-analytics\.com",
+    r"\bgtag\s*\(",
+    r"connect\.facebook\.net",
+    r"plausible\.io",
+    r"umami\.is",
+    r"cdn\.mxpnl\.com",
+    r"posthog\.com",
+    r"lab\.aismallbizguru\.com",
+)
+
 
 class PreviewHTTPServer(http.server.ThreadingHTTPServer):
     request_queue_size = 128
@@ -86,11 +118,15 @@ class PreviewHTTPServer(http.server.ThreadingHTTPServer):
 
 
 class Quiet404Handler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *args: Any, directory: str | None = None, csp: str = LOCAL_PREVIEW_CSP, **kwargs: Any) -> None:
+        self._csp = csp
+        super().__init__(*args, directory=directory, **kwargs)
+
     def log_message(self, format: str, *args: Any) -> None:
         pass
 
     def end_headers(self) -> None:
-        self.send_header("Content-Security-Policy", LOCAL_PREVIEW_CSP)
+        self.send_header("Content-Security-Policy", self._csp)
         super().end_headers()
 
     def send_error(self, code: int, message: str | None = None, explain: str | None = None) -> None:
@@ -107,6 +143,11 @@ class Quiet404Handler(http.server.SimpleHTTPRequestHandler):
         super().send_error(code, message, explain)
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> None:
+        return None
+
+
 def fetch(url: str) -> tuple[int, dict[str, str], bytes]:
     req = urllib.request.Request(url, headers={"User-Agent": "WASMtastic-Verifier/1.0"})
     try:
@@ -116,21 +157,41 @@ def fetch(url: str) -> tuple[int, dict[str, str], bytes]:
         return e.code, {k.lower(): v for k, v in e.headers.items()}, e.read()
 
 
-def main() -> int:
+def fetch_no_redirect(url: str) -> tuple[int, dict[str, str], bytes]:
+    opener = urllib.request.build_opener(_NoRedirect)
+    req = urllib.request.Request(url, headers={"User-Agent": "WASMtastic-Verifier/1.0"})
+    try:
+        with opener.open(req, timeout=20) as resp:
+            return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
+    except urllib.error.HTTPError as e:
+        return e.code, {k.lower(): v for k, v in e.headers.items()}, e.read()
+
+
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dist", type=pathlib.Path)
     ap.add_argument("--url", type=str)
     ap.add_argument("--commit", type=str, default=None)
     ap.add_argument("--screenshot-dir", type=pathlib.Path, default=None)
-    args = ap.parse_args()
+    ap.add_argument("--environment", choices=["preview", "production"], default="preview")
+    ap.add_argument("--analytics-site-id", type=str, default=None)
+    ap.add_argument("--check-www", action="store_true")
+    args = ap.parse_args(argv)
 
     if not args.dist and not args.url:
         ap.error("Specify --dist or --url")
+    is_production = args.environment == "production"
+    if is_production and (not args.analytics_site_id or not SITE_ID_RE.fullmatch(args.analytics_site_id)):
+        ap.error("Production verification requires a valid --analytics-site-id (as_...)")
 
     httpd = None
     live_mode = bool(args.url)
     if args.dist:
-        handler = functools.partial(Quiet404Handler, directory=str(args.dist.resolve()))
+        handler = functools.partial(
+            Quiet404Handler,
+            directory=str(args.dist.resolve()),
+            csp=LOCAL_PRODUCTION_CSP if is_production else LOCAL_PREVIEW_CSP,
+        )
         httpd = PreviewHTTPServer(("127.0.0.1", 0), handler)
         port = httpd.server_address[1]
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -139,7 +200,11 @@ def main() -> int:
         base = args.url.rstrip("/")
 
     errors: list[str] = []
-    report: dict[str, Any] = {"base": base, "liveMode": live_mode}
+    report: dict[str, Any] = {
+        "base": base,
+        "liveMode": live_mode,
+        "environment": args.environment,
+    }
 
     try:
         # 0. In live mode, wait for Workers Static Assets edge propagation before checking
@@ -157,7 +222,16 @@ def main() -> int:
                 ("/runtime/ai-config/", "text/html"),
                 ("/experiments/agentforge/", "text/html"),
                 ("/experiments/agentforge/wasm/reconcile_core.wasm", "application/wasm"),
+                ("/assets/og-agentforge.png", "image/png"),
             ]
+            if is_production:
+                required_ready.extend(
+                    [
+                        ("/sitemap.xml", "xml"),
+                        ("/assets/analytics.js", "javascript"),
+                        ("/assets/og-wasmtastic.png", "image/png"),
+                    ]
+                )
             deadline = time.monotonic() + 60.0
             consecutive_ok = 0
             last_issue = ""
@@ -200,23 +274,103 @@ def main() -> int:
         if st != 200:
             errors.append(f"GET / returned {st}")
         html_text = body.decode("utf-8", errors="ignore")
-        if "analytics.aismallbizguru.com" in html_text or "gtag(" in html_text:
-            errors.append("Preview HTML must not reference analytics scripts")
-        if 'name="robots" content="noindex, nofollow"' not in html_text:
-            errors.append("Preview HTML missing noindex, nofollow meta tag")
+        for pattern in ANALYTICS_VIOLATION_PATTERNS:
+            if re.search(pattern, html_text, re.I):
+                errors.append(f"Unauthorized analytics reference detected on /: {pattern}")
+        if is_production:
+            if 'name="robots" content="noindex' in html_text.lower():
+                errors.append("Production / must not declare noindex meta")
+            expected_tag = f'<script defer src="/assets/analytics.js" data-site="{args.analytics_site_id}"></script>'
+            if expected_tag not in html_text:
+                errors.append("Production / missing self-hosted CFLab analytics tag with exact Site ID")
+        else:
+            if "analytics.aismallbizguru.com" in html_text or "analytics.js" in html_text or "gtag(" in html_text:
+                errors.append("Preview HTML must not reference analytics scripts")
+            if 'name="robots" content="noindex, nofollow"' not in html_text:
+                errors.append("Preview HTML missing noindex, nofollow meta tag")
+
+        if is_production:
+            st_af, _, body_af = fetch(f"{base}/experiments/agentforge/")
+            if st_af != 200:
+                errors.append(f"GET /experiments/agentforge/ returned {st_af}")
+            else:
+                af_html = body_af.decode("utf-8", errors="ignore")
+                if 'name="robots" content="noindex' in af_html.lower():
+                    errors.append("Production AgentForge page must not declare noindex meta")
+                if f'data-site="{args.analytics_site_id}"' not in af_html:
+                    errors.append("Production AgentForge page missing CFLab analytics tag/Site ID")
+                if "og-agentforge.png" not in af_html:
+                    errors.append("Production AgentForge page missing og-agentforge.png social card")
+            st_cfg, _, body_cfg = fetch(f"{base}/runtime/ai-config/")
+            if st_cfg != 200:
+                errors.append(f"GET /runtime/ai-config/ returned {st_cfg}")
+            else:
+                cfg_html = body_cfg.decode("utf-8", errors="ignore")
+                if 'name="robots" content="noindex, nofollow"' not in cfg_html:
+                    errors.append("Production /runtime/ai-config/ must remain noindex")
+            st_sm, _, body_sm = fetch(f"{base}/sitemap.xml")
+            if st_sm != 200:
+                errors.append(f"Production /sitemap.xml returned {st_sm}")
+            else:
+                try:
+                    root = ET.fromstring(body_sm)
+                    ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+                    locs = [n.text or "" for n in root.findall("sm:url/sm:loc", ns)]
+                    if f"{PRODUCTION_ORIGIN}/" not in locs:
+                        errors.append("Production sitemap missing homepage URL")
+                    if f"{PRODUCTION_ORIGIN}/experiments/agentforge/" not in locs:
+                        errors.append("Production sitemap missing AgentForge URL")
+                    for loc in locs:
+                        if not loc.startswith(PRODUCTION_ORIGIN + "/"):
+                            errors.append(f"Production sitemap has foreign URL: {loc}")
+                        if "/runtime/" in loc or "/404" in loc:
+                            errors.append(f"Production sitemap includes non-indexable URL: {loc}")
+                    report["sitemapUrls"] = locs
+                except ET.ParseError as exc:
+                    errors.append(f"Invalid production sitemap.xml: {exc}")
 
         if live_mode:
-            if "noindex" not in hdrs.get("x-robots-tag", "").lower():
-                errors.append("Live preview missing X-Robots-Tag: noindex, nofollow")
             csp = hdrs.get("content-security-policy", "")
-            if "'wasm-unsafe-eval'" not in csp or "analytics.aismallbizguru.com" in csp:
-                errors.append(f"Unexpected live CSP: {csp}")
+            if "'wasm-unsafe-eval'" not in csp:
+                errors.append("Live CSP missing 'wasm-unsafe-eval'")
+            if is_production:
+                if "analytics.aismallbizguru.com" not in csp:
+                    errors.append("Production CSP must allow the CFLab collector origin")
+                if "noindex" in hdrs.get("x-robots-tag", "").lower():
+                    errors.append("Production / must not send X-Robots-Tag: noindex")
+                if "https://openrouter.ai" not in csp:
+                    errors.append("Production CSP must allow OpenRouter BYOK origin")
+            else:
+                if "noindex" not in hdrs.get("x-robots-tag", "").lower():
+                    errors.append("Live preview missing X-Robots-Tag: noindex, nofollow")
+                if "analytics.aismallbizguru.com" in csp:
+                    errors.append(f"Unexpected live preview CSP: {csp}")
+            if "'unsafe-eval'" in csp or "'unsafe-inline'" in csp:
+                errors.append("Live CSP must not contain unsafe-eval or unsafe-inline")
             if hdrs.get("x-content-type-options", "").lower() != "nosniff":
                 errors.append("Missing X-Content-Type-Options: nosniff")
             if hdrs.get("x-frame-options", "").upper() != "DENY":
                 errors.append("Missing X-Frame-Options: DENY")
             if not hdrs.get("strict-transport-security"):
                 errors.append("Missing Strict-Transport-Security on HTTPS")
+            if not hdrs.get("referrer-policy"):
+                errors.append("Missing Referrer-Policy")
+            if not hdrs.get("permissions-policy"):
+                errors.append("Missing Permissions-Policy")
+            if is_production:
+                st_cfg_h, hdrs_cfg, _ = fetch(f"{base}/runtime/ai-config/")
+                if st_cfg_h == 200 and "noindex" not in hdrs_cfg.get("x-robots-tag", "").lower():
+                    errors.append("Production /runtime/ai-config/ must send X-Robots-Tag: noindex")
+                if args.check_www:
+                    host = "wasmtastic.elasticbanana.com"
+                    st_w, hdrs_w, _ = fetch_no_redirect(f"https://www.{host}/")
+                    loc_w = hdrs_w.get("location", "")
+                    if st_w not in (301, 308) or not loc_w.startswith(f"https://{host}"):
+                        errors.append(f"www canonical redirect failed: HTTP {st_w} Location {loc_w!r}")
+                    st_h, hdrs_h, _ = fetch_no_redirect(f"http://{host}/")
+                    loc_h = hdrs_h.get("location", "")
+                    if st_h not in (301, 308) or not loc_h.startswith("https://"):
+                        errors.append(f"HTTP->HTTPS redirect failed: HTTP {st_h} Location {loc_h!r}")
 
         st_v, hdrs_v, body_v = fetch(f"{base}/version.json")
         if st_v != 200:
@@ -226,32 +380,68 @@ def main() -> int:
             report["version"] = ver
             if args.commit and ver.get("commit") != args.commit:
                 errors.append(f"/version.json commit mismatch: {ver.get('commit')} != {args.commit}")
+            expected_env = "production" if is_production else "preview"
+            if ver.get("environment") != expected_env:
+                errors.append(f"/version.json environment {ver.get('environment')!r} != {expected_env!r}")
             if live_mode and "no-store" not in hdrs_v.get("cache-control", "").lower():
                 errors.append("/version.json missing Cache-Control: no-store")
 
         st_r, _, body_r = fetch(f"{base}/robots.txt")
-        if st_r != 200 or "disallow: /" not in body_r.decode("utf-8", errors="ignore").lower():
-            errors.append(f"Invalid preview /robots.txt (status={st_r})")
-
-        st_og, hdrs_og, body_og = fetch(f"{base}/assets/og-wasmtastic.png")
-        if st_og != 200 or not hdrs_og.get("content-type", "").startswith("image/png"):
-            errors.append(f"OG image check failed (status={st_og}, ct={hdrs_og.get('content-type')})")
+        robots_text = body_r.decode("utf-8", errors="ignore")
+        if is_production:
+            if st_r != 200 or "allow: /" not in robots_text.lower() or f"sitemap: {PRODUCTION_ORIGIN}/sitemap.xml" not in robots_text.lower():
+                errors.append(f"Invalid production /robots.txt (status={st_r})")
+            if "disallow: /\n" in robots_text.lower():
+                errors.append("Production /robots.txt must not disallow the whole site")
         else:
-            im = Image.open(io.BytesIO(body_og))
-            if im.size != (1200, 630):
-                errors.append(f"OG image dimensions {im.size} != (1200, 630)")
-            report["ogImage"] = f"{im.size[0]}x{im.size[1]}"
+            if st_r != 200 or "disallow: /" not in robots_text.lower():
+                errors.append(f"Invalid preview /robots.txt (status={st_r})")
+
+        for card_path, card_key in (("/assets/og-wasmtastic.png", "ogImage"), ("/assets/og-agentforge.png", "ogAgentforgeImage")):
+            st_og, hdrs_og, body_og = fetch(f"{base}{card_path}")
+            if st_og != 200 or not hdrs_og.get("content-type", "").startswith("image/png"):
+                errors.append(f"OG image check failed for {card_path} (status={st_og}, ct={hdrs_og.get('content-type')})")
+            else:
+                im = Image.open(io.BytesIO(body_og))
+                if im.size != (1200, 630):
+                    errors.append(f"OG image dimensions for {card_path} {im.size} != (1200, 630)")
+                report[card_key] = f"{im.size[0]}x{im.size[1]}"
 
         st_404, _, body_404 = fetch(f"{base}/does-not-exist-preview-probe")
+        body_404_text = body_404.decode("utf-8", errors="ignore")
         if st_404 != 404:
             errors.append(f"Unknown route returned {st_404} instead of 404")
-        elif 'name="robots" content="noindex, nofollow"' not in body_404.decode("utf-8", errors="ignore"):
-            errors.append("404.html missing noindex meta tag")
+        else:
+            if 'name="robots" content="noindex, nofollow"' not in body_404_text:
+                errors.append("404.html missing noindex meta tag")
+            if "analytics.js" in body_404_text or "analytics.aismallbizguru.com" in body_404_text:
+                errors.append("404.html must not load analytics")
+            if 'rel="canonical"' in body_404_text:
+                errors.append("404.html must not declare a canonical URL")
 
         # 2. Rendered Browser Verification
         with sync_playwright() as p:
             browser = p.chromium.launch()
+            analytics_payloads: list[dict[str, Any]] = []
+
+            def intercept_analytics(route: Any) -> None:
+                req = route.request
+                cors_headers = {
+                    "Access-Control-Allow-Origin": "*",
+                    "Access-Control-Allow-Methods": "POST, OPTIONS",
+                    "Access-Control-Allow-Headers": "Content-Type",
+                }
+                if req.method == "OPTIONS":
+                    route.fulfill(status=204, headers=cors_headers)
+                    return
+                try:
+                    analytics_payloads.append(json.loads(req.post_data or "{}"))
+                except Exception:
+                    analytics_payloads.append({"__raw__": req.post_data})
+                route.fulfill(status=204, headers=cors_headers, body="")
+
             ctx = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+            ctx.route("https://analytics.aismallbizguru.com/**", intercept_analytics)
             page = ctx.new_page()
             console_errors: list[str] = []
             page_errors: list[str] = []
@@ -306,6 +496,110 @@ def main() -> int:
                 if "50,005,000" not in wasm_out:
                     errors.append(f"WASM kernel failed or unexpected output: {wasm_out}")
                 report["wasmOutput"] = wasm_out
+
+                # Analytics behavior: production host sends one CFLab pageview; preview/local sends nothing.
+                page.wait_for_timeout(250)
+                if is_production and live_mode:
+                    if not analytics_payloads:
+                        errors.append("Production did not emit a CFLab pageview beacon")
+                    else:
+                        pv = analytics_payloads[0]
+                        if pv.get("site") != args.analytics_site_id:
+                            errors.append(f"Analytics payload Site ID mismatch: {pv.get('site')}")
+                        if pv.get("kind") != "pageview" or pv.get("name") != "pageview":
+                            errors.append(f"Analytics payload was not a pageview: {pv}")
+                        if pv.get("path") != "/":
+                            errors.append(f"Analytics payload path should be '/' only: {pv.get('path')!r}")
+                        if any(k in pv for k in ("prompt", "invoice", "csv", "key", "credential", "query")):
+                            errors.append(f"Analytics payload included forbidden sensitive field: {pv.keys()}")
+                    report["analyticsPayload"] = {
+                        k: analytics_payloads[0].get(k)
+                        for k in ("site", "kind", "name", "path", "utm")
+                        if analytics_payloads and k in analytics_payloads[0]
+                    }
+                elif analytics_payloads:
+                    errors.append(
+                        f"Analytics must stay inert on preview/localhost (captured {len(analytics_payloads)} beacon(s))"
+                    )
+
+                if is_production and live_mode:
+                    # UTM capture: all five standard parameters transmitted with clean canonical URL.
+                    analytics_payloads.clear()
+                    utm_url = (
+                        f"{base}/?utm_source=wps&utm_medium=social&utm_campaign=launch"
+                        "&utm_content=card&utm_term=alpha"
+                    )
+                    page.goto(utm_url, wait_until="networkidle", timeout=25000)
+                    page.wait_for_timeout(300)
+                    canon = page.evaluate(
+                        "() => (document.querySelector('link[rel=\"canonical\"]') || {}).getAttribute?.('href') || ''"
+                    )
+                    if "utm_" in (canon or "").lower():
+                        errors.append(f"Canonical URL reflected UTM parameters: {canon}")
+                    expected_utm = {
+                        "source": "wps",
+                        "medium": "social",
+                        "campaign": "launch",
+                        "content": "card",
+                        "term": "alpha",
+                    }
+                    if not analytics_payloads:
+                        errors.append("UTM landing page did not emit a CFLab pageview")
+                    else:
+                        utm = analytics_payloads[0].get("utm") or {}
+                        if utm != expected_utm:
+                            errors.append(f"UTM payload mismatch: {utm}")
+                        if analytics_payloads[0].get("path") != "/":
+                            errors.append(f"Analytics UTM payload path not clean: {analytics_payloads[0].get('path')!r}")
+                    report["utmPayload"] = expected_utm if analytics_payloads else None
+
+                    # DNT and GPC opt-out: zero beacons when enabled.
+                    for mode_name, init_script in (
+                        (
+                            "dnt",
+                            "try { Object.defineProperty(navigator, 'doNotTrack', { get: () => '1', configurable: true }); } catch {}"
+                            "try { Object.defineProperty(window, 'doNotTrack', { get: () => '1', configurable: true }); } catch {}",
+                        ),
+                        (
+                            "gpc",
+                            "try { Object.defineProperty(navigator, 'globalPrivacyControl', { get: () => true, configurable: true }); } catch {}",
+                        ),
+                    ):
+                        opt_ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+                        opt_ctx.add_init_script(init_script)
+                        opt_payloads: list[dict[str, Any]] = []
+
+                        def opt_route(route: Any, sink: list[dict[str, Any]] = opt_payloads) -> None:
+                            req = route.request
+                            if req.method != "OPTIONS":
+                                try:
+                                    sink.append(json.loads(req.post_data or "{}"))
+                                except Exception:
+                                    sink.append({"__raw__": req.post_data})
+                            route.fulfill(
+                                status=204,
+                                headers={
+                                    "Access-Control-Allow-Origin": "*",
+                                    "Access-Control-Allow-Methods": "POST, OPTIONS",
+                                    "Access-Control-Allow-Headers": "Content-Type",
+                                },
+                                body="",
+                            )
+
+                        opt_ctx.route("https://analytics.aismallbizguru.com/**", opt_route)
+                        opt_page = opt_ctx.new_page()
+                        try:
+                            opt_page.goto(f"{base}/", wait_until="networkidle", timeout=25000)
+                            opt_page.wait_for_timeout(300)
+                            if opt_payloads:
+                                errors.append(f"Analytics emitted a beacon despite {mode_name.upper()} opt-out")
+                        finally:
+                            opt_ctx.close()
+                    report["privacyOptOut"] = "verified (DNT + GPC block beacons)"
+
+                    # Return to clean homepage for the remaining AgentForge/AI checks.
+                    page.goto(f"{base}/", wait_until="networkidle", timeout=25000)
+                    page.evaluate("() => document.fonts.ready")
 
                 # Contrast check
                 contrast = page.evaluate(CONTRAST_JS)

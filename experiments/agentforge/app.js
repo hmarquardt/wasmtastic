@@ -10,6 +10,11 @@ import {
   validateWorkflow,
 } from './src/workflow.js';
 import { getCapability } from './src/capabilities.js';
+import {
+  BENCHMARK_EXECUTION_TIMEOUT_MS,
+  WORKER_INIT_TIMEOUT_MS,
+  runWorkerTask,
+} from './src/worker-supervisor.js';
 
 defineWtAiConfig();
 
@@ -136,28 +141,11 @@ function measurePageStaticDownloads() {
   }
 }
 
-function runWorker(payload, timeoutMs = 5000) {
-  return new Promise((resolve, reject) => {
-    const id = ++reqCounter;
-    const worker = new Worker('/experiments/agentforge/src/worker.js', { type: 'module' });
-    const timer = setTimeout(() => {
-      worker.terminate();
-      reject(new Error(`Worker terminated after ${timeoutMs}ms resource limit.`));
-    }, timeoutMs);
-
-    worker.addEventListener('message', (ev) => {
-      if (ev.data?.requestId !== id) return;
-      clearTimeout(timer);
-      worker.terminate();
-      if (ev.data.type === 'error') reject(new Error(ev.data.error));
-      else resolve(ev.data);
-    });
-    worker.addEventListener('error', (err) => {
-      clearTimeout(timer);
-      worker.terminate();
-      reject(new Error(err.message || 'Worker error'));
-    });
-    worker.postMessage({ ...payload, requestId: id });
+function runWorker(payload, { executionTimeoutMs = 5000, initTimeoutMs = WORKER_INIT_TIMEOUT_MS } = {}) {
+  return runWorkerTask(payload, {
+    requestId: ++reqCounter,
+    initTimeoutMs,
+    executionTimeoutMs,
   });
 }
 
@@ -214,7 +202,7 @@ function renderResults(r, dlInfo) {
   document.getElementById('tel-wasm').textContent =
     `${r.wasmBytes} B binary / ${r.linearMemoryBytes ? `${(r.linearMemoryBytes / 1024).toFixed(0)} KiB linear` : 'JS fallback'}`;
   document.getElementById('tel-latency').textContent =
-    `init ${r.wasmInitMs.toFixed(2)}ms (${r.wasmWarm ? 'warm' : 'cold'}) · compute ${r.computeMs.toFixed(2)}ms (${r.engine})`;
+    `worker startup ${(r.workerStartupMs ?? 0).toFixed(2)}ms · wasm init ${r.wasmInitMs.toFixed(2)}ms (${r.wasmWarm ? 'warm' : 'cold'}) · compute ${r.computeMs.toFixed(2)}ms (${r.engine})`;
 
   const stampSub = document.getElementById('stamp-sub');
   if (stampSub) stampSub.textContent = `WORKER + ${r.wasmBytes}B i64 WASM`;
@@ -322,7 +310,7 @@ document.getElementById('btn-approve-run')?.addEventListener('click', async () =
   if (execStatusEl) execStatusEl.textContent = 'Verifying WASM digest and executing in isolated Web Worker…';
   try {
     const { bytes, info } = await ensureWasmBytes();
-    const timeoutMs = currentWorkflow.permissions.maxDurationMs;
+    const executionTimeoutMs = currentWorkflow.permissions.maxDurationMs;
     const data = await runWorker(
       {
         type: 'execute',
@@ -331,7 +319,7 @@ document.getElementById('btn-approve-run')?.addEventListener('click', async () =
         invoicesCsv: invEl.value,
         wasmBytes: bytes,
       },
-      timeoutMs,
+      { executionTimeoutMs, initTimeoutMs: WORKER_INIT_TIMEOUT_MS },
     );
     renderResults(data.result, info);
     if (execStatusEl) {
@@ -357,7 +345,10 @@ document.getElementById('btn-run-bench')?.addEventListener('click', async () => 
   if (body) body.innerHTML = '<tr><td colspan="4" class="empty-cell">Running 5 iterations per batch size in Web Worker…</td></tr>';
   try {
     const { bytes } = await ensureWasmBytes();
-    const data = await runWorker({ type: 'benchmark', sizes: [100, 2000, 8000], wasmBytes: bytes }, 15000);
+    const data = await runWorker(
+      { type: 'benchmark', sizes: [100, 2000, 8000], wasmBytes: bytes },
+      { executionTimeoutMs: BENCHMARK_EXECUTION_TIMEOUT_MS, initTimeoutMs: WORKER_INIT_TIMEOUT_MS },
+    );
     if (body) {
       body.innerHTML = data.results
         .map(

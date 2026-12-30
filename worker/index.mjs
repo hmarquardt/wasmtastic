@@ -11,6 +11,7 @@
 const PREVIEW = 'preview';
 const PRODUCTION = 'production';
 const PRODUCTION_HOST = 'wasmtastic.elasticbanana.com';
+const PRODUCTION_WWW_HOST = `www.${PRODUCTION_HOST}`;
 
 // Routes declaring SharedArrayBuffer / threaded WASM isolation can be added here.
 const COI_PATH_PREFIXES = [];
@@ -23,7 +24,30 @@ export function deploymentEnvironment(url, env = {}) {
   if (declared === PREVIEW) return PREVIEW;
   if (declared === PRODUCTION) return PRODUCTION;
   const target = typeof url === 'string' ? new URL(url) : url;
-  return target.hostname.toLowerCase() === PRODUCTION_HOST ? PRODUCTION : PREVIEW;
+  const hostname = target.hostname.toLowerCase();
+  return hostname === PRODUCTION_HOST || hostname === PRODUCTION_WWW_HOST ? PRODUCTION : PREVIEW;
+}
+
+/**
+ * Canonicalize production host: www -> apex and http -> https (308 preserving
+ * path and query). Preview Workers never redirect. Custom Domains (apex + www)
+ * are attached separately in Cloudflare, never committed in wrangler.json.
+ */
+export function canonicalRedirect(url, environment = PREVIEW) {
+  if (environment !== PRODUCTION) return null;
+  const target = typeof url === 'string' ? new URL(url) : url;
+  const hostname = target.hostname.toLowerCase();
+  const isProductionHost = hostname === PRODUCTION_HOST || hostname === PRODUCTION_WWW_HOST;
+  if (!isProductionHost) return null;
+  if (target.protocol === 'https:' && hostname === PRODUCTION_HOST) return null;
+  const canonical = new URL(target.pathname + target.search + target.hash, `https://${PRODUCTION_HOST}`);
+  return new Response(null, {
+    status: 308,
+    headers: {
+      Location: canonical.toString(),
+      'Cache-Control': 'public, max-age=3600',
+    },
+  });
 }
 
 export function needsCrossOriginIsolation(pathname) {
@@ -82,7 +106,8 @@ export function secureResponse(response, url, { environment = PREVIEW } = {}) {
     headers.set('Cache-Control', 'public, max-age=31536000, immutable');
   }
 
-  if (mode === PREVIEW || response.status === 404) {
+  const isUtilityRoute = target.pathname === '/runtime' || target.pathname.startsWith('/runtime/');
+  if (mode === PREVIEW || response.status === 404 || (mode === PRODUCTION && isUtilityRoute)) {
     headers.set('X-Robots-Tag', 'noindex, nofollow');
   }
 
@@ -111,6 +136,11 @@ export default {
         url,
         { environment },
       );
+    }
+
+    const redirect = canonicalRedirect(url, environment);
+    if (redirect) {
+      return secureResponse(redirect, url, { environment });
     }
 
     const assetResponse = await env.ASSETS.fetch(request);

@@ -336,3 +336,68 @@ test('Item 7: Q1 & Q2 pass all 4 mathematical invariants with distinct 7-bucket 
   assert.equal(rQ2.summary.cntUnmatched, 1);
   assert.equal(rQ2.summary.cntDateFlag, 0);
 });
+
+test('Item 8: worker supervisor separates initialization timeout from execution resource limit', async () => {
+  const {
+    BENCHMARK_EXECUTION_TIMEOUT_MS,
+    DEFAULT_EXECUTION_TIMEOUT_MS,
+    WORKER_INIT_TIMEOUT_MS,
+    runWorkerTask,
+  } = await import('../experiments/agentforge/src/worker-supervisor.js');
+  assert.ok(WORKER_INIT_TIMEOUT_MS >= 10_000);
+  assert.equal(DEFAULT_EXECUTION_TIMEOUT_MS, 5_000);
+  assert.equal(BENCHMARK_EXECUTION_TIMEOUT_MS, 15_000);
+
+  class FakeWorker extends EventTarget {
+    terminated = false;
+    sent = null;
+    postMessage(msg) {
+      this.sent = msg;
+    }
+    terminate() {
+      this.terminated = true;
+    }
+    emit(data) {
+      this.dispatchEvent(new MessageEvent('message', { data }));
+    }
+  }
+
+  // Slow cold init (> old 5s conceptual boundary, represented with 60ms) still succeeds.
+  const slowInit = new FakeWorker();
+  const slowPromise = runWorkerTask(
+    { type: 'execute' },
+    { requestId: 7, createWorker: () => slowInit, initTimeoutMs: 200, executionTimeoutMs: 60 },
+  );
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(slowInit.terminated, false);
+  slowInit.emit({ type: 'started', requestId: 7, startupMs: 35 });
+  await new Promise((r) => setTimeout(r, 10));
+  slowInit.emit({ type: 'execute-result', requestId: 7, result: { ok: true } });
+  const slowRes = await slowPromise;
+  assert.equal(slowRes.result.ok, true);
+  assert.equal(slowRes.supervisorTiming.phase, 'executing');
+  assert.equal(slowRes.supervisorTiming.initTimeoutMs, 200);
+  assert.equal(slowRes.supervisorTiming.executionTimeoutMs, 60);
+  assert.equal(slowInit.terminated, true);
+
+  // Init hang hits the initialization timeout, not the execution limit.
+  const initHang = new FakeWorker();
+  await assert.rejects(
+    runWorkerTask(
+      { type: 'execute' },
+      { requestId: 8, createWorker: () => initHang, initTimeoutMs: 25, executionTimeoutMs: 500 },
+    ),
+    /initialization timed out after 25ms/,
+  );
+  assert.equal(initHang.terminated, true);
+
+  // Execution hang hits maxDurationMs only after started handshake.
+  const execHang = new FakeWorker();
+  const execPromise = runWorkerTask(
+    { type: 'execute' },
+    { requestId: 9, createWorker: () => execHang, initTimeoutMs: 500, executionTimeoutMs: 25 },
+  );
+  execHang.emit({ type: 'started', requestId: 9, startupMs: 12 });
+  await assert.rejects(execPromise, /execution terminated after 25ms resource limit \(initialization time excluded\)/);
+  assert.equal(execHang.terminated, true);
+});

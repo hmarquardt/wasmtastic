@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 /**
- * Build WASMtastic static output into dist-preview/ (preview) or dist/ (future production).
+ * Build WASMtastic static output into dist-preview/ (preview) or dist/ (production).
  * Enforces strict build hygiene: zero markdown, docs, research, prototypes, secrets, or review PDFs.
+ *
+ * Preview: noindex everywhere, zero analytics, Disallow-all robots.txt, no sitemap.
+ * Production: indexable public pages, self-hosted CFLab Analytics tag (requires a
+ * valid registered as_... Site ID), Allow robots + sitemap.xml, noindex retained
+ * on /runtime/ai-config/ and /404.html.
  */
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,12 +24,26 @@ function getArg(flag, fallback = null) {
 }
 
 const envMode = getArg('--env', 'preview');
-if (envMode !== 'preview') {
-  console.error(`Refusing to build non-preview environment "${envMode}" before production release approval.`);
+if (envMode !== 'preview' && envMode !== 'production') {
+  console.error(`Unsupported build environment "${envMode}" (expected preview or production).`);
   process.exit(1);
 }
+const isProduction = envMode === 'production';
+const PRODUCTION_ORIGIN = 'https://wasmtastic.elasticbanana.com';
+const SITE_ID_RE = /^as_[A-Za-z0-9]{8,64}$/;
 
-const outDir = path.join(ROOT, getArg('--out', 'dist-preview'));
+let analyticsSiteId = null;
+if (isProduction) {
+  analyticsSiteId = getArg('--analytics-site-id', process.env.CFLAB_ANALYTICS_SITE_ID || null);
+  if (!analyticsSiteId || !SITE_ID_RE.test(analyticsSiteId)) {
+    console.error(
+      'Production build requires a registered CFLab Analytics Site ID (as_...) via --analytics-site-id or CFLAB_ANALYTICS_SITE_ID.',
+    );
+    process.exit(1);
+  }
+}
+
+const outDir = path.join(ROOT, getArg('--out', isProduction ? 'dist' : 'dist-preview'));
 let commit = getArg('--commit', process.env.GITHUB_SHA || null);
 if (!commit) {
   try {
@@ -129,14 +148,78 @@ copyDir(path.join(ROOT, 'experiments', 'agentforge'), afOut);
 // Remove WAT source from deployed static output (ship binary + runtime JS only)
 fs.rmSync(path.join(afOut, 'wasm', 'reconcile_core.wat'), { force: true });
 
-// 6. Emit registry.json, robots.txt (preview: Disallow all), and version.json
+// 5c. Environment-specific HTML, analytics, robots, sitemap
+const ANALYTICS_TAG = (siteId) =>
+  `  <script defer src="/assets/analytics.js" data-site="${siteId}"></script>\n`;
+
+function stripNoindexMeta(html) {
+  return html.replace(/\s*<meta name="robots" content="noindex, nofollow" \/>\r?\n?/g, '\n');
+}
+
+function injectAnalytics(html, siteId) {
+  if (html.includes('/assets/analytics.js')) return html;
+  return html.replace('</head>', `${ANALYTICS_TAG(siteId)}</head>`);
+}
+
+if (isProduction) {
+  const htmlFiles = [
+    'index.html',
+    'experiments/agentforge/index.html',
+    'runtime/ai-config/index.html',
+  ];
+  for (const rel of htmlFiles) {
+    const full = path.join(outDir, rel);
+    let html = fs.readFileSync(full, 'utf8');
+    const indexable = rel === 'index.html' || rel === 'experiments/agentforge/index.html';
+    if (indexable) {
+      html = stripNoindexMeta(html);
+      html = html.replace(
+        '<span>Preview Environment &middot; noindex &middot; Zero Analytics</span>',
+        '<span>Production Release &middot; CFLab Analytics</span>',
+      );
+    }
+    html = injectAnalytics(html, analyticsSiteId);
+    fs.writeFileSync(full, html, 'utf8');
+  }
+  // 404 remains noindex with zero analytics.
+  const robots = [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /runtime/',
+    '',
+    `Sitemap: ${PRODUCTION_ORIGIN}/sitemap.xml`,
+    '',
+  ].join('\n');
+  fs.writeFileSync(path.join(outDir, 'robots.txt'), robots, 'utf8');
+
+  const sitemapUrls = [
+    `${PRODUCTION_ORIGIN}/`,
+    ...registry.experiments
+      .filter((e) => e.status !== 'planned' && typeof e.path === 'string' && e.path.startsWith('/'))
+      .map((e) => `${PRODUCTION_ORIGIN}${e.path}`),
+  ];
+  const sitemap = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...sitemapUrls.map((url) => `  <url><loc>${esc(url)}</loc></url>`),
+    '</urlset>',
+    '',
+  ].join('\n');
+  fs.writeFileSync(path.join(outDir, 'sitemap.xml'), sitemap, 'utf8');
+} else {
+  // Preview intentionally ships zero analytics code/assets and no sitemap.
+  fs.rmSync(path.join(outDir, 'assets', 'analytics.js'), { force: true });
+  fs.rmSync(path.join(outDir, 'sitemap.xml'), { force: true });
+  fs.writeFileSync(path.join(outDir, 'robots.txt'), 'User-agent: *\nDisallow: /\n', 'utf8');
+}
+
+// 6. Emit registry.json and version.json
 fs.writeFileSync(path.join(outDir, 'registry.json'), JSON.stringify(registry, null, 2) + '\n', 'utf8');
-fs.writeFileSync(path.join(outDir, 'robots.txt'), 'User-agent: *\nDisallow: /\n', 'utf8');
 
 const version = {
   name: 'wasmtastic',
-  environment: 'preview',
-  worker: 'wasmtastic-preview',
+  environment: isProduction ? 'production' : 'preview',
+  worker: isProduction ? 'wasmtastic' : 'wasmtastic-preview',
   commit,
   shortCommit: commit.slice(0, 12),
   builtAt: new Date().toISOString(),
@@ -160,4 +243,8 @@ function checkHygiene(dir) {
 }
 checkHygiene(outDir);
 
-console.log(`Built ${path.relative(ROOT, outDir)}/ for preview (commit ${version.shortCommit})`);
+console.log(
+  `Built ${path.relative(ROOT, outDir)}/ for ${envMode} (commit ${version.shortCommit}${
+    isProduction ? `, analytics site ${analyticsSiteId}` : ''
+  })`,
+);

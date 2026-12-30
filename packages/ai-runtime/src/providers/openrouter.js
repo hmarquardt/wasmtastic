@@ -7,7 +7,7 @@
  * - Strict json_schema + local downstream validation ("verify, never assume")
  * - Clean 401/402/403 status transitions + secret redaction on every error
  */
-import { BudgetGuard, computeUsageCost, estimateCostMicros } from '../cost.js';
+import { BudgetGuard, computeUsageCost, estimateCostDetails } from '../cost.js';
 import { redactSecretsInText } from '../redact.js';
 import { validateJsonSchema } from '../schema.js';
 import { parseOpenRouterSse } from '../sse.js';
@@ -23,18 +23,37 @@ export function normalizeModel(raw) {
   const inputModalities = Array.isArray(raw.architecture?.input_modalities)
     ? raw.architecture.input_modalities
     : ['text'];
-  const promptPrice = Number(raw.pricing?.prompt);
-  const completionPrice = Number(raw.pricing?.completion);
+  const rawPrompt = raw.pricing?.prompt;
+  const rawCompletion = raw.pricing?.completion;
+  const promptPrice = Number(rawPrompt);
+  const completionPrice = Number(rawCompletion);
+  const hasFixedPricing =
+    rawPrompt !== undefined &&
+    rawCompletion !== undefined &&
+    rawPrompt !== null &&
+    rawCompletion !== null &&
+    Number.isFinite(promptPrice) &&
+    Number.isFinite(completionPrice) &&
+    promptPrice >= 0 &&
+    completionPrice >= 0;
+  const isDynamicPricing =
+    !hasFixedPricing &&
+    (String(rawPrompt) === '-1' ||
+      String(rawCompletion) === '-1' ||
+      (Number.isFinite(promptPrice) && promptPrice < 0) ||
+      (Number.isFinite(completionPrice) && completionPrice < 0));
 
   return {
     id,
     name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : id,
     provider,
     contextLength: Number.isFinite(Number(raw.context_length)) ? Number(raw.context_length) : null,
-    pricing:
-      Number.isFinite(promptPrice) && Number.isFinite(completionPrice) && promptPrice >= 0 && completionPrice >= 0
-        ? { promptPerTokenUsd: promptPrice, completionPerTokenUsd: completionPrice }
-        : null,
+    pricing: hasFixedPricing
+      ? { promptPerTokenUsd: promptPrice, completionPerTokenUsd: completionPrice }
+      : null,
+    // Explicit pricing provenance: 'known' fixed price, 'dynamic' router sentinel
+    // (e.g. openrouter/auto = -1), or 'unknown' missing/unparseable pricing.
+    pricingKind: hasFixedPricing ? 'known' : isDynamicPricing ? 'dynamic' : 'unknown',
     capabilities: {
       structuredOutput: supportedParams.includes('structured_outputs') || supportedParams.includes('response_format'),
       toolCalling: supportedParams.includes('tools'),
@@ -64,9 +83,13 @@ export function selectModels(catalog, requirements = {}) {
     if (req.minContext && (model.contextLength === null || model.contextLength < req.minContext)) {
       reasons.push(`context < ${req.minContext}`);
     }
-    if (maxPromptMicrosPerMillion !== null && model.pricing) {
-      const promptMicrosPerM = model.pricing.promptPerTokenUsd * 1e12; // $/tok * 1e6 tok/M * 1e6 µ$/$
-      if (promptMicrosPerM > maxPromptMicrosPerMillion) reasons.push('price above cap');
+    if (maxPromptMicrosPerMillion !== null) {
+      if (!model.pricing) {
+        reasons.push(`pricing ${model.pricingKind === 'dynamic' ? 'dynamic' : 'unknown'} (cannot verify price cap)`);
+      } else {
+        const promptMicrosPerM = model.pricing.promptPerTokenUsd * 1e12; // $/tok * 1e6 tok/M * 1e6 µ$/$
+        if (promptMicrosPerM > maxPromptMicrosPerMillion) reasons.push('price above cap');
+      }
     }
     if (reasons.length === 0) matched.push(model);
     else excluded.push({ id: model.id, reasons });
@@ -79,6 +102,87 @@ export function selectModels(catalog, requirements = {}) {
   });
 
   return { matched, excluded };
+}
+
+const textEncoder = new TextEncoder();
+
+function utf8ByteLength(value) {
+  return textEncoder.encode(String(value ?? '')).length;
+}
+
+/**
+ * Conservative, request-specific input-token estimate for preflight budgeting.
+ * Replaces the old fixed 800-token assumption. Uses UTF-8 bytes / 3 (more
+ * conservative than typical ~4 chars per token for English), plus message
+ * framing, tool schemas, response schemas, and fixed image allowances.
+ */
+export function estimateRequestInputTokens(request = {}) {
+  const messages = Array.isArray(request.messages) ? request.messages : [];
+  let bytes = 0;
+  let imageParts = 0;
+
+  for (const message of messages) {
+    bytes += 24; // role / message framing overhead
+    const content = message?.content;
+    if (typeof content === 'string') {
+      bytes += utf8ByteLength(content);
+    } else if (Array.isArray(content)) {
+      for (const part of content) {
+        if (!part || typeof part !== 'object') {
+          bytes += utf8ByteLength(JSON.stringify(part ?? null));
+          continue;
+        }
+        if (part.type === 'text' && typeof part.text === 'string') {
+          bytes += utf8ByteLength(part.text) + 8;
+        } else if (part.type === 'image_url' || part.type === 'input_image') {
+          imageParts += 1;
+          bytes += 64;
+        } else if (part.type === 'input_audio') {
+          bytes += utf8ByteLength(JSON.stringify(part)) + 1024;
+        } else {
+          bytes += utf8ByteLength(JSON.stringify(part));
+        }
+      }
+    } else if (content != null) {
+      bytes += utf8ByteLength(JSON.stringify(content));
+    }
+  }
+
+  if (Array.isArray(request.tools) && request.tools.length > 0) {
+    bytes += utf8ByteLength(JSON.stringify(request.tools)) + request.tools.length * 16;
+  }
+  if (request.responseSchema) {
+    bytes += utf8ByteLength(JSON.stringify(request.responseSchema)) + 32;
+  }
+
+  return Math.max(16, 16 + Math.ceil(bytes / 3) + imageParts * 1000);
+}
+
+export function estimateRequestOutputTokens(request = {}) {
+  const maxOut = Number.isFinite(Number(request.maxOutputTokens))
+    ? Math.max(0, Math.round(Number(request.maxOutputTokens)))
+    : 1200;
+  const reasoning = Number.isFinite(Number(request.reasoningMaxTokens))
+    ? Math.max(0, Math.round(Number(request.reasoningMaxTokens)))
+    : 0;
+  return Math.max(maxOut, reasoning);
+}
+
+export function estimateRequestCost(request = {}, { catalogPricing = null, pricingKind = null } = {}) {
+  const promptTokens = estimateRequestInputTokens(request);
+  const completionTokens = estimateRequestOutputTokens(request);
+  const details = estimateCostDetails(
+    request.model,
+    promptTokens,
+    completionTokens,
+    catalogPricing,
+    pricingKind,
+  );
+  return {
+    ...details,
+    promptTokens,
+    completionTokens,
+  };
 }
 
 function mergeSignals(callerSignal, timeoutMs) {
@@ -326,9 +430,11 @@ export class OpenRouterProvider {
       };
     }
 
-    const catalogPricing = this.#catalogById.get(request.model)?.pricing ?? null;
-    const preEstimate = estimateCostMicros(request.model, 800, request.maxOutputTokens ?? 1200, catalogPricing);
-    if (!this.#budget.canAfford(request.skipPreBudgetCheck ? 0 : preEstimate)) {
+    const catalogModel = this.#catalogById.get(request.model);
+    const catalogPricing = catalogModel?.pricing ?? null;
+    const pricingKind = catalogModel?.pricingKind ?? null;
+    const preEstimate = estimateRequestCost(request, { catalogPricing, pricingKind });
+    if (!this.#budget.canAfford(request.skipPreBudgetCheck ? 0 : preEstimate.costMicros)) {
       return {
         ...base,
         ok: false,
@@ -338,7 +444,9 @@ export class OpenRouterProvider {
         usage: { promptTokens: null, completionTokens: null, reasoningTokens: 0, costMicros: 0, costReported: true },
         latencyMs: 0,
         errorCode: 'budget_exceeded',
-        error: 'Session budget cap prevents starting this request.',
+        error:
+          'Client-side budget estimate prevents starting this request (estimate-based guard, not a provider-enforced cap).',
+        budgetEstimate: preEstimate,
       };
     }
 
@@ -385,7 +493,7 @@ export class OpenRouterProvider {
             argumentsJson: typeof tc.function?.arguments === 'string' ? tc.function.arguments : '{}',
           }))
         : [];
-      const usage = computeUsageCost(request.model, json?.usage || {}, catalogPricing);
+      const usage = computeUsageCost(request.model, json?.usage || {}, catalogPricing, pricingKind);
       this.#budget.record(usage.costMicros);
 
       // Verify structured output schema locally if requested
@@ -447,6 +555,7 @@ export class OpenRouterProvider {
         returnedModel: json?.model ?? null,
         requestId: json?.id ?? null,
         usage,
+        budgetEstimate: preEstimate,
         latencyMs,
       };
     } catch (err) {
@@ -473,10 +582,18 @@ export class OpenRouterProvider {
       yield { type: 'error', errorCode: 'not_configured', error: 'No OpenRouter key is configured in this session.' };
       return;
     }
-    const catalogPricing = this.#catalogById.get(request.model)?.pricing ?? null;
-    const preEstimate = estimateCostMicros(request.model, 800, request.maxOutputTokens ?? 1200, catalogPricing);
-    if (!this.#budget.canAfford(request.skipPreBudgetCheck ? 0 : preEstimate)) {
-      yield { type: 'error', errorCode: 'budget_exceeded', error: 'Session budget cap prevents starting this stream.' };
+    const catalogModel = this.#catalogById.get(request.model);
+    const catalogPricing = catalogModel?.pricing ?? null;
+    const pricingKind = catalogModel?.pricingKind ?? null;
+    const preEstimate = estimateRequestCost(request, { catalogPricing, pricingKind });
+    if (!this.#budget.canAfford(request.skipPreBudgetCheck ? 0 : preEstimate.costMicros)) {
+      yield {
+        type: 'error',
+        errorCode: 'budget_exceeded',
+        error:
+          'Client-side budget estimate prevents starting this stream (estimate-based guard, not a provider-enforced cap).',
+        budgetEstimate: preEstimate,
+      };
       return;
     }
     const merged = mergeSignals(request.signal, request.timeoutMs ?? this.#timeoutMs);
@@ -498,9 +615,9 @@ export class OpenRouterProvider {
       }
       for await (const ev of parseOpenRouterSse(res, { signal: merged.signal })) {
         if (ev.type === 'usage') {
-          const usage = computeUsageCost(request.model, ev.usage, catalogPricing);
+          const usage = computeUsageCost(request.model, ev.usage, catalogPricing, pricingKind);
           this.#budget.record(usage.costMicros);
-          yield { ...ev, computedUsage: usage };
+          yield { ...ev, computedUsage: usage, budgetEstimate: preEstimate };
         } else {
           yield ev;
         }

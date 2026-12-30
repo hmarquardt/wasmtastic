@@ -1,0 +1,3 @@
+# Shape-only example for local Wrangler development. Never commit .dev.vars.
+# Preview Worker default is DEPLOYMENT_ENVIRONMENT=preview; production uses "production".
+DEPLOYMENT_ENVIRONMENT=preview

@@ -84,3 +84,12 @@ Key non-negotiables for deployable phases:
 - Do not push Phase 0 deliverables beyond the authorized documentation-only bootstrap commit until the owner completes Phase 0 review.
 - Never force-push or discard unrelated work.
 - Do not create placeholder/fake laboratories merely to populate a homepage; label Phase 0 sample entries explicitly as working concepts/specimens.
+
+## 8. Current Release State & Authoritative References
+
+- Canonical WPS + publishing rules live only in `hmarquardt/elasticbanana` `main` (`skills/web-project-standard/SKILL.md`, `skills/web-project-standard/release-checklist.json`, `skills/publish-where-it-belongs/SKILL.md`, `publishing-registry.json`). Do not maintain drifting copies here.
+- Preview Worker: `wasmtastic-preview` (`https://wasmtastic-preview.hmarquardt.workers.dev/`) — active through `.github/workflows/preview.yml`.
+- Production Worker: `wasmtastic` (`https://wasmtastic.elasticbanana.com/`) — **prepared, NOT deployed**. Production releases only through `.github/workflows/production.yml`; never local Wrangler deploys.
+- Production authorization gates still closed until explicit owner approval: CFLab Analytics Site registration, DNS/Custom Domain changes, production cutover, Elastic Banana `publishing-registry.json` modification, license finalization (`docs/license-proposal.md`), automatic social posting, and any paid AI inference without an explicitly authorized capped test key.
+- OpenRouter smoke test requires a dedicated `OPENROUTER_TEST_KEY`; never harvest sibling credentials.
+- Release prep/evidence: `docs/13-public-alpha-preparation.md`; deployment/rollback: `docs/deployment.md`; license proposal: `docs/license-proposal.md`; proposed registry entry: `docs/proposed-publishing-registry-entry.json`.

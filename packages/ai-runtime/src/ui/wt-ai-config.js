@@ -58,9 +58,13 @@ export class WtAiConfig extends BaseHTMLElement {
             <button type="button" id="mock-btn" part="button">Load Mock Catalog</button>
           </div>
           <label>
-            Session Spend Cap (USD)
+            Client-side Budget Estimate (USD, not a guaranteed spend cap)
             <input id="budget-input" part="input" type="number" min="0" step="0.05" />
           </label>
+          <p class="note">
+            Blocks requests whose request-specific token estimate exceeds this client-side threshold. Provider billing may
+            differ (unknown/dynamic pricing, reasoning, routing, or price changes).
+          </p>
           <p class="status" id="status" role="status" aria-live="polite" part="status"></p>
           <p class="note">
             Persistent <code>localStorage</code> key storage is deferred. Manage or revoke keys remotely at

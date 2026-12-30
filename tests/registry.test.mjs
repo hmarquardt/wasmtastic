@@ -30,3 +30,14 @@ test('wrangler.preview.json enforces strict preview isolation', () => {
   assert.equal(cfg.custom_domains, undefined);
   assert.equal(cfg.account_id, undefined);
 });
+
+test('wrangler.json enforces production isolation without embedded routes or domains', () => {
+  const cfg = JSON.parse(fs.readFileSync(path.resolve('wrangler.json'), 'utf8'));
+  assert.equal(cfg.name, 'wasmtastic');
+  assert.equal(cfg.vars?.DEPLOYMENT_ENVIRONMENT, 'production');
+  assert.equal(cfg.assets?.directory, './dist');
+  assert.equal(cfg.workers_dev, false);
+  assert.equal(cfg.routes, undefined);
+  assert.equal(cfg.custom_domains, undefined);
+  assert.equal(cfg.account_id, undefined);
+});

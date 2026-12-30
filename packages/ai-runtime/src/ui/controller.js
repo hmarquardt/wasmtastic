@@ -135,7 +135,7 @@ export function createConfigController({
     const res = prefsStore.save({ sessionBudgetMicros: micros });
     if (res.prefs) state.prefs = res.prefs;
     budgetGuard.setLimit(micros);
-    state.statusMessage = `Session cap updated to ${formatMicrosUsd(micros)}.`;
+    state.statusMessage = `Client-side session budget set to ${formatMicrosUsd(micros)} (estimate-based guard, not a guaranteed cap).`;
     emit();
   }
 

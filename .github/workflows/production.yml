@@ -1,0 +1,239 @@
+name: Validate and Deploy Production
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deploy_production:
+        description: "Release the validated main commit to production (requires owner authorization)"
+        type: boolean
+        default: false
+      attach_custom_domains:
+        description: "First authorized cutover only: attach apex + www Custom Domains to the wasmtastic Worker"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wasmtastic-production-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  WRANGLER_VERSION: "4.156.0"
+  WRANGLER_SEND_METRICS: "false"
+  VALIDATION_ANALYTICS_SITE_ID: "as_ValidationFixture0000000001"
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install Python browser verification dependencies
+        run: |
+          python -m pip install --upgrade pip pillow playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Run unit and registry tests
+        run: npm test
+
+      - name: Run secret-hygiene and build-leakage check
+        run: npm run security:check
+
+      - name: Build production site (validation fixture Site ID; never deployed)
+        run: node tools/build.mjs --env production --commit "$GITHUB_SHA" --analytics-site-id "$VALIDATION_ANALYTICS_SITE_ID"
+
+      - name: Verify production bundle in Chromium
+        run: python tools/verify_production.py --dist dist --commit "$GITHUB_SHA" --analytics-site-id "$VALIDATION_ANALYTICS_SITE_ID"
+
+      - name: Confirm wrangler.json production isolation invariants
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const cfg = JSON.parse(fs.readFileSync("wrangler.json", "utf8"));
+            if (cfg.name !== "wasmtastic") throw new Error("Unexpected production Worker name: " + cfg.name);
+            for (const key of ["routes", "custom_domains", "account_id"]) {
+              if (key in cfg) throw new Error(key + " must not appear in wrangler.json");
+            }
+            if (cfg.vars?.DEPLOYMENT_ENVIRONMENT !== "production") throw new Error("Missing DEPLOYMENT_ENVIRONMENT=production");
+            if (cfg.assets?.directory !== "./dist") throw new Error("assets.directory must be ./dist");
+            if (cfg.workers_dev !== false) throw new Error("workers_dev must be false for production");
+            console.log("wrangler.json isolation OK");
+          '
+
+      - name: Validate Wrangler production bundle without deploying
+        run: npx wrangler deploy --dry-run --config wrangler.json --outdir .wrangler/dry-run-production
+
+  deploy-production:
+    # Production runs through one of exactly two paths, both after `validate`:
+    #   1. automatic: push to main while CLOUDFLARE_DEPLOY_ENABLED is 'true' (default false);
+    #   2. manual: workflow_dispatch on main with deploy_production=true.
+    # Never deploy production from a local Wrangler login.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (
+        (github.event_name == 'push' && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true') ||
+        (github.event_name == 'workflow_dispatch' && inputs.deploy_production == true)
+      )
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CFLAB_ANALYTICS_SITE_ID: ${{ vars.CFLAB_ANALYTICS_SITE_ID }}
+      SITE_URL: ${{ vars.WASMTASTIC_SITE_URL || 'https://wasmtastic.elasticbanana.com' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Require dedicated Cloudflare credentials and registered CFLab Site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          missing=0
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo '::error::Missing CLOUDFLARE_API_TOKEN repository secret on hmarquardt/wasmtastic.'
+            missing=1
+          fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo '::error::Missing CLOUDFLARE_ACCOUNT_ID repository variable (or secret) on hmarquardt/wasmtastic.'
+            missing=1
+          fi
+          if [ -z "$CFLAB_ANALYTICS_SITE_ID" ]; then
+            echo '::error::Missing CFLAB_ANALYTICS_SITE_ID repository variable. Register the CFLab Analytics Site at the production authorization gate first.'
+            missing=1
+          elif ! printf '%s' "$CFLAB_ANALYTICS_SITE_ID" | grep -Eq '^as_[A-Za-z0-9]{8,64}$'; then
+            echo '::error::CFLAB_ANALYTICS_SITE_ID must be a registered public CFLab Site ID (as_...).'
+            missing=1
+          fi
+          if [ "$CLOUDFLARE_DEPLOY_ENABLED" = "true" ]; then
+            echo "Automatic production release gate is enabled."
+          else
+            echo "Automatic production release gate is disabled; manual owner dispatch is required."
+          fi
+          exit "$missing"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CFLAB_ANALYTICS_SITE_ID: ${{ vars.CFLAB_ANALYTICS_SITE_ID }}
+          CLOUDFLARE_DEPLOY_ENABLED: ${{ vars.CLOUDFLARE_DEPLOY_ENABLED }}
+
+      - name: Redacted Cloudflare token preflight
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -uo pipefail
+          status="$(curl -sS --retry 3 --retry-delay 2 -o /dev/null -w '%{http_code}' \
+            --max-time 30 -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts" || printf '000')"
+          echo "Cloudflare Workers access probe: HTTP ${status}"
+          case "$status" in
+            200) ;;
+            *)
+              echo "::error::Token preflight failed (HTTP ${status}). Verify CLOUDFLARE_API_TOKEN has Workers Scripts Edit on this account."
+              exit 1
+              ;;
+          esac
+
+      - name: Confirm production target and config invariants
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const cfg = JSON.parse(fs.readFileSync("wrangler.json", "utf8"));
+            if (cfg.name !== "wasmtastic") throw new Error("Unexpected production Worker name: " + cfg.name);
+            for (const key of ["routes", "custom_domains", "account_id"]) {
+              if (key in cfg) throw new Error(key + " must not appear in wrangler.json");
+            }
+            if (cfg.vars?.DEPLOYMENT_ENVIRONMENT !== "production") throw new Error("Missing DEPLOYMENT_ENVIRONMENT=production");
+            if (cfg.assets?.directory !== "./dist") throw new Error("assets.directory must be ./dist");
+            if (cfg.workers_dev !== false) throw new Error("workers_dev must be false for production");
+            console.log("wrangler.json deployment invariants OK");
+          '
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install Python verification dependencies
+        run: |
+          python -m pip install --upgrade pip pillow playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Build production bundle with registered CFLab Site ID
+        run: node tools/build.mjs --env production --commit "$GITHUB_SHA" --analytics-site-id "$CFLAB_ANALYTICS_SITE_ID"
+
+      - name: Materialise authorized deployment config (optional one-time Custom Domain attach)
+        env:
+          ATTACH_DOMAINS: ${{ inputs.attach_custom_domains }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const cfg = JSON.parse(fs.readFileSync("wrangler.json", "utf8"));
+            if (process.env.ATTACH_DOMAINS === "true") {
+              cfg.routes = [
+                { pattern: "wasmtastic.elasticbanana.com", custom_domain: true },
+                { pattern: "www.wasmtastic.elasticbanana.com", custom_domain: true },
+              ];
+            }
+            for (const key of ["custom_domains", "account_id"]) {
+              if (key in cfg) throw new Error(key + " must not be materialised");
+            }
+            fs.writeFileSync("wrangler.deploy.json", JSON.stringify(cfg, null, 2) + "\n");
+          '
+
+      - name: Deploy wasmtastic production Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npx wrangler deploy --config wrangler.deploy.json \
+            --message "Production $GITHUB_SHA (run $GITHUB_RUN_ID)"
+
+      - name: Remove materialised deployment config
+        if: always()
+        run: rm -f wrangler.deploy.json
+
+      - name: Verify live production commit, headers, metadata, analytics, and redirects
+        run: |
+          python tools/verify_production.py \
+            --url "$SITE_URL" \
+            --commit "$GITHUB_SHA" \
+            --analytics-site-id "$CFLAB_ANALYTICS_SITE_ID" \
+            --check-www
+
+      - name: Record verified production deployment
+        run: |
+          {
+            echo "### WASMtastic Production Deployed & Verified"
+            echo ""
+            echo "- **URL:** $SITE_URL"
+            echo "- **Worker:** \`wasmtastic\` (isolated from \`wasmtastic-preview\`)"
+            echo "- **Commit:** \`$GITHUB_SHA\`"
+            echo "- **Analytics:** CFLab Site \`$CFLAB_ANALYTICS_SITE_ID\` (self-hosted client)"
+            echo "- **Robots:** production Allow + sitemap.xml"
+            echo "- **Rollback:** redeploy previous validated commit via CI or Cloudflare Worker version rollback; see docs/deployment.md"
+          } >> "$GITHUB_STEP_SUMMARY"

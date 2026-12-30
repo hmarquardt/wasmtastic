@@ -82,6 +82,13 @@ self.addEventListener('message', async (ev) => {
   try {
     if (msg.type === 'execute') {
       const wasm = await ensureWasm(msg.wasmBytes || null);
+      const workerStartupMs = performance.now();
+      self.postMessage({
+        type: 'started',
+        requestId: msg.requestId,
+        startupMs: Number(workerStartupMs.toFixed(2)),
+        wasm: { bytes: wasm.bytes, wasmSha256: wasm.wasmSha256, initMs: wasm.initMs, warm: wasm.warm },
+      });
       const beforeReqs = resourceCount();
       const result = await executeWorkflow({
         workflow: msg.workflow,
@@ -101,6 +108,7 @@ self.addEventListener('message', async (ev) => {
           wasmSha256Verified: true,
           wasmInitMs: wasm.initMs,
           wasmWarm: wasm.warm,
+          workerStartupMs: Number(workerStartupMs.toFixed(2)),
           workerExecutionRequests,
         },
       });
@@ -109,6 +117,12 @@ self.addEventListener('message', async (ev) => {
 
     if (msg.type === 'benchmark') {
       const wasm = await ensureWasm(msg.wasmBytes || null);
+      self.postMessage({
+        type: 'started',
+        requestId: msg.requestId,
+        startupMs: Number(performance.now().toFixed(2)),
+        wasm: { bytes: wasm.bytes, wasmSha256: wasm.wasmSha256, initMs: wasm.initMs, warm: wasm.warm },
+      });
       const sizes = Array.isArray(msg.sizes) ? msg.sizes : [100, 2000, 8000];
       const results = [];
       for (const n of sizes) {

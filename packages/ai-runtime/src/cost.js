@@ -1,6 +1,13 @@
 /**
  * Integer micro-USD cost accounting (1 USD = 1,000,000 micros) and BudgetGuard.
+ *
  * Always distinguishes provider-reported cost from estimated cost.
+ *
+ * IMPORTANT: BudgetGuard is a client-side, estimate-based guard. It is NOT a
+ * provider-enforced spending cap. Token counts, catalog prices, routing,
+ * reasoning tokens, caching, and provider pricing can change between request
+ * preflight and provider billing. Callers must never present it as a guaranteed
+ * spend limit.
  */
 
 export const MICROS_PER_USD = 1_000_000;
@@ -27,9 +34,13 @@ export function formatMicrosUsd(micros) {
   return `$${(safe / MICROS_PER_USD).toFixed(6)}`;
 }
 
-export function estimateCostMicros(modelId, promptTokens, completionTokens, catalogPricing = null) {
-  let promptPerMillion;
-  let completionPerMillion;
+/**
+ * Resolve explicit pricing metadata for estimation.
+ * - catalog: live `/models` pricing with finite non-negative prompt/completion rates
+ * - static_fallback: known model ID in the small committed fallback table
+ * - pessimistic_unknown: dynamic sentinel or unknown pricing (explicitly flagged)
+ */
+export function resolveModelPricing(modelId, catalogPricing = null, modelPricingKind = null) {
   if (
     catalogPricing &&
     Number.isFinite(catalogPricing.promptPerTokenUsd) &&
@@ -37,21 +48,68 @@ export function estimateCostMicros(modelId, promptTokens, completionTokens, cata
     catalogPricing.promptPerTokenUsd >= 0 &&
     catalogPricing.completionPerTokenUsd >= 0
   ) {
-    // $/token * 1,000,000 tokens/M * 1,000,000 micro-USD/$ = 1e12 micro-USD per 1M tokens
-    promptPerMillion = catalogPricing.promptPerTokenUsd * 1e12;
-    completionPerMillion = catalogPricing.completionPerTokenUsd * 1e12;
-  } else {
-    const p = FALLBACK_PRICE_TABLE[modelId] ?? PESSIMISTIC_PRICE;
-    promptPerMillion = p.prompt;
-    completionPerMillion = p.completion;
+    return {
+      // $/token * 1,000,000 tokens/M * 1,000,000 micro-USD/$ = 1e12 micro-USD per 1M tokens
+      promptPerMillion: catalogPricing.promptPerTokenUsd * 1e12,
+      completionPerMillion: catalogPricing.completionPerTokenUsd * 1e12,
+      pricingSource: 'catalog',
+      pricingKind: 'known',
+    };
   }
-  const pt = Math.max(0, Math.round(Number(promptTokens) || 0));
-  const ct = Math.max(0, Math.round(Number(completionTokens) || 0));
-  // Round up to avoid underestimating spend against hard caps
-  return Math.ceil((pt * promptPerMillion) / MICROS_PER_USD) + Math.ceil((ct * completionPerMillion) / MICROS_PER_USD);
+  if (modelPricingKind !== 'dynamic' && modelPricingKind !== 'unknown' && FALLBACK_PRICE_TABLE[modelId]) {
+    const p = FALLBACK_PRICE_TABLE[modelId];
+    return {
+      promptPerMillion: p.prompt,
+      completionPerMillion: p.completion,
+      pricingSource: 'static_fallback',
+      pricingKind: 'known',
+    };
+  }
+  return {
+    promptPerMillion: PESSIMISTIC_PRICE.prompt,
+    completionPerMillion: PESSIMISTIC_PRICE.completion,
+    pricingSource: 'pessimistic_unknown',
+    pricingKind: modelPricingKind === 'dynamic' ? 'dynamic' : 'unknown',
+  };
 }
 
-export function computeUsageCost(modelId, rawUsage = {}, catalogPricing = null) {
+export function estimateCostDetails(
+  modelId,
+  promptTokens,
+  completionTokens,
+  catalogPricing = null,
+  modelPricingKind = null,
+) {
+  const resolved = resolveModelPricing(modelId, catalogPricing, modelPricingKind);
+  const pt = Math.max(0, Math.round(Number(promptTokens) || 0));
+  const ct = Math.max(0, Math.round(Number(completionTokens) || 0));
+  // Round up to avoid underestimating spend against the client-side guard
+  const promptMicros = Math.ceil((pt * resolved.promptPerMillion) / MICROS_PER_USD);
+  const completionMicros = Math.ceil((ct * resolved.completionPerMillion) / MICROS_PER_USD);
+  return {
+    costMicros: promptMicros + completionMicros,
+    promptTokens: pt,
+    completionTokens: ct,
+    promptPerMillionMicros: resolved.promptPerMillion,
+    completionPerMillionMicros: resolved.completionPerMillion,
+    pricingSource: resolved.pricingSource,
+    pricingKind: resolved.pricingKind,
+    isEstimate: true,
+    guaranteedCap: false,
+  };
+}
+
+export function estimateCostMicros(
+  modelId,
+  promptTokens,
+  completionTokens,
+  catalogPricing = null,
+  modelPricingKind = null,
+) {
+  return estimateCostDetails(modelId, promptTokens, completionTokens, catalogPricing, modelPricingKind).costMicros;
+}
+
+export function computeUsageCost(modelId, rawUsage = {}, catalogPricing = null, modelPricingKind = null) {
   const promptTokens = Number.isFinite(Number(rawUsage.prompt_tokens)) ? Math.round(Number(rawUsage.prompt_tokens)) : null;
   const completionTokens = Number.isFinite(Number(rawUsage.completion_tokens))
     ? Math.round(Number(rawUsage.completion_tokens))
@@ -68,17 +126,29 @@ export function computeUsageCost(modelId, rawUsage = {}, catalogPricing = null) 
       reasoningTokens,
       costMicros: reported,
       costReported: true,
+      costBasis: 'provider_reported',
+      pricingSource: 'provider_reported',
+      pricingKind: 'reported',
+      guaranteedCap: false,
     };
   }
+  const estimate = estimateCostDetails(modelId, promptTokens, completionTokens, catalogPricing, modelPricingKind);
   return {
     promptTokens,
     completionTokens,
     reasoningTokens,
-    costMicros: estimateCostMicros(modelId, promptTokens, completionTokens, catalogPricing),
+    costMicros: estimate.costMicros,
     costReported: false,
+    costBasis: 'estimated',
+    pricingSource: estimate.pricingSource,
+    pricingKind: estimate.pricingKind,
+    guaranteedCap: false,
   };
 }
 
+/**
+ * Client-side estimated budget guard (not a guaranteed spending cap).
+ */
 export class BudgetGuard {
   #limitMicros;
   #spentMicros = 0;
@@ -130,6 +200,8 @@ export class BudgetGuard {
       spentMicros: this.#spentMicros,
       remainingMicros: this.remainingMicros,
       calls: this.#calls,
+      estimateOnly: true,
+      guaranteedCap: false,
     };
   }
 }

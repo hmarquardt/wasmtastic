@@ -9,10 +9,14 @@
   "scripts": {
     "build:registry": "node tools/build-registry.mjs",
     "build:preview": "node tools/build.mjs --env preview",
+    "build:production": "node tools/build.mjs --env production",
     "test": "node --test tests/*.test.mjs",
     "security:check": "node tools/security_check.mjs",
     "verify:preview": "python3 tools/verify_preview.py --dist dist-preview",
-    "dry-run:preview": "npx wrangler deploy --dry-run --config wrangler.preview.json --outdir .wrangler/dry-run"
+    "verify:production": "python3 tools/verify_production.py",
+    "smoke:openrouter": "node tools/smoke_openrouter.mjs",
+    "dry-run:preview": "npx wrangler deploy --dry-run --config wrangler.preview.json --outdir .wrangler/dry-run",
+    "dry-run:production": "npx wrangler deploy --dry-run --config wrangler.json --outdir .wrangler/dry-run-production"
   },
   "devDependencies": {
     "@fontsource/archivo": "^5.2.8",
