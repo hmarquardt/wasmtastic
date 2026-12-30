@@ -10,9 +10,15 @@ Thumbs.db
 # Dependencies and build outputs
 node_modules/
 dist/
+dist-preview/
 build/
 .wrangler/
 .cache/
+test-results/
+
+# Redundant Phase 0 binary review outputs (keep text docs in Git)
+review-package/
+prototypes/screenshots/
 
 # Python environments and bytecode
 .venv/

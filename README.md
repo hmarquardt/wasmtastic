@@ -27,6 +27,23 @@ WASMtastic's relationship to adjacent projects is provisional pending owner appr
 
 No permanent branding, domain, publishing, or organizational decisions are made in this bootstrap commit.
 
+## Phase 0 Deliverable Map (Local — Pending Owner Review)
+
+Start with the **[Phase 0 Owner Review Package](docs/00-phase-0-owner-review-package.md)**.
+
+- [Creative Direction Prototypes Index](prototypes/index.html) (`python3 -m http.server -d prototypes 8787`)
+- [Comparative Creative Direction Review](docs/02-creative-direction-review.md)
+- [Vision, Positioning & Federated Identity](docs/01-vision-and-positioning.md)
+- [Preliminary Architecture Proposal](docs/03-architecture-proposal.md)
+- [Shared AI Runtime Specification](docs/04-shared-ai-runtime-spec.md)
+- [AgentForge MVP Proposal](docs/05-agentforge-mvp-proposal.md)
+- [Future Experiments Backlog](docs/06-future-experiments-backlog.md)
+- [Honest Measurement & Telemetry](docs/07-measurement-and-telemetry.md)
+- [Architectural Decision Log (ADR-001–009)](docs/08-architectural-decision-log.md)
+- [Recommended Phase 1 Implementation Plan](docs/09-phase-1-implementation-plan.md)
+- [Existing OpenRouter Implementation Inventory](research/openrouter-inventory.md)
+- [AgentForge Technical Feasibility Assessment](research/agentforge-feasibility.md)
+
 ## Repository Instructions
 
 See [AGENTS.md](AGENTS.md) for engineering, design, privacy, measurement, and approval-gate rules.

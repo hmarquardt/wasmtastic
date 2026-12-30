@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#0e0f11" />
+  <title>WASMtastic — Direction C: Computational Brutalism &amp; Pressing Plant</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2032%22%3E%3Crect%20width=%2232%22%20height=%2232%22%20fill=%22%23c6ff00%22/%3E%3Cpath%20d=%22M5%208h4l3%2011%204-9%204%209%203-11h4l-5%2016h-4l-2-6-2%206h-4z%22%20fill=%22%230e0f11%22/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="proto-rail" role="region" aria-label="Prototype review banner">
+    <div class="shell rail-inner">
+      <span>PHASE 0 PROTOTYPE &middot; DIRECTION C &middot; PRESSING PLANT (ALL RELEASES ARE CONCEPTS)</span>
+      <a href="../index.html">&larr; All Directions</a>
+    </div>
+  </div>
+
+  <header class="plant-header">
+    <div class="shell header-bar">
+      <a class="stencil-brand" href="#top" aria-label="WASMtastic home">
+        <svg viewBox="0 0 40 28" width="40" height="28" aria-hidden="true">
+          <rect x="0" y="0" width="4" height="28" fill="#c6ff00" />
+          <rect x="6" y="0" width="2" height="28" fill="#f2efe9" />
+          <rect x="10" y="0" width="6" height="28" fill="#c6ff00" />
+          <rect x="18" y="0" width="2" height="28" fill="#f2efe9" />
+          <rect x="22" y="0" width="4" height="28" fill="#ff5c28" />
+          <rect x="28" y="0" width="2" height="28" fill="#f2efe9" />
+          <rect x="32" y="0" width="8" height="28" fill="#c6ff00" />
+        </svg>
+        <span class="brand-lockup">
+          <span class="brand-name">WASM//TASTIC</span>
+          <span class="brand-cat mono">CAT. WT-000 &middot; PRESSING PLANT</span>
+        </span>
+      </a>
+
+      <nav class="hw-nav" aria-label="Primary navigation">
+        <a href="#probe">KERNEL</a>
+        <a href="#catalog">CATALOG</a>
+        <a href="#sleeves">SLEEVES</a>
+        <a href="#spec">SPEC SHEET</a>
+      </nav>
+    </div>
+
+    <div id="probe" class="probe-strip" aria-label="Live WebAssembly micro-kernel probe">
+      <div class="shell probe-inner">
+        <div class="probe-copy">
+          <span class="probe-tag mono">LIVE PROBE</span>
+          <span class="mono" id="wasm-status">IDLE &middot; INLINE 44-BYTE MODULE READY</span>
+        </div>
+        <div class="probe-actions">
+          <button type="button" class="probe-btn" id="run-wasm-btn">Execute 44-Byte WASM Kernel</button>
+          <span class="probe-out mono" id="wasm-out" aria-live="polite">SUM(1..10000) = &mdash;</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Poster Brutalist Hero + Cellular Automaton -->
+    <section class="poster-hero" aria-labelledby="poster-title">
+      <div class="shell poster-grid">
+        <div class="poster-left">
+          <p class="poster-kicker mono">INDEPENDENT COMPUTING LABEL &middot; PHASE 0 SPECIMEN</p>
+          <h1 id="poster-title">COMPILE<br />ONCE.<br /><span class="acid-block">RUN FREE.</span></h1>
+          <p class="poster-thesis">
+            AI helps us author workflows. <strong>Deterministic, portable software</strong> presses them into clean
+            artifacts that execute repeatedly in your browser &mdash; zero inference tax, zero cloud dependency on every run.
+          </p>
+          <div class="poster-cta-row">
+            <a class="hw-btn hw-btn-acid" href="#catalog">Browse Concept Catalog</a>
+            <a class="hw-btn hw-btn-wire" href="#sleeves">Inspect Sleeve Plates</a>
+          </div>
+          <p class="poster-foot mono">
+            WASM WHEN IT WINS &middot; JS/WEBGPU WHEN IT DOESN&rsquo;T &middot; HONEST BENCHMARKS ONLY
+          </p>
+        </div>
+
+        <div class="poster-right">
+          <div class="automaton-head mono">
+            <span>ELEMENTARY CELLULAR AUTOMATON</span>
+            <span id="ca-rule-readout">RULE 110</span>
+          </div>
+          <div class="automaton-wrap">
+            <canvas id="ca-canvas" width="512" height="320" aria-label="Elementary cellular automaton generated procedurally on canvas"></canvas>
+          </div>
+          <div class="automaton-switches" role="group" aria-label="Cellular automaton controls">
+            <button type="button" class="sw-btn is-on" data-rule="110" aria-pressed="true">R110</button>
+            <button type="button" class="sw-btn" data-rule="30" aria-pressed="false">R030</button>
+            <button type="button" class="sw-btn" data-rule="90" aria-pressed="false">R090</button>
+            <button type="button" class="sw-btn sw-orange" id="ca-reseed">NEW SEED</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Record Label Catalog Matrix (Raw Cardstock Contrast Band) -->
+    <section id="catalog" class="cardstock-band" aria-labelledby="cat-title">
+      <div class="shell">
+        <div class="cat-head">
+          <div>
+            <p class="mono cat-kicker">DISCOGRAPHY INDEX &middot; CONCEPT PRESSINGS</p>
+            <h2 id="cat-title">Catalog Matrix</h2>
+          </div>
+          <p class="cat-desc">
+            Every pressing pairs <strong>Side A</strong> (deterministic local engine) with <strong>Side B</strong>
+            (optional AI authoring or research caveats). All items are <strong>Phase 0 concepts</strong>, not shipped releases.
+          </p>
+        </div>
+
+        <div class="sw-row" role="group" aria-label="Filter catalog pressings">
+          <button type="button" class="cat-filter is-active" data-filter="all" aria-pressed="true">ALL (6)</button>
+          <button type="button" class="cat-filter" data-filter="automation" aria-pressed="false">AUTOMATION</button>
+          <button type="button" class="cat-filter" data-filter="curiosity" aria-pressed="false">CURIOSITY</button>
+          <button type="button" class="cat-filter" data-filter="wasm" aria-pressed="false">PURE WASM</button>
+          <button type="button" class="cat-filter" data-filter="hybrid" aria-pressed="false">HYBRID</button>
+        </div>
+
+        <div class="catalog-grid" id="catalog-grid"></div>
+      </div>
+    </section>
+
+    <!-- Federated Record Sleeve Releases -->
+    <section id="sleeves" class="sleeves-band" aria-labelledby="sleeves-title">
+      <div class="shell">
+        <div class="sleeves-head">
+          <p class="mono poster-kicker">FEDERATED RELEASES &middot; ZERO FORCED UNIFORMITY</p>
+          <h2 id="sleeves-title">Two Sleeves on the Same Label</h2>
+        </div>
+
+        <div class="sleeve-pair">
+          <!-- Sleeve 1: AGENTFORGE // WT-001 (Stamped Heavy Cardstock) -->
+          <article class="sleeve-af" aria-labelledby="sl-af-title">
+            <div class="spine-af mono">
+              <a href="#top">&uarr; WT // CATALOG</a>
+              <span>RELEASE WT-001 &middot; CONCEPT</span>
+            </div>
+            <div class="sl-af-body">
+              <div class="sl-af-top">
+                <div>
+                  <p class="mono sl-af-k">AUTOMATION WORKBENCH &middot; MVP</p>
+                  <h3 id="sl-af-title">AGENT<br />FORGE</h3>
+                </div>
+                <div class="stamp-box" aria-label="Capability clearance stamp">
+                  <span>CLEARED</span>
+                  <strong>0 B OUT</strong>
+                  <span>WORKER ONLY</span>
+                </div>
+              </div>
+              <p class="sl-af-copy">
+                Plain-language policy in &rarr; signed <code>.aflow.json</code> manifest out &rarr; repeat monthly
+                invoice &amp; PO reconciliation locally at <strong>$0.00 inference cost</strong>.
+              </p>
+              <div class="sl-af-meta mono">
+                <div><span>SIDE A</span><strong>6 Vetted WASM/JS Ops</strong></div>
+                <div><span>SIDE B</span><strong>Optional BYOK Authoring</strong></div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Sleeve 2: PHOTON DRIFT // WT-007 (Abyssal Marine CFD) -->
+          <article class="sleeve-cfd" aria-labelledby="sl-cfd-title">
+            <div class="spine-cfd mono">
+              <a href="#top">&uarr; WT // CATALOG</a>
+              <span>RELEASE WT-007 &middot; CURIOSITY</span>
+            </div>
+            <div class="sl-cfd-body">
+              <p class="mono sl-cfd-k">COMPUTATIONAL FLUID DYNAMICS LAB</p>
+              <h3 id="sl-cfd-title">Photon Drift</h3>
+              <p class="sl-cfd-copy">
+                Interactive vortex particle advection and lattice-Boltzmann studies built purely to watch fluid
+                mechanics breathe inside a browser tab &mdash; WebGPU first, WASM SIMD fallback.
+              </p>
+              <div class="vortex-wrap">
+                <canvas id="vortex-canvas" width="480" height="190" aria-label="Procedural fluid vortex particle field"></canvas>
+                <div class="vortex-bar mono">
+                  <span>VORTEX KERNEL &middot; LOCAL CANVAS</span>
+                  <button type="button" class="vortex-btn" id="vortex-toggle" aria-pressed="false">Pause</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pressing Spec Sheet: Typography & Signal Palette -->
+    <section id="spec" class="spec-band" aria-labelledby="spec-title">
+      <div class="shell spec-layout">
+        <div>
+          <p class="mono cat-kicker">PRESSING SPEC &middot; TYPE &amp; SIGNAL MATRIX</p>
+          <h2 id="spec-title">Typography &amp; Palette</h2>
+          <div class="spec-type-row">
+            <span class="mono s-lbl">DISPLAY &middot; SYNE 800</span>
+            <p class="s-syne">RAW PORTABLE COMPUTE</p>
+          </div>
+          <div class="spec-type-row">
+            <span class="mono s-lbl">BODY &middot; ARCHIVO 400 (16PX BASE)</span>
+            <p class="s-body">Direct grotesque legibility built for high-contrast hardware panels, technical notes, and zero-fluff engineering logs.</p>
+          </div>
+          <div class="spec-type-row">
+            <span class="mono s-lbl">MACHINE &middot; SPACE MONO 700</span>
+            <p class="s-mono">CAT=WT-000 &middot; WASM=44B &middot; COOP=PER-ROUTE &middot; AI=$0.00</p>
+          </div>
+        </div>
+
+        <div class="signal-chips">
+          <div class="sig-chip" style="background:#0e0f11;color:#f2efe9;border-color:#444;">
+            <strong>Anodized Charcoal</strong><span class="mono">#0E0F11</span>
+          </div>
+          <div class="sig-chip" style="background:#f2efe9;color:#0e0f11;">
+            <strong>Raw Bone</strong><span class="mono">#F2EFE9</span>
+          </div>
+          <div class="sig-chip" style="background:#c6ff00;color:#0e0f11;">
+            <strong>Acid Chartreuse</strong><span class="mono">#C6FF00</span>
+          </div>
+          <div class="sig-chip" style="background:#ff5c28;color:#0e0f11;">
+            <strong>Signal Orange</strong><span class="mono">#FF5C28</span>
+          </div>
+          <div class="sig-chip" style="background:#ebe7dc;color:#0e0f11;">
+            <strong>Cardstock Band</strong><span class="mono">#EBE7DC</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="plant-footer">
+    <div class="shell foot-flex">
+      <span><strong>WASM//TASTIC</strong> &middot; Provisional Elastic Banana Ecosystem &middot; Direction C Prototype</span>
+      <span class="mono">LICENSE: PENDING OWNER APPROVAL</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

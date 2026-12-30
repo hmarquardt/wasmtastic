@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#f5f4f0" />
+  <title>WASMtastic — Phase 0 Creative Direction Prototypes</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2032%22%3E%3Crect%20width=%2232%22%20height=%2232%22%20fill=%22%23141619%22/%3E%3Cpath%20d=%22M6%209l4%2014%206-11%206%2011%204-14%22%20fill=%22none%22%20stroke=%22%23f5f4f0%22%20stroke-width=%222.5%22%20stroke-linecap=%22square%22/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f5f4f0;
+      --paper: #ffffff;
+      --ink: #141619;
+      --muted: #4a4f57;
+      --rule: #c8c5bc;
+      --focus: #0b4f8c;
+      --max: 1120px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { font-size: 16px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+    .skip {
+      position: absolute; left: -9999px; top: 0;
+      background: var(--ink); color: var(--paper);
+      padding: 12px 16px; font-weight: 700; z-index: 100;
+    }
+    .skip:focus { left: 12px; top: 12px; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .wrap { width: min(var(--max), calc(100% - 32px)); margin: 0 auto; }
+    header {
+      border-bottom: 1px solid var(--ink);
+      padding: 40px 0 28px;
+    }
+    .kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.875rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+    h1 {
+      font-size: clamp(2rem, 4.5vw, 3.25rem);
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      margin: 0 0 14px;
+    }
+    .lead { max-width: 68ch; color: var(--muted); margin: 0; font-size: 1.0625rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+      border-left: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      margin: 36px 0;
+      background: var(--paper);
+    }
+    .col {
+      padding: 28px 24px 24px;
+      border-right: 1px solid var(--rule);
+      border-top: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      min-width: 0;
+    }
+    .swatch-strip { display: flex; height: 12px; margin-bottom: 16px; border: 1px solid var(--rule); }
+    .swatch-strip span { flex: 1; }
+    h2 { font-size: 1.375rem; line-height: 1.2; margin: 0 0 8px; }
+    .meta {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8125rem;
+      color: var(--muted);
+      margin: 0 0 14px;
+    }
+    dl { margin: 0; display: grid; gap: 8px; font-size: 0.9375rem; }
+    dt { font-weight: 700; font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    dd { margin: 0 0 6px; }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 48px;
+      padding: 0 16px;
+      border: 1.5px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: background 120ms ease, color 120ms ease;
+    }
+    .cta:hover { background: var(--paper); color: var(--ink); }
+    .note {
+      border-top: 1px solid var(--rule);
+      padding: 24px 0 48px;
+      font-size: 0.9375rem;
+      color: var(--muted);
+      max-width: 72ch;
+    }
+    .shots {
+      margin: 12px 0 0;
+      padding-left: 18px;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap">
+      <p class="kicker">WASMtastic &middot; Phase 0 Review Index &middot; No Final Selection Made</p>
+      <h1>Three Creative Direction Prototypes</h1>
+      <p class="lead">
+        Neutral index for evaluating three structurally distinct, browser-renderable visual identities.
+        Each prototype includes a custom wordmark, real typography specimen, color system, live computational artwork,
+        interactive experiment discovery, and two visually independent federated sub-project specimens.
+        All catalog items are explicitly labeled as Phase 0 concepts &mdash; no shipped laboratories are claimed.
+      </p>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <div class="grid">
+      <article class="col">
+        <div>
+          <div class="swatch-strip" aria-hidden="true">
+            <span style="background:#f4f1ea"></span>
+            <span style="background:#141619"></span>
+            <span style="background:#b83220"></span>
+            <span style="background:#0b6e69"></span>
+          </div>
+          <p class="meta">DIRECTION A &middot; ARCHIVAL INSTRUMENT</p>
+          <h2>Swiss Instrumentation &amp; Technical Monograph</h2>
+          <dl>
+            <dt>Typography</dt>
+            <dd>Space Grotesk / IBM Plex Sans / IBM Plex Mono</dd>
+            <dt>Composition</dt>
+            <dd>Exposed 1px drafting grid, live browser capability readout, asymmetric 7:5 opening</dd>
+            <dt>Generative Art</dt>
+            <dd>Wave-interference isoline contour field (&lt;canvas&gt;)</dd>
+            <dt>Discovery</dt>
+            <dd>Filterable tabular calibration ledger with expandable dossiers</dd>
+            <dt>Sub-Project Specimens</dt>
+            <dd>AgentForge (charcoal + amber schematic) &middot; Chorus Field (botanical bioacoustics)</dd>
+          </dl>
+        </div>
+        <a class="cta" href="direction-a-instrument/index.html">Open Direction A <span aria-hidden="true">&rarr;</span></a>
+      </article>
+
+      <article class="col">
+        <div>
+          <div class="swatch-strip" aria-hidden="true">
+            <span style="background:#f7f3eb"></span>
+            <span style="background:#12202e"></span>
+            <span style="background:#1b4985"></span>
+            <span style="background:#d9a128"></span>
+          </div>
+          <p class="meta">DIRECTION B &middot; CARTOGRAPHIC FOLIO</p>
+          <h2>Atlas &amp; Independent Technology Magazine</h2>
+          <dl>
+            <dt>Typography</dt>
+            <dd>Fraunces / Instrument Sans / JetBrains Mono</dd>
+            <dt>Composition</dt>
+            <dd>Editorial issue masthead, oversized serif spread, drop-cap thesis, night-navy plates</dd>
+            <dt>Generative Art</dt>
+            <dd>Interactive topographic contour atlas (&lt;canvas&gt;)</dd>
+            <dt>Discovery</dt>
+            <dd>2D coordinate territory map (Automation vs Curiosity &times; Browser vs Hybrid)</dd>
+            <dt>Sub-Project Specimens</dt>
+            <dd>Reconcile // Ledger (broadsheet financial proof) &middot; Lattice 9 (cobalt CAD blueprint)</dd>
+          </dl>
+        </div>
+        <a class="cta" href="direction-b-cartographic/index.html">Open Direction B <span aria-hidden="true">&rarr;</span></a>
+      </article>
+
+      <article class="col">
+        <div>
+          <div class="swatch-strip" aria-hidden="true">
+            <span style="background:#0e0f11"></span>
+            <span style="background:#f2efe9"></span>
+            <span style="background:#c6ff00"></span>
+            <span style="background:#ff5c28"></span>
+          </div>
+          <p class="meta">DIRECTION C &middot; PRESSING PLANT</p>
+          <h2>Computational Brutalism &amp; Record Label</h2>
+          <dl>
+            <dt>Typography</dt>
+            <dd>Syne / Archivo / Space Mono</dd>
+            <dt>Composition</dt>
+            <dd>2px hardware borders, live 44-byte real WebAssembly micro-probe, poster-scale headline</dd>
+            <dt>Generative Art</dt>
+            <dd>Elementary cellular automaton (Rule 30 / 110 / 90 &lt;canvas&gt;)</dd>
+            <dt>Discovery</dt>
+            <dd>Record-catalog matrix (WT-001&ndash;WT-006) with Side A / Side B sleeve specs</dd>
+            <dt>Sub-Project Specimens</dt>
+            <dd>AgentForge WT-001 (stamped cardstock seal) &middot; Photon Drift WT-007 (marine fluid field)</dd>
+          </dl>
+        </div>
+        <a class="cta" href="direction-c-pressing-plant/index.html">Open Direction C <span aria-hidden="true">&rarr;</span></a>
+      </article>
+    </div>
+
+    <section class="note" aria-labelledby="notes-heading">
+      <h2 id="notes-heading" style="font-size:1.125rem;color:var(--ink);">Review Notes &amp; Local Screenshots</h2>
+      <p>
+        Serve locally with <code>python3 -m http.server -d prototypes 8787</code>. Each prototype is pure HTML, CSS, and vanilla JavaScript with zero build step and zero analytics.
+        No winning direction has been selected on the owner&rsquo;s behalf; compare them neutrally alongside
+        <code>docs/02-creative-direction-review.md</code>.
+      </p>
+      <ul class="shots">
+        <li><a href="screenshots/direction-a-desktop.png">Direction A &mdash; Desktop (1440px)</a> &middot; <a href="screenshots/direction-a-mobile.png">Mobile (390px)</a></li>
+        <li><a href="screenshots/direction-b-desktop.png">Direction B &mdash; Desktop (1440px)</a> &middot; <a href="screenshots/direction-b-mobile.png">Mobile (390px)</a></li>
+        <li><a href="screenshots/direction-c-desktop.png">Direction C &mdash; Desktop (1440px)</a> &middot; <a href="screenshots/direction-c-mobile.png">Mobile (390px)</a></li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

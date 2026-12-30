@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#12202e" />
+  <title>WASMtastic — Direction B: Cartographic Atlas &amp; Independent Magazine</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2032%22%3E%3Crect%20width=%2232%22%20height=%2232%22%20fill=%22%2312202e%22/%3E%3Ccircle%20cx=%2216%22%20cy=%2216%22%20r=%2210%22%20fill=%22none%22%20stroke=%22%23d9a128%22%20stroke-width=%221.8%22/%3E%3Cellipse%20cx=%2216%22%20cy=%2216%22%20rx=%224.5%22%20ry=%2210%22%20fill=%22none%22%20stroke=%22%23f7f3eb%22%20stroke-width=%221.4%22/%3E%3Cline%20x1=%226%22%20y1=%2216%22%20x2=%2226%22%20y2=%2216%22%20stroke=%22%23f7f3eb%22%20stroke-width=%221.4%22/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;1,9..144,400&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Newsreader:opsz,wght@6..72,500;6..72,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="review-strip" role="region" aria-label="Prototype review banner">
+    <div class="wrap review-inner">
+      <span>VOL. 00 &middot; DIRECTION B &middot; CARTOGRAPHIC FOLIO (PHASE 0 CONCEPT &mdash; UNSELECTED)</span>
+      <a href="../index.html">&larr; Compare All Directions</a>
+    </div>
+  </div>
+
+  <header class="issue-header">
+    <div class="wrap issue-top">
+      <div class="issue-meta mono">ISSUE NO. 00 &middot; DEC 2026</div>
+      <a class="atlas-mark" href="#top" aria-label="WASMtastic home">
+        <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+          <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <ellipse cx="18" cy="18" rx="6.5" ry="15" fill="none" stroke="#d9a128" stroke-width="1.5" />
+          <line x1="3" y1="18" x2="33" y2="18" stroke="currentColor" stroke-width="1.2" />
+          <line x1="18" y1="3" x2="18" y2="33" stroke="currentColor" stroke-width="1.2" opacity="0.5" />
+        </svg>
+        <span class="atlas-wordmark">WASM<em>tastic</em></span>
+      </a>
+      <div class="issue-meta mono issue-right">FIELD NOTES &middot; PORTABLE COMPUTE</div>
+    </div>
+
+    <nav class="folio-nav" aria-label="Primary navigation">
+      <div class="wrap folio-nav-inner">
+        <a href="#front-page">01 &nbsp;Front Page</a>
+        <a href="#atlas">02 &nbsp;Territory Atlas</a>
+        <a href="#plates">03 &nbsp;Tipped-In Plates</a>
+        <a href="#colophon">04 &nbsp;Type &amp; Ink Folio</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- Front Page Editorial Spread -->
+    <section id="front-page" class="front-spread" aria-labelledby="spread-title">
+      <div class="wrap spread-grid">
+        <div class="spread-essay">
+          <p class="folio-kicker">ESSAY 001 &mdash; CENTRAL THESIS</p>
+          <h1 id="spread-title">Charting the terrain beyond <em>every-click</em> cloud AI.</h1>
+          <p class="drop-cap">
+            Modern automation defaults to paying a remote language model to solve the same problem ten thousand times.
+            WASMtastic maps the quieter, sharper alternative: use AI to <strong>survey and draft</strong> a workflow once,
+            then let deterministic, portable software traverse that path locally &mdash; repeatable, auditable, and free of per-run inference bills.
+          </p>
+          <p class="essay-body">
+            WebAssembly provides sturdy vessels for the crossing, alongside plain JavaScript, WebGPU shaders, and optional edge hosts where the landscape demands them.
+            Both pragmatic business tools and pure scientific curiosity share the same atlas.
+          </p>
+          <div class="essay-actions">
+            <a class="folio-btn folio-btn-solid" href="#atlas">Open Territory Atlas</a>
+            <a class="folio-btn folio-btn-ghost" href="#plates">Inspect Folio Plates</a>
+          </div>
+          <p class="marginalia mono">
+            STATUS: PHASE 0 SPECIMEN &middot; NO SHIPPED LABS CLAIMED &middot; NO DEPLOYMENT AUTHORIZED
+          </p>
+        </div>
+
+        <figure class="topo-plate">
+          <div class="topo-bar mono">
+            <span>PLATE I &mdash; SYNTHETIC COMPUTE TOPOGRAPHY</span>
+            <span id="topo-coords">41.88&deg;N &middot; 87.63&deg;W</span>
+          </div>
+          <div class="topo-canvas-wrap">
+            <canvas id="topo-canvas" width="560" height="440" aria-label="Interactive topographic contour map generated procedurally on canvas"></canvas>
+          </div>
+          <figcaption class="topo-controls">
+            <div class="topo-btn-group" role="group" aria-label="Map layer controls">
+              <button type="button" class="topo-btn is-on" data-layer="contours" aria-pressed="true">Contours</button>
+              <button type="button" class="topo-btn is-on" data-layer="grid" aria-pressed="true">Meridians</button>
+              <button type="button" class="topo-btn" id="topo-drift" aria-pressed="false">Animate Drift</button>
+            </div>
+            <span class="mono topo-caption">Move pointer or tap map to read elevation</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 2D Interactive Cartographic Territory Plot -->
+    <section id="atlas" class="atlas-band" aria-labelledby="atlas-title">
+      <div class="wrap">
+        <div class="atlas-head">
+          <div>
+            <p class="folio-kicker kicker-light">SECTION II &mdash; EXPERIMENT DISCOVERY BY COORDINATE</p>
+            <h2 id="atlas-title">Territory Atlas of Concept Labs</h2>
+          </div>
+          <p class="atlas-desc">
+            Instead of a generic card grid, concept laboratories sit on two honest axes:
+            <strong>why they exist</strong> (automation &harr; curiosity) and <strong>where they execute</strong> (browser WASM &harr; hybrid/WebGPU).
+            Select any coordinate pin to read its field note.
+          </p>
+        </div>
+
+        <div class="atlas-layout">
+          <div class="map-frame">
+            <span class="axis-label axis-top mono">PURE BROWSER WASM / 0 B EGRESS</span>
+            <span class="axis-label axis-bottom mono">HYBRID / WEBGPU / MODEL DL</span>
+            <span class="axis-label axis-left mono">SMB AUTOMATION</span>
+            <span class="axis-label axis-right mono">CURIOSITY &amp; ART</span>
+
+            <div class="map-surface" id="territory-map" role="group" aria-label="Interactive 2D coordinate plot of concept laboratories">
+              <div class="crosshair-v" aria-hidden="true"></div>
+              <div class="crosshair-h" aria-hidden="true"></div>
+              <!-- Pins rendered by JS as real accessible <button> elements -->
+            </div>
+          </div>
+
+          <aside class="dossier-card" id="atlas-dossier" aria-live="polite" aria-labelledby="dossier-title">
+            <p class="dossier-coord mono" id="dossier-coord">COORD [18, 16] &middot; PHASE 0 CONCEPT</p>
+            <h3 id="dossier-title">AgentForge // Invoice Reconcile</h3>
+            <p class="dossier-summary" id="dossier-summary"></p>
+            <dl class="dossier-facts" id="dossier-facts"></dl>
+          </aside>
+        </div>
+
+        <ol class="index-strip" aria-label="Numbered concept index" id="atlas-index"></ol>
+      </div>
+    </section>
+
+    <!-- Tipped-In Federated Folio Plates -->
+    <section id="plates" class="plates-band" aria-labelledby="plates-title">
+      <div class="wrap">
+        <div class="plates-head">
+          <p class="folio-kicker">SECTION III &mdash; FEDERATED RECORD-LABEL SPECIMENS</p>
+          <h2 id="plates-title">Two Tipped-In Plates, Unrelated Voices</h2>
+          <p class="plates-intro">
+            Each laboratory joins the issue as a self-contained plate with its own paper stock, typography, and interaction grammar.
+            Only a hairline return link connects it back to the atlas.
+          </p>
+        </div>
+
+        <div class="plates-grid">
+          <!-- Plate A: RECONCILE // LEDGER (Financial Broadsheet) -->
+          <article class="plate-ledger" aria-labelledby="plate-ledger-title">
+            <div class="plate-spine spine-light">
+              <a href="#top">&uarr; WASMtastic Issue 00</a>
+              <span class="mono">CONCEPT &middot; ZERO EGRESS</span>
+            </div>
+            <div class="ledger-body">
+              <p class="ledger-kicker">WORKING STUDY &middot; AGENTFORGE MVP</p>
+              <h3 id="plate-ledger-title">Reconcile // Ledger</h3>
+              <p class="ledger-copy">
+                A calm financial broadsheet for matching vendor invoices against purchase orders in exact integer cents.
+                Rules drafted with optional AI; monthly audits verified offline.
+              </p>
+              <div class="mini-table-wrap">
+                <table class="proof-table">
+                  <thead>
+                    <tr><th scope="col">Vendor Alias</th><th scope="col">PO Total</th><th scope="col">Invoice</th><th scope="col">Status</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>Acme Supplies LLC</td><td class="mono">$1,240.00</td><td class="mono">$1,240.00</td><td class="ok">MATCHED</td></tr>
+                    <tr><td>Northwind Freight</td><td class="mono">$380.00</td><td class="mono">$381.50</td><td class="warn">+$1.50 VAR</td></tr>
+                    <tr><td>Oakridge Paper Co</td><td class="mono">$615.20</td><td class="mono">$615.20</td><td class="dup">DUPLICATE</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="ledger-foot mono">SYNTHETIC ILLUSTRATIVE SAMPLE &middot; SHA-256 INVARIANT VERIFIED</p>
+            </div>
+          </article>
+
+          <!-- Plate B: LATTICE 9 (Architectural Cobalt Blueprint) -->
+          <article class="plate-blueprint" aria-labelledby="plate-bp-title">
+            <div class="plate-spine spine-blue">
+              <a href="#top">&uarr; WASMtastic Issue 00</a>
+              <span class="mono">CONCEPT &middot; CAD / Z3</span>
+            </div>
+            <div class="bp-body">
+              <p class="bp-kicker mono">PARAMETRIC GEOMETRY &amp; SOLVER LAB</p>
+              <h3 id="plate-bp-title">LATTICE 9</h3>
+              <p class="bp-copy">
+                Declarative brackets, enclosures, and structural tolerances compiled locally via Replicad and OpenCascade.js &mdash; exporting clean STEP/STL directly from a Worker thread.
+              </p>
+              <div class="bp-drawing" aria-hidden="true">
+                <svg viewBox="0 0 360 150" width="360" height="150">
+                  <g fill="none" stroke="rgba(236,243,255,0.2)" stroke-width="1">
+                    <path d="M0 30H360M0 60H360M0 90H360M0 120H360" />
+                    <path d="M60 0V150M120 0V150M180 0V150M240 0V150M300 0V150" />
+                  </g>
+                  <g fill="none" stroke="#ecf3ff" stroke-width="1.8" stroke-linejoin="round">
+                    <polygon points="180,22 260,58 180,94 100,58" />
+                    <polygon points="100,58 180,94 180,130 100,94" fill="rgba(217,161,40,0.16)" />
+                    <polygon points="260,58 180,94 180,130 260,94" />
+                    <ellipse cx="180" cy="58" rx="28" ry="12" stroke="#d9a128" stroke-dasharray="4 3" />
+                  </g>
+                  <text x="16" y="138" fill="#d9a128" font-family="JetBrains Mono, monospace" font-size="11">TOL: &plusmn;0.05mm &middot; OCCT LGPL-2.1 CHECK</text>
+                </svg>
+              </div>
+              <p class="bp-foot mono">PHASE 0 CONCEPT &middot; ~15&ndash;30 MB WASM PAYLOAD NOTE</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Type & Ink Folio -->
+    <section id="colophon" class="colophon-band" aria-labelledby="col-title">
+      <div class="wrap colophon-grid">
+        <div>
+          <p class="folio-kicker">SECTION IV &mdash; TYPOGRAPHY &amp; INK FOLIO</p>
+          <h2 id="col-title">Editorial Voice &amp; Chromatic Discipline</h2>
+          <div class="specimen-list">
+            <div class="sp-row">
+              <span class="mono sp-lbl">DISPLAY &middot; FRAUNCES (OPTICAL SERIF)</span>
+              <p class="sp-fraunces">Portable software, charted honestly.</p>
+            </div>
+            <div class="sp-row">
+              <span class="mono sp-lbl">BODY &middot; INSTRUMENT SANS 400 (16PX+)</span>
+              <p class="sp-body">Balanced editorial prose pairing human curiosity with crisp technical constraints &mdash; deliberately avoiding default SaaS cards and Inter monotony.</p>
+            </div>
+            <div class="sp-row">
+              <span class="mono sp-lbl">MARGINALIA &middot; JETBRAINS MONO</span>
+              <p class="sp-mono">LAT 41.88&deg;N &middot; WASM=SIMD &middot; EGRESS=0B &middot; COST=$0.00</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ink-chips">
+          <div class="ink-chip" style="background:#f7f3eb;color:#12202e;"><strong>Uncoated Paper</strong><span class="mono">#F7F3EB</span></div>
+          <div class="ink-chip" style="background:#12202e;color:#f7f3eb;"><strong>Prussian Night</strong><span class="mono">#12202E</span></div>
+          <div class="ink-chip" style="background:#1b4985;color:#f7f3eb;"><strong>Survey Cobalt</strong><span class="mono">#1B4985</span></div>
+          <div class="ink-chip" style="background:#1f5e45;color:#f7f3eb;"><strong>Botanical Sage</strong><span class="mono">#1F5E45</span></div>
+          <div class="ink-chip" style="background:#d9a128;color:#12202e;"><strong>Ochre Brass</strong><span class="mono">#D9A128</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="atlas-footer">
+    <div class="wrap footer-row">
+      <span><strong>WASM<em>tastic</em></strong> &middot; Provisional Elastic Banana Ecosystem &middot; Direction B Prototype</span>
+      <span class="mono">LICENSE: PENDING OWNER APPROVAL</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
