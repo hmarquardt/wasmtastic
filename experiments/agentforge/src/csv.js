@@ -1,10 +1,20 @@
 /**
- * RFC 4180 CSV parser, exact integer-cent currency parser,
- * and CSV formula-injection neutralization for safe spreadsheet export.
+ * RFC 4180 CSV parser, exact integer-cent currency parser (BigInt-validated),
+ * strict ISO-8601 date parser, and CSV formula-injection neutralization.
+ * Artifact hashed directly by wt/csv-parse@1.0.0.
  */
 
 export const MAX_CSV_BYTES = 2 * 1024 * 1024;
 export const MAX_CSV_ROWS = 20_000;
+/**
+ * Maximum single-row absolute amount in cents: $1,000,000,000.00 (1e11 cents).
+ * Guarantees 20,000 rows * MAX_ROW_CENTS = 2e15 < Number.MAX_SAFE_INTEGER (9.007e15)
+ * and vastly within signed 64-bit integer range (9.223e18).
+ */
+export const MAX_ROW_CENTS = 100_000_000_000;
+export const DATE_MISSING = -2147483648;
+const MAX_ROW_CENTS_BIG = BigInt(MAX_ROW_CENTS);
+const MS_PER_DAY = 86_400_000;
 
 export function parseCsv(raw, { maxBytes = MAX_CSV_BYTES, maxRows = MAX_CSV_ROWS } = {}) {
   if (typeof raw !== 'string') throw new Error('CSV input must be text.');
@@ -67,8 +77,9 @@ export function parseCsv(raw, { maxBytes = MAX_CSV_BYTES, maxRows = MAX_CSV_ROWS
 }
 
 /**
- * Exact integer-cent currency parser. Zero floating-point arithmetic.
+ * Exact integer-cent currency parser using BigInt validation. Zero floating-point arithmetic.
  * Accepts "$1,240.50", "1240.5", "1240", "-42.05", "(42.05)".
+ * Rejects amounts with > 2 decimal digits or |cents| > MAX_ROW_CENTS ($1,000,000,000.00).
  */
 export function parseMoneyToCents(raw) {
   if (typeof raw !== 'string') throw new Error(`Invalid currency value: ${String(raw)}`);
@@ -90,9 +101,42 @@ export function parseMoneyToCents(raw) {
     throw new Error(`Malformed currency amount: "${raw}"`);
   }
   const [dollars, frac = ''] = s.split('.');
-  const cents = Number(dollars) * 100 + Number(frac.padEnd(2, '0'));
+  const absBig = BigInt(dollars) * 100n + BigInt(frac.padEnd(2, '0'));
+  if (absBig > MAX_ROW_CENTS_BIG) {
+    throw new Error(`Currency amount exceeds validated bound ($1,000,000,000.00): "${raw}"`);
+  }
+  const cents = Number(absBig);
   if (!Number.isSafeInteger(cents)) throw new Error(`Currency amount overflow: "${raw}"`);
-  return neg ? -cents : cents;
+  return neg && cents !== 0 ? -cents : cents;
+}
+
+/**
+ * Strict ISO-8601 date parser returning integer UTC epoch day.
+ * Empty/whitespace returns DATE_MISSING sentinel. Rejects invalid calendar dates (e.g., 2026-02-30).
+ */
+export function parseIsoDateToEpochDay(raw) {
+  if (raw == null) return DATE_MISSING;
+  const s = String(raw).trim();
+  if (!s) return DATE_MISSING;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) throw new Error(`Malformed ISO date "${raw}" (expected YYYY-MM-DD).`);
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const ms = Date.UTC(year, month - 1, day);
+  const dt = new Date(ms);
+  if (
+    dt.getUTCFullYear() !== year ||
+    dt.getUTCMonth() !== month - 1 ||
+    dt.getUTCDate() !== day
+  ) {
+    throw new Error(`Invalid calendar date "${raw}".`);
+  }
+  const epochDay = Math.floor(ms / MS_PER_DAY);
+  if (epochDay === DATE_MISSING || epochDay < -2147483647 || epochDay > 2147483647) {
+    throw new Error(`Date out of supported range: "${raw}"`);
+  }
+  return epochDay;
 }
 
 export function formatCents(cents) {

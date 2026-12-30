@@ -148,6 +148,20 @@ h2 {
 .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .rules-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; }
 .param-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; }
+.checkbox-field {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--rule);
+  background: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.checkbox-field input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--forest); }
 .field-box { display: grid; gap: 6px; min-width: 0; }
 label { font-size: 0.88rem; font-weight: 600; color: var(--ink); display: grid; gap: 5px; }
 textarea, input[type="number"] {
@@ -234,6 +248,19 @@ wt-ai-config {
 .st-3 { color: var(--crimson); font-weight: 700; font-family: var(--font-mono); }
 .st-4 { color: var(--crimson); font-weight: 700; font-family: var(--font-mono); }
 .st-5 { color: var(--amber); font-weight: 700; font-family: var(--font-mono); }
+.st-6 { color: var(--crimson); font-weight: 700; font-family: var(--font-mono); }
+
+.count-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--rule);
+  background: #f7f9f5;
+  font-size: 0.78rem;
+}
+.count-strip strong { color: var(--ink); }
 
 .kpi-row {
   display: grid;

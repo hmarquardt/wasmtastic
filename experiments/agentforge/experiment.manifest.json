@@ -6,8 +6,8 @@
   "lane": "automation",
   "status": "alpha",
   "path": "/experiments/agentforge/",
-  "sideA": "Closed-set deterministic CSV/PO reconciliation engine (WASM + Web Worker)",
-  "sideB": "Optional BYOK OpenRouter workflow authoring exporting portable .aflow.json",
+  "sideA": "Fixed 4-stage deterministic reconciliation pipeline (i64 WASM + JS parity in Web Worker)",
+  "sideB": "Optional BYOK OpenRouter parameter drafting exporting portable .aflow.json",
   "capabilities": {
     "wasm": true,
     "simd": false,
@@ -16,7 +16,7 @@
     "crossOriginIsolation": false
   },
   "privacy": {
-    "executionEgress": "0 bytes outbound during workflow execution",
+    "executionEgress": "Zero invoice/PO data uploaded (same-origin WASM init download only)",
     "aiAuthoringOptional": true
   },
   "identity": {

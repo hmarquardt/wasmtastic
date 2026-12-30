@@ -1,6 +1,8 @@
 /**
- * Pure-JavaScript equivalent of reconcile_core.wat for honest side-by-side benchmarking
- * and fallback parity verification.
+ * Pure-JavaScript BigInt-exact parity equivalent of reconcile_core.wat.
+ * Uses exact caller-interned integer IDs (vendorId, poId, invKeyId) — zero hashing,
+ * zero collision risk, and full 64-bit integer monetary precision.
+ * Artifact hashed directly by wt/reconcile-core@1.0.0.
  */
 
 export const STATUS_LABELS = Object.freeze({
@@ -10,111 +12,175 @@ export const STATUS_LABELS = Object.freeze({
   3: 'DUPLICATE',
   4: 'UNMATCHED',
   5: 'VARIANCE_FLAG',
+  6: 'DATE_OUT_OF_WINDOW',
 });
 
-export function fnv1a32(str) {
-  let h = 0x811c9dc5;
-  const s = String(str);
-  for (let i = 0; i < s.length; i += 1) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
+const DATE_MISSING = -2147483648;
+const MAX_SAFE_BIG = BigInt(Number.MAX_SAFE_INTEGER);
+const MIN_SAFE_BIG = BigInt(-Number.MAX_SAFE_INTEGER);
+
+function safeBigToNumber(v, label) {
+  if (v > MAX_SAFE_BIG || v < MIN_SAFE_BIG) {
+    throw new Error(`Aggregate currency overflow in ${label}: ${v.toString()} cents exceeds JS safe integer.`);
   }
-  return h | 0;
+  return Number(v);
 }
 
-export function reconcileJs(pos, invoices, toleranceCents = 0) {
-  const poRemaining = pos.map((p) => p.amountCents);
-  const poOriginal = pos.map((p) => p.amountCents);
+export function reconcileJs(
+  pos,
+  invoices,
+  { toleranceCents = 0, dateWindowDays = 30, allowSplitPo = true } = {},
+) {
+  const tolBig = BigInt(toleranceCents);
+  const splitEnabled = Boolean(allowSplitPo);
+  const windowDays = Math.trunc(Number(dateWindowDays) || 30);
+
+  const poRemaining = pos.map((p) => BigInt(p.amountCents));
+  const poOriginal = pos.map((p) => BigInt(p.amountCents));
   const poIndex = new Map();
   // Keep first occurrence index for deterministic parity with linear WASM scan
   for (let j = 0; j < pos.length; j += 1) {
-    const key = `${pos[j].poId}|${pos[j].vendorHash}`;
+    const key = `${pos[j].poId}|${pos[j].vendorId}`;
     if (!poIndex.has(key)) poIndex.set(key, j);
   }
 
-  let totalInvoiceCents = 0;
-  let matchedPoCents = 0;
-  let varianceCents = 0;
+  let totalInvoiceCents = 0n;
+  let matchedPoCents = 0n;
+  let varianceCents = 0n;
+  let matchedInvoiceCents = 0n;
+  let dupInvoiceCents = 0n;
+  let unmatchedInvoiceCents = 0n;
+  let dateFlagInvoiceCents = 0n;
+
   let cntExact = 0;
-  let cntVar = 0;
+  let cntVarOk = 0;
+  let cntVarFlag = 0;
   let cntSplit = 0;
   let cntDup = 0;
   let cntUnmatched = 0;
+  let cntDateFlag = 0;
+
   const seenDup = new Set();
   const statuses = new Int32Array(invoices.length);
 
   for (let i = 0; i < invoices.length; i += 1) {
     const inv = invoices[i];
-    totalInvoiceCents += inv.amountCents;
+    const amt = BigInt(inv.amountCents);
+    totalInvoiceCents += amt;
 
-    const dupKey = `${inv.keyHash}|${inv.vendorHash}|${inv.amountCents}`;
+    const dupKey = `${inv.invKeyId}|${inv.vendorId}|${amt}`;
     if (seenDup.has(dupKey)) {
       statuses[i] = 3;
       cntDup += 1;
+      dupInvoiceCents += amt;
       continue;
     }
     seenDup.add(dupKey);
 
-    const foundIdx = inv.poId >= 0 ? poIndex.get(`${inv.poId}|${inv.vendorHash}`) : undefined;
+    const foundIdx = inv.poId >= 0 ? poIndex.get(`${inv.poId}|${inv.vendorId}`) : undefined;
     if (foundIdx === undefined) {
       statuses[i] = 4;
       cntUnmatched += 1;
+      unmatchedInvoiceCents += amt;
       continue;
+    }
+
+    const poDateDay = pos[foundIdx].poDateDay ?? DATE_MISSING;
+    const invDateDay = inv.invDateDay ?? DATE_MISSING;
+    if (poDateDay !== DATE_MISSING && invDateDay !== DATE_MISSING) {
+      const dayDelta = invDateDay - poDateDay;
+      if (dayDelta < 0 || dayDelta > windowDays) {
+        statuses[i] = 6;
+        cntDateFlag += 1;
+        dateFlagInvoiceCents += amt;
+        continue;
+      }
     }
 
     const rem = poRemaining[foundIdx];
     const orig = poOriginal[foundIdx];
-    const diff = inv.amountCents - rem;
-    const absDiff = diff < 0 ? -diff : diff;
+    const diff = amt - rem;
+    const absDiff = diff < 0n ? -diff : diff;
 
-    if (diff === 0) {
+    if (diff === 0n) {
       if (rem === orig) {
         statuses[i] = 0;
         cntExact += 1;
-      } else {
+      } else if (splitEnabled && rem > 0n) {
         statuses[i] = 2;
         cntSplit += 1;
+      } else {
+        statuses[i] = 1;
+        cntVarOk += 1;
       }
-      matchedPoCents += inv.amountCents;
-      poRemaining[foundIdx] = 0;
-    } else if (rem > inv.amountCents && inv.amountCents > 0) {
+      matchedPoCents += amt;
+      matchedInvoiceCents += amt;
+      poRemaining[foundIdx] = 0n;
+    } else if (splitEnabled && rem > amt && amt > 0n) {
       statuses[i] = 2;
-      poRemaining[foundIdx] = rem - inv.amountCents;
-      matchedPoCents += inv.amountCents;
+      poRemaining[foundIdx] = rem - amt;
+      matchedPoCents += amt;
+      matchedInvoiceCents += amt;
       cntSplit += 1;
     } else {
-      statuses[i] = absDiff <= toleranceCents ? 1 : 5;
+      if (absDiff <= tolBig) {
+        statuses[i] = 1;
+        cntVarOk += 1;
+      } else {
+        statuses[i] = 5;
+        cntVarFlag += 1;
+      }
       matchedPoCents += rem;
       varianceCents += diff;
-      poRemaining[foundIdx] = 0;
-      cntVar += 1;
+      matchedInvoiceCents += amt;
+      poRemaining[foundIdx] = 0n;
     }
   }
 
+  const processed = cntExact + cntVarOk + cntVarFlag + cntSplit + cntDup + cntUnmatched + cntDateFlag;
   return {
     statuses,
+    poRemainingCents: poRemaining.map((v) => safeBigToNumber(v, 'poRemainingCents')),
     summary: {
-      totalInvoiceCents,
-      matchedPoCents,
-      varianceCents,
+      totalInvoiceCents: safeBigToNumber(totalInvoiceCents, 'totalInvoiceCents'),
+      matchedPoCents: safeBigToNumber(matchedPoCents, 'matchedPoCents'),
+      varianceCents: safeBigToNumber(varianceCents, 'varianceCents'),
+      matchedInvoiceCents: safeBigToNumber(matchedInvoiceCents, 'matchedInvoiceCents'),
+      dupInvoiceCents: safeBigToNumber(dupInvoiceCents, 'dupInvoiceCents'),
+      unmatchedInvoiceCents: safeBigToNumber(unmatchedInvoiceCents, 'unmatchedInvoiceCents'),
+      dateFlagInvoiceCents: safeBigToNumber(dateFlagInvoiceCents, 'dateFlagInvoiceCents'),
       cntExact,
-      cntVar,
+      cntVarOk,
+      cntVarFlag,
       cntSplit,
       cntDup,
       cntUnmatched,
-      processed: cntExact + cntVar + cntSplit + cntDup + cntUnmatched,
+      cntDateFlag,
+      processed,
     },
   };
 }
 
-export function runReconcileWasm(wasmInstance, pos, invoices, toleranceCents = 0) {
-  const poBytes = pos.length * 16;
-  const invBytes = invoices.length * 24;
-  const outBytes = 32;
+export function runReconcileWasm(
+  wasmInstance,
+  pos,
+  invoices,
+  { toleranceCents = 0, dateWindowDays = 30, allowSplitPo = true, maxMemoryMb = 32 } = {},
+) {
+  const poBytes = pos.length * 32;
+  const invBytes = invoices.length * 32;
+  const outBytes = 88;
   const poPtr = 0;
   const invPtr = poPtr + poBytes;
   const outPtr = invPtr + invBytes;
   const neededBytes = outPtr + outBytes;
+
+  const maxBytes = maxMemoryMb * 1024 * 1024;
+  if (neededBytes > maxBytes) {
+    throw new Error(
+      `Workflow memory limit exceeded: batch requires ${neededBytes} bytes, limit is ${maxMemoryMb} MiB (${maxBytes} bytes).`,
+    );
+  }
 
   const mem = wasmInstance.exports.memory;
   if (mem.buffer.byteLength < neededBytes) {
@@ -124,20 +190,24 @@ export function runReconcileWasm(wasmInstance, pos, invoices, toleranceCents = 0
 
   const view = new DataView(mem.buffer);
   for (let j = 0; j < pos.length; j += 1) {
-    const off = poPtr + j * 16;
+    const off = poPtr + j * 32;
+    const amtBig = BigInt(pos[j].amountCents);
     view.setInt32(off, pos[j].poId, true);
-    view.setInt32(off + 4, pos[j].vendorHash, true);
-    view.setInt32(off + 8, pos[j].amountCents, true);
-    view.setInt32(off + 12, pos[j].amountCents, true);
+    view.setInt32(off + 4, pos[j].vendorId, true);
+    view.setBigInt64(off + 8, amtBig, true);
+    view.setBigInt64(off + 16, amtBig, true);
+    view.setInt32(off + 24, pos[j].poDateDay ?? DATE_MISSING, true);
+    view.setInt32(off + 28, 0, true);
   }
   for (let i = 0; i < invoices.length; i += 1) {
-    const off = invPtr + i * 24;
+    const off = invPtr + i * 32;
     view.setInt32(off, invoices[i].invId, true);
-    view.setInt32(off + 4, invoices[i].vendorHash, true);
+    view.setInt32(off + 4, invoices[i].vendorId, true);
     view.setInt32(off + 8, invoices[i].poId, true);
-    view.setInt32(off + 12, invoices[i].amountCents, true);
-    view.setInt32(off + 16, invoices[i].keyHash, true);
-    view.setInt32(off + 20, 0, true);
+    view.setInt32(off + 12, invoices[i].invKeyId, true);
+    view.setBigInt64(off + 16, BigInt(invoices[i].amountCents), true);
+    view.setInt32(off + 24, invoices[i].invDateDay ?? DATE_MISSING, true);
+    view.setInt32(off + 28, 0, true);
   }
 
   const processed = wasmInstance.exports.reconcile(
@@ -145,27 +215,41 @@ export function runReconcileWasm(wasmInstance, pos, invoices, toleranceCents = 0
     pos.length,
     invPtr,
     invoices.length,
-    toleranceCents | 0,
+    BigInt(toleranceCents),
+    Math.trunc(Number(dateWindowDays) || 30),
+    allowSplitPo ? 1 : 0,
     outPtr,
   );
 
   const statuses = new Int32Array(invoices.length);
   for (let i = 0; i < invoices.length; i += 1) {
-    statuses[i] = view.getInt32(invPtr + i * 24 + 20, true);
+    statuses[i] = view.getInt32(invPtr + i * 32 + 28, true);
+  }
+
+  const poRemainingCents = new Array(pos.length);
+  for (let j = 0; j < pos.length; j += 1) {
+    poRemainingCents[j] = safeBigToNumber(view.getBigInt64(poPtr + j * 32 + 16, true), 'poRemainingCents');
   }
 
   return {
     statuses,
+    poRemainingCents,
     linearMemoryBytes: mem.buffer.byteLength,
     summary: {
-      totalInvoiceCents: view.getInt32(outPtr, true),
-      matchedPoCents: view.getInt32(outPtr + 4, true),
-      varianceCents: view.getInt32(outPtr + 8, true),
-      cntExact: view.getInt32(outPtr + 12, true),
-      cntVar: view.getInt32(outPtr + 16, true),
-      cntSplit: view.getInt32(outPtr + 20, true),
-      cntDup: view.getInt32(outPtr + 24, true),
-      cntUnmatched: view.getInt32(outPtr + 28, true),
+      totalInvoiceCents: safeBigToNumber(view.getBigInt64(outPtr, true), 'totalInvoiceCents'),
+      matchedPoCents: safeBigToNumber(view.getBigInt64(outPtr + 8, true), 'matchedPoCents'),
+      varianceCents: safeBigToNumber(view.getBigInt64(outPtr + 16, true), 'varianceCents'),
+      matchedInvoiceCents: safeBigToNumber(view.getBigInt64(outPtr + 24, true), 'matchedInvoiceCents'),
+      dupInvoiceCents: safeBigToNumber(view.getBigInt64(outPtr + 32, true), 'dupInvoiceCents'),
+      unmatchedInvoiceCents: safeBigToNumber(view.getBigInt64(outPtr + 40, true), 'unmatchedInvoiceCents'),
+      dateFlagInvoiceCents: safeBigToNumber(view.getBigInt64(outPtr + 48, true), 'dateFlagInvoiceCents'),
+      cntExact: view.getInt32(outPtr + 56, true),
+      cntVarOk: view.getInt32(outPtr + 60, true),
+      cntVarFlag: view.getInt32(outPtr + 64, true),
+      cntSplit: view.getInt32(outPtr + 68, true),
+      cntDup: view.getInt32(outPtr + 72, true),
+      cntUnmatched: view.getInt32(outPtr + 76, true),
+      cntDateFlag: view.getInt32(outPtr + 80, true),
       processed,
     },
   };

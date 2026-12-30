@@ -45,9 +45,9 @@
         </p>
       </div>
       <div class="status-stamp mono" id="run-stamp">
-        <span>EXECUTION EGRESS</span>
-        <strong>0 B OUT</strong>
-        <span>WORKER + 662B WASM</span>
+        <span>WORKFLOW DATA EGRESS</span>
+        <strong>0 B UPLOADED</strong>
+        <span id="stamp-sub">WORKER + i64 WASM</span>
       </div>
     </div>
   </header>
@@ -95,6 +95,10 @@
           <label for="date-days">Date Window (days)
             <input type="number" id="date-days" min="1" max="365" step="1" value="30" />
           </label>
+          <label class="checkbox-field" for="allow-split-po">
+            <input type="checkbox" id="allow-split-po" checked />
+            <span>Allow split / partial PO shipments</span>
+          </label>
         </div>
       </div>
       <div class="btn-row spaced">
@@ -122,11 +126,12 @@
     <section class="sheet" aria-labelledby="s3-title">
       <div class="sheet-head">
         <span class="step-num mono">03</span>
-        <h2 id="s3-title">Capability Review Gate &amp; Isolated Execution</h2>
+        <h2 id="s3-title">Fixed 4-Stage Pipeline Review &amp; Execution</h2>
       </div>
       <div class="perm-strip mono">
-        <span>NETWORK: <strong>NONE</strong></span>
-        <span>STORAGE: <strong>SESSION-ONLY</strong></span>
+        <span>MODEL: <strong>FIXED PIPELINE</strong></span>
+        <span>WORKER NET: <strong>NONE</strong></span>
+        <span>WORKER STORAGE: <strong>NONE</strong></span>
         <span>ARBITRARY CODE: <strong>BLOCKED</strong></span>
         <span id="wf-diff">DIFF: initial draft</span>
       </div>
@@ -134,10 +139,10 @@
         <table class="ledger-table">
           <thead>
             <tr>
-              <th scope="col">Step</th>
+              <th scope="col">Stage</th>
               <th scope="col">Capability ID</th>
               <th scope="col">Runtime</th>
-              <th scope="col">Integrity Digest (SHA-256)</th>
+              <th scope="col">Artifact Digest (SHA-256)</th>
               <th scope="col">Parameters</th>
             </tr>
           </thead>
@@ -163,8 +168,18 @@
         <div><dt>Invoices Total</dt><dd class="mono" id="kpi-inv-total">&mdash;</dd></div>
         <div><dt>Matched PO Total</dt><dd class="mono" id="kpi-po-total">&mdash;</dd></div>
         <div><dt>Net Variance</dt><dd class="mono" id="kpi-variance">&mdash;</dd></div>
-        <div><dt>Matches / Splits / Dup / Unm</dt><dd class="mono" id="kpi-counts">&mdash;</dd></div>
+        <div><dt>Excluded (Dup / Unm / Date)</dt><dd class="mono" id="kpi-excluded">&mdash;</dd></div>
       </dl>
+
+      <div class="count-strip mono" role="region" aria-label="Invoice status breakdown">
+        <span>Exact: <strong id="cnt-exact">&mdash;</strong></span>
+        <span>Var OK: <strong id="cnt-var-ok">&mdash;</strong></span>
+        <span>Var Flag: <strong id="cnt-var-flag">&mdash;</strong></span>
+        <span>Split PO: <strong id="cnt-split">&mdash;</strong></span>
+        <span>Duplicate: <strong id="cnt-dup">&mdash;</strong></span>
+        <span>Unmatched: <strong id="cnt-unmatched">&mdash;</strong></span>
+        <span>Date Flag: <strong id="cnt-date-flag">&mdash;</strong></span>
+      </div>
 
       <div class="proof-banner mono" id="proof-banner">
         Execute a workflow to verify mathematical invariants and output SHA-256 checksum.
@@ -198,10 +213,11 @@
       </div>
       <div class="two-col">
         <div class="tel-box mono">
-          <p class="tel-head">NETWORK &amp; COST BOUNDARY</p>
-          <p><strong>Execution Network Egress:</strong> <span id="tel-egress">0 bytes</span></p>
-          <p><strong>Page-Level Network Activity:</strong> static HTML/CSS/JS/WASM assets loaded from preview origin only (plus optional BYOK OpenRouter if you click Draft).</p>
-          <p><strong>Repeat AI Cost:</strong> $0.000000</p>
+          <p class="tel-head">NETWORK, DOWNLOAD &amp; COST BOUNDARY</p>
+          <p><strong>Page-Level Static Assets:</strong> <span id="tel-page">measured on first run</span></p>
+          <p><strong>WASM Kernel Download:</strong> <span id="tel-wasm-dl">fetched once from same origin &amp; SHA-256 verified</span></p>
+          <p><strong>Workflow Data Egress:</strong> <span id="tel-egress">0 Worker requests expected (policy: network=none)</span></p>
+          <p><strong>AI Inference Cost:</strong> <span id="tel-cost">Repeat execution: $0.000000 · Session AI authoring: $0.000000</span></p>
           <p><strong>WASM Binary / Linear Mem:</strong> <span id="tel-wasm">&mdash;</span></p>
           <p><strong>Compute Latency:</strong> <span id="tel-latency">&mdash;</span></p>
         </div>
@@ -217,12 +233,12 @@
         </div>
       </div>
       <p class="note-honest">
-        <strong>Honest engineering note:</strong> On 100-row batches, the compact 662-byte WASM kernel is sub-millisecond
-        and competitive with JavaScript. At 2,000&ndash;8,000 rows, JavaScript <strong>beats</strong> this v0.1 WASM kernel
-        because the auditable WAT module uses <code>O(N&sup2;)</code> linear scans with zero allocator, whereas the JS baseline
-        uses an <code>O(1)</code> hash <code>Map</code>/<code>Set</code>. Adding a hash table in WASM or Rust is the clear next
-        optimization &mdash; proving why we measure rather than assuming WASM always wins. Also note: SHA-256 digests in
-        <code>.aflow.json</code> provide <strong>integrity verification</strong>, not publisher <strong>digital signatures</strong>.
+        <strong>Engineering notes:</strong> This MVP executes a <em>fixed, versioned 4-stage pipeline</em>
+        (<code>parse &rarr; normalize &rarr; reconcile &rarr; report</code>) with exact 64-bit integer monetary arithmetic
+        and collision-free interned string IDs (arbitrary multi-branch DAG orchestration is deferred). On larger batches,
+        the JavaScript baseline typically beats the zero-allocator <code>O(N&sup2;)</code> linear-scan WAT kernel because JS
+        uses an <code>O(1)</code> hash <code>Map</code>/<code>Set</code>. SHA-256 artifact digests verify
+        <strong>content integrity</strong> against build-time files, not publisher <strong>digital signatures</strong>.
       </p>
     </section>
   </main>
