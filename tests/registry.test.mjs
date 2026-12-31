@@ -35,6 +35,15 @@ test('repository experiment manifests pass schema validation', () => {
   assert.equal(ce.capabilities.threads, true);
   assert.equal(ce.capabilities.crossOriginIsolation, true);
   assert.equal(ce.privacy.aiAuthoringOptional, true);
+  const em = registry.experiments.find((e) => e.slug === 'emergence-lab');
+  assert.ok(em, 'emergence-lab manifest must exist');
+  assert.equal(em.catalogNo, 'WT-005');
+  assert.equal(em.lane, 'curiosity');
+  assert.equal(em.path, '/experiments/emergence-lab/');
+  assert.equal(em.status, 'alpha');
+  assert.equal(em.capabilities.wasm, true);
+  assert.equal(em.capabilities.crossOriginIsolation, false);
+  assert.equal(em.privacy.aiAuthoringOptional, true);
 });
 
 test('validateManifest rejects mismatched path and missing fields', () => {

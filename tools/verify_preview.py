@@ -188,6 +188,18 @@ def wait_status_badge(page: Any, allowed: set[str], timeout_s: float = 25.0) -> 
     return (page.locator("#status-badge").text_content() or "").strip()
 
 
+def wait_js_condition(page: Any, expr: str, timeout_s: float = 15.0, interval_ms: int = 120) -> bool:
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        try:
+            if page.evaluate(expr):
+                return True
+        except Exception:
+            pass
+        page.wait_for_timeout(interval_ms)
+    return False
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dist", type=pathlib.Path)
@@ -262,6 +274,13 @@ def main(argv: list[str] | None = None) -> int:
                 ("/assets/lib/z3/z3-api.js", "javascript"),
                 ("/assets/lib/z3/z3-built.js", "javascript"),
                 ("/assets/og-constraintengine.png", "image/png"),
+                ("/experiments/emergence-lab/", "text/html"),
+                ("/experiments/emergence-lab/app.js", "javascript"),
+                ("/experiments/emergence-lab/styles.css", "text/css"),
+                ("/experiments/emergence-lab/src/sim-worker.js", "javascript"),
+                ("/assets/lib/emergence/manifest.json", "json"),
+                ("/assets/lib/emergence/emergence_core.wasm", "application/wasm"),
+                ("/assets/og-emergencelab.png", "image/png"),
             ]
             if is_production:
                 required_ready.extend(
@@ -400,6 +419,21 @@ def main(argv: list[str] | None = None) -> int:
                     errors.append("Production Constraint Engine must identify the public alpha")
                 if "preview environment" in ce_html.lower():
                     errors.append("Production Constraint Engine must not claim Preview environment")
+            st_em, _, body_em = fetch(f"{base}/experiments/emergence-lab/")
+            if st_em != 200:
+                errors.append(f"GET /experiments/emergence-lab/ returned {st_em}")
+            else:
+                em_html = body_em.decode("utf-8", errors="ignore")
+                if 'name="robots" content="noindex' in em_html.lower():
+                    errors.append("Production Emergence Lab must not declare noindex meta")
+                if f'data-site="{args.analytics_site_id}"' not in em_html:
+                    errors.append("Production Emergence Lab missing CFLab analytics tag/Site ID")
+                if "og-emergencelab.png" not in em_html:
+                    errors.append("Production Emergence Lab missing og-emergencelab.png social card")
+                if "public alpha" not in em_html.lower():
+                    errors.append("Production Emergence Lab must identify the public alpha")
+                if "preview environment" in em_html.lower():
+                    errors.append("Production Emergence Lab must not claim Preview environment")
             st_sm, _, body_sm = fetch(f"{base}/sitemap.xml")
             if st_sm != 200:
                 errors.append(f"Production /sitemap.xml returned {st_sm}")
@@ -418,6 +452,8 @@ def main(argv: list[str] | None = None) -> int:
                         errors.append("Production sitemap missing Pixel Foundry URL")
                     if f"{PRODUCTION_ORIGIN}/experiments/constraint-engine/" not in locs:
                         errors.append("Production sitemap missing Constraint Engine URL")
+                    if f"{PRODUCTION_ORIGIN}/experiments/emergence-lab/" not in locs:
+                        errors.append("Production sitemap missing Emergence Lab URL")
                     for loc in locs:
                         if not loc.startswith(PRODUCTION_ORIGIN + "/"):
                             errors.append(f"Production sitemap has foreign URL: {loc}")
@@ -468,6 +504,9 @@ def main(argv: list[str] | None = None) -> int:
                 st_pf_h, hdrs_pf, _ = fetch(f"{base}/experiments/pixel-foundry/")
                 if st_pf_h == 200 and hdrs_pf.get("cross-origin-embedder-policy"):
                     errors.append("COEP must stay scoped to the Constraint Engine route and must not affect Pixel Foundry")
+                st_em_h, hdrs_em, _ = fetch(f"{base}/experiments/emergence-lab/")
+                if st_em_h == 200 and hdrs_em.get("cross-origin-embedder-policy"):
+                    errors.append("COEP must stay scoped to the Constraint Engine route and must not affect Emergence Lab")
                 if args.check_www:
                     host = "wasmtastic.elasticbanana.com"
                     st_w, hdrs_w, _ = fetch_no_redirect(f"https://www.{host}/")
@@ -510,6 +549,7 @@ def main(argv: list[str] | None = None) -> int:
             ("/assets/og-localauditdesk.png", "ogLocalAuditImage"),
             ("/assets/og-pixelfoundry.png", "ogPixelFoundryImage"),
             ("/assets/og-constraintengine.png", "ogConstraintEngineImage"),
+            ("/assets/og-emergencelab.png", "ogEmergenceLabImage"),
         ):
             st_og, hdrs_og, body_og = fetch(f"{base}{card_path}")
             if st_og != 200 or not hdrs_og.get("content-type", "").startswith("image/png"):
@@ -565,7 +605,31 @@ def main(argv: list[str] | None = None) -> int:
                         openrouter_bodies.append(json.loads(raw_post))
                     except Exception:
                         openrouter_bodies.append({"__raw__": req.post_data})
-                    if "constraint_engine_candidate" in raw_post:
+                    if "emergence_scenario_candidate" in raw_post:
+                        draft: dict[str, Any] = {
+                            "name": "Long-sense field test",
+                            "description": "AI-drafted scenario probing longer sensing ranges with scarce patchy resources.",
+                            "scenario": {
+                                "schema": "wasmtastic.emergence-scenario/v0.1",
+                                "engineVersion": "wasmtastic-emergence-wasm/0.1.0",
+                                "id": "long-sense-ai",
+                                "name": "Long-sense AI experiment",
+                                "description": "Longer sensing range with scarce resources.",
+                                "seed": 424242,
+                                "world": {"size": 512, "gridDim": 64, "distribution": "patches"},
+                                "population": {"initial": 30, "max": 600, "lifespan": 1500},
+                                "resources": {"initialFood": 0.6, "regenRate": 0.0025, "variability": 0.25},
+                                "mutation": {"probability": 0.09, "magnitude": 0.09},
+                                "initialTraits": {
+                                    "speed": {"mean": 1.2, "spread": 0.35},
+                                    "sense": {"mean": 95, "spread": 25},
+                                    "metabolism": {"mean": 1.0, "spread": 0.35},
+                                    "reproduction": {"mean": 0.5, "spread": 0.3},
+                                },
+                                "environment": {"regenRamp": None, "events": []},
+                            },
+                        }
+                    elif "constraint_engine_candidate" in raw_post:
                         draft: dict[str, Any] = {
                             "name": "AI coffee candidate",
                             "description": "Two-shift coffee model with supervisor coverage and an avoid preference.",
@@ -2099,6 +2163,464 @@ def main(argv: list[str] | None = None) -> int:
                     errors.append(f"Constraint Engine leaked external requests: {ce_external}")
                 report["constraintEngineExternalRequests"] = ce_external
                 report["constraintEngineCoffee"] = {"status": badge, "telemetry": (page.locator("#tel-proof").text_content() or "")[:140]}
+
+                # E2E Check F: Emergence Lab (WT-005)
+                em_outbound: list[str] = []
+
+                def em_track_request(r: Any) -> None:
+                    url = r.url
+                    if url.startswith(base) or url.startswith("data:") or url.startswith("blob:"):
+                        return
+                    if is_production and url.startswith("https://analytics.aismallbizguru.com/"):
+                        return
+                    em_outbound.append(url)
+
+                page.on("request", em_track_request)
+                page.set_viewport_size({"width": 1440, "height": 900})
+                page.goto(f"{base}/experiments/emergence-lab/", wait_until="networkidle", timeout=30000)
+                page.evaluate("() => document.fonts.ready")
+                if not wait_js_condition(page, "() => Boolean(window.__emergenceLab && window.__emergenceLab.state.ready && window.__emergenceLab.state.step > 5 && window.__emergenceLab.state.running)", 20):
+                    errors.append(f"Emergence Lab did not auto-start the default Garden of Plenty run: {page.locator('#engine-status').text_content()!r}")
+                if page.locator("h1").count() != 1 or "Emergence Lab" not in (page.locator("h1").text_content() or ""):
+                    errors.append(f"Emergence Lab <h1> unexpected: {page.locator('h1').text_content()!r}")
+                if page.locator(".em-preset-btn").count() != 5:
+                    errors.append(f"Emergence Lab expected 5 preset scenarios, got {page.locator('.em-preset-btn').count()}")
+                preset_text = page.locator("#scenario-presets").text_content() or ""
+                for token in ("Garden of Plenty", "The Drought", "Island Hopping", "Evolutionary Pressure", "The Great Extinction"):
+                    if token not in preset_text:
+                        errors.append(f"Emergence Lab presets missing {token!r}")
+                if "Rust/WASM core ready" not in (page.locator("#engine-status").text_content() or ""):
+                    errors.append(f"Emergence Lab engine status unexpected: {page.locator('#engine-status').text_content()!r}")
+                for sel, token in (("#tel-wasm", "Rust→WASM"), ("#tel-wasm", "abi 1"), ("#tel-sim", "steps/s"), ("#tel-render", "ms avg draw"), ("#tel-population", "2048"), ("#tel-memory", "WASM linear memory")):
+                    if token not in (page.locator(sel).text_content() or ""):
+                        errors.append(f"Emergence telemetry {sel} missing {token!r}: {page.locator(sel).text_content()!r}")
+                canvas_lit = page.evaluate("""() => {
+                  const c = document.getElementById('world-canvas');
+                  if (!c || c.width < 50 || c.height < 50) return false;
+                  const ctx = c.getContext('2d');
+                  const d = ctx.getImageData(0, 0, c.width, c.height).data;
+                  let lit = 0;
+                  for (let i = 0; i < d.length; i += 4000) if (d[i] + d[i + 1] + d[i + 2] > 45) lit += 1;
+                  return lit > 12;
+                }""")
+                if not canvas_lit:
+                    errors.append("Emergence Lab canvas appears blank/dark (no rendered field pixels)")
+                if not page.evaluate("() => window.__emergenceLab.state.renderStats.avgMs > 0"):
+                    errors.append("Emergence Lab render timing was not measured")
+
+                # Playback: pause freezes step, single-step advances one tick, speed changes, resume runs
+                page.locator("#btn-pause").click()
+                if not wait_js_condition(page, "() => window.__emergenceLab.state.running === false", 5):
+                    errors.append("Emergence Lab pause did not stop the simulation")
+                em_step_paused = page.evaluate("() => window.__emergenceLab.state.step")
+                page.wait_for_timeout(320)
+                em_step_later = page.evaluate("() => window.__emergenceLab.state.step")
+                if em_step_later != em_step_paused:
+                    errors.append(f"Emergence Lab kept advancing while paused: {em_step_paused} -> {em_step_later}")
+                page.locator("#btn-step").click()
+                if not wait_js_condition(page, f"() => window.__emergenceLab.state.step === {em_step_paused + 1}", 5):
+                    errors.append(f"Emergence Lab single-step did not advance exactly one tick: {page.evaluate('() => window.__emergenceLab.state.step')} vs {em_step_paused + 1}")
+                if "Resume" not in (page.locator("#btn-pause").text_content() or ""):
+                    errors.append(f"Emergence Lab pause button label unexpected after pause: {page.locator('#btn-pause').text_content()!r}")
+                page.locator('[data-speed="4"]').click()
+                if page.evaluate("() => window.__emergenceLab.state.speed") != 4:
+                    errors.append(f"Emergence Lab speed control did not set 4×: {page.evaluate('() => window.__emergenceLab.state.speed')}")
+                page.locator("#btn-pause").click()
+                if not wait_js_condition(page, f"() => window.__emergenceLab.state.running === true && window.__emergenceLab.state.step > {em_step_paused + 3}", 5):
+                    errors.append("Emergence Lab resume did not advance simulation")
+                page.locator("#btn-pause").click()
+                wait_js_condition(page, "() => window.__emergenceLab.state.running === false", 5)
+                page.locator('[data-speed="2"]').click()
+                report["emergencePlayback"] = {"pausedStep": em_step_paused, "singleStep": em_step_paused + 1}
+
+                # Canvas interaction: click an organism to inspect, zoom via buttons/wheel, drag pan
+                page.locator("#btn-view-reset").click()
+                page.evaluate("() => document.getElementById('world-canvas').scrollIntoView({ block: 'center' })")
+                page.wait_for_timeout(120)
+                org_pt = page.evaluate("""() => {
+                  const s = window.__emergenceLab.getSnapshot();
+                  const c = document.getElementById('world-canvas');
+                  const r = c.getBoundingClientRect();
+                  const view = window.__emergenceLab.state.view;
+                  const ws = s.meta.worldSize;
+                  const base = (Math.min(r.width, r.height) * 0.92) / ws;
+                  const x = s.orgs[0], y = s.orgs[1], id = s.orgs[7];
+                  return { id, sx: r.left + r.width / 2 + (x - view.cx) * base * view.zoom, sy: r.top + r.height / 2 + (y - view.cy) * base * view.zoom };
+                }""")
+                page.mouse.click(org_pt["sx"], org_pt["sy"])
+                if not wait_js_condition(page, f"() => window.__emergenceLab.state.selectedId === {org_pt['id']}", 4):
+                    errors.append(f"Emergence Lab canvas click did not select organism {org_pt['id']}; selected={page.evaluate('() => window.__emergenceLab.state.selectedId')}")
+                inspector_text = page.locator("#inspector").text_content() or ""
+                for token in ("Organism #", "Lineage", "Generation", "Energy", "Speed", "Sensing range", "Metabolism", "Reproductive investment"):
+                    if token not in inspector_text:
+                        errors.append(f"Emergence inspector missing {token!r}: {inspector_text[:200]!r}")
+                page.locator("#color-mode").select_option("sense")
+                page.wait_for_timeout(180)
+                if "sensing range" not in (page.locator("#color-legend-note").text_content() or "").lower():
+                    errors.append(f"Emergence trait legend did not update: {page.locator('#color-legend-note').text_content()!r}")
+                page.locator("#toggle-sense-rings").check()
+                page.wait_for_timeout(150)
+                if "radii ON" not in (page.locator("#stage-legend").text_content() or "") or not page.evaluate("() => window.__emergenceLab.state.showSenseRings"):
+                    errors.append("Emergence sensing-radius overlay toggle did not activate")
+                page.locator("#btn-zoom-in").click()
+                page.wait_for_timeout(120)
+                zoom_btn = page.evaluate("() => window.__emergenceLab.state.view.zoom")
+                if not zoom_btn > 1.1:
+                    errors.append(f"Emergence zoom button failed: zoom={zoom_btn}")
+                cbox = page.locator("#world-canvas").bounding_box()
+                cx = cbox["x"] + cbox["width"] / 2
+                cy = cbox["y"] + cbox["height"] / 2
+                page.mouse.move(cx, cy)
+                page.mouse.wheel(0, -240)
+                page.wait_for_timeout(150)
+                zoom_wheel = page.evaluate("() => window.__emergenceLab.state.view.zoom")
+                if not zoom_wheel > zoom_btn + 0.05:
+                    errors.append(f"Emergence wheel zoom did not change zoom: {zoom_btn} -> {zoom_wheel}")
+                view_before_drag = page.evaluate("() => window.__emergenceLab.state.view")
+                page.mouse.move(cx, cy)
+                page.mouse.down()
+                page.mouse.move(cx - 70, cy + 35, steps=5)
+                page.mouse.up()
+                page.wait_for_timeout(150)
+                view_after_drag = page.evaluate("() => window.__emergenceLab.state.view")
+                if abs(view_after_drag["cx"] - view_before_drag["cx"]) < 1 and abs(view_after_drag["cy"] - view_before_drag["cy"]) < 1:
+                    errors.append(f"Emergence canvas drag pan did not move view: {view_before_drag} -> {view_after_drag}")
+                page.locator("#btn-view-reset").click()
+                page.locator("#color-mode").select_option("lineage")
+                page.locator("#toggle-sense-rings").uncheck()
+
+                # Deterministic replay in two independent workers
+                page.locator("#replay-steps").fill("150")
+                page.locator("#replay-steps").press("Tab")
+                page.locator("#btn-verify-replay").click()
+                if not wait_js_condition(page, "() => Boolean(window.__emergenceLab.state.replayReceipt)", 12):
+                    errors.append("Emergence replay verification did not finish")
+                receipt1 = page.evaluate("() => window.__emergenceLab.state.replayReceipt")
+                if not receipt1 or receipt1["verified"] is not True:
+                    errors.append(f"Emergence deterministic replay not verified: {receipt1}")
+                elif receipt1["stateHash"] != receipt1["stateHashB"] or receipt1["snapshotHash"] != receipt1["snapshotHashB"]:
+                    errors.append(f"Emergence replay hashes differ: {receipt1}")
+                if "verified" not in (page.locator("#replay-status").text_content() or "").lower():
+                    errors.append(f"Emergence replay status unexpected: {page.locator('#replay-status').text_content()!r}")
+                if "Verified deterministic replay" not in (page.locator("#tel-repro").text_content() or ""):
+                    errors.append(f"Emergence replay telemetry unexpected: {page.locator('#tel-repro').text_content()!r}")
+
+                # Seed edit + second replay must produce a different verified hash, then apply & restart
+                page.locator("#seed-input").fill("4242")
+                page.locator("#seed-input").press("Tab")
+                page.wait_for_timeout(200)
+                if "EDITED" not in (page.locator("#protocol-dirty-badge").text_content() or "").upper() or page.evaluate("() => window.__emergenceLab.state.scenario.seed") != 4242:
+                    errors.append(f"Emergence seed edit did not mark protocol dirty: {page.locator('#protocol-dirty-badge').text_content()!r}")
+                receipt2 = page.evaluate("async () => await window.__emergenceLab.verifyReplay(150)")
+                if not receipt2 or receipt2["verified"] is not True:
+                    errors.append(f"Emergence second replay not verified: {receipt2}")
+                elif receipt1 and receipt2["stateHash"] == receipt1["stateHash"]:
+                    errors.append("Emergence different seed produced identical state hash")
+                page.locator("#btn-apply-restart").click()
+                if not wait_js_condition(page, "() => window.__emergenceLab.state.ready && window.__emergenceLab.state.running && window.__emergenceLab.state.runScenario && window.__emergenceLab.state.runScenario.seed === 4242", 10):
+                    errors.append(f"Emergence apply & restart did not run seed 4242: {page.evaluate('() => window.__emergenceLab.state.runScenario && window.__emergenceLab.state.runScenario.seed')}")
+                page.locator("#btn-pause").click()
+                wait_js_condition(page, "() => window.__emergenceLab.state.running === false", 5)
+
+                # Invalid control edit rejected and reverted
+                page.locator("#ctrl-max-pop").fill("5000")
+                page.locator("#ctrl-max-pop").press("Tab")
+                page.wait_for_timeout(220)
+                if "rejected" not in (page.locator("#protocol-status").text_content() or "").lower():
+                    errors.append(f"Emergence invalid protocol edit was not rejected: {page.locator('#protocol-status').text_content()!r}")
+                if page.locator("#ctrl-max-pop").input_value() != "1200" or page.evaluate("() => window.__emergenceLab.state.scenario.population.max") != 1200:
+                    errors.append(f"Emergence invalid edit did not revert: input={page.locator('#ctrl-max-pop').input_value()!r}")
+
+                # Reset preset, environment schedule editor
+                page.locator("#btn-reset-preset").click()
+                if not wait_js_condition(page, "() => window.__emergenceLab.state.ready && window.__emergenceLab.state.runScenario && window.__emergenceLab.state.runScenario.id === 'garden-of-plenty'", 8):
+                    errors.append("Emergence Reset to preset did not reload Garden of Plenty")
+                page.locator("#btn-pause").click()
+                wait_js_condition(page, "() => window.__emergenceLab.state.running === false", 5)
+                page.locator("#env-controls summary").click()
+                page.locator("#events-list").scroll_into_view_if_needed()
+                page.locator("#btn-add-event").click()
+                page.wait_for_timeout(220)
+                if len(page.evaluate("() => window.__emergenceLab.state.scenario.environment.events")) != 1:
+                    errors.append("Emergence add environmental event failed")
+                page.locator('[data-remove-event="0"]').click()
+                page.wait_for_timeout(220)
+                if len(page.evaluate("() => window.__emergenceLab.state.scenario.environment.events")) != 0:
+                    errors.append("Emergence remove environmental event failed")
+                page.locator("#ctrl-ramp-enabled").check()
+                page.wait_for_timeout(200)
+                if page.evaluate("() => window.__emergenceLab.state.scenario.environment.regenRamp") is None:
+                    errors.append("Emergence ramp enable failed")
+                page.locator("#ctrl-ramp-enabled").uncheck()
+                page.wait_for_timeout(200)
+                if page.evaluate("() => window.__emergenceLab.state.scenario.environment.regenRamp") is not None:
+                    errors.append("Emergence ramp disable failed")
+
+                # Great Extinction: shock + bottleneck event detection
+                page.locator('[data-scenario="great-extinction"]').click()
+                if not wait_js_condition(page, "() => window.__emergenceLab.state.ready && window.__emergenceLab.state.running && window.__emergenceLab.state.runScenario && window.__emergenceLab.state.runScenario.id === 'great-extinction'", 8):
+                    errors.append("Emergence Great Extinction preset did not start")
+                page.locator('[data-speed="16"]').click()
+                if not wait_js_condition(page, "() => { const s = window.__emergenceLab.state; return s.step > 900 && s.events.some(e => e.type === 'shock') && s.events.some(e => e.type === 'bottleneck'); }", 14):
+                    errors.append(f"Emergence Great Extinction did not expose shock + bottleneck by step 900: step={page.evaluate('() => window.__emergenceLab.state.step')} events={page.evaluate('() => window.__emergenceLab.state.events')}")
+                page.locator("#btn-pause").click()
+                wait_js_condition(page, "() => window.__emergenceLab.state.running === false", 5)
+                events_text = page.locator("#events-view").text_content() or ""
+                for token in ("Catastrophic bloom collapse", "Population bottleneck"):
+                    if token not in events_text:
+                        errors.append(f"Emergence events view missing {token!r}: {events_text[:220]!r}")
+                em_events = page.evaluate("() => window.__emergenceLab.state.events")
+                if not any(e["type"] == "shock" and e["step"] == 450 for e in em_events):
+                    errors.append(f"Emergence shock not recorded at step 450: {em_events}")
+                report["emergenceGreatExtinction"] = {"step": page.evaluate("() => window.__emergenceLab.state.step"), "events": [(e["type"], e["step"]) for e in em_events]}
+
+                # CSV export
+                with page.expect_download(timeout=10000) as dl_em_csv:
+                    page.locator("#btn-export-csv").click()
+                em_csv_text = pathlib.Path(dl_em_csv.value.path()).read_text(encoding="utf-8")
+                em_csv_lines = [ln for ln in em_csv_text.splitlines() if ln]
+                if not em_csv_lines[0].startswith("step,population,births_total,deaths_total,birth_rate_per_100_steps,death_rate_per_100_steps,food_total,food_fraction,mean_speed"):
+                    errors.append(f"Emergence CSV header unexpected: {em_csv_lines[0][:120]!r}")
+                if len(em_csv_lines) < 12:
+                    errors.append(f"Emergence CSV expected telemetry rows, got {len(em_csv_lines)} lines")
+                report["emergenceCsvRows"] = len(em_csv_lines) - 1
+
+                # Capture runs for comparison across separate experiments
+                page.locator("#btn-capture-run").click()
+                page.wait_for_timeout(250)
+                if len(page.evaluate("() => window.__emergenceLab.state.runs")) != 1:
+                    errors.append("Emergence capture run 1 failed")
+                page.locator('[data-scenario="island-hopping"]').click()
+                if not wait_js_condition(page, "() => window.__emergenceLab.state.ready && window.__emergenceLab.state.running && window.__emergenceLab.state.runScenario && window.__emergenceLab.state.runScenario.id === 'island-hopping'", 8):
+                    errors.append("Emergence Island Hopping preset did not start")
+                if not wait_js_condition(page, "() => window.__emergenceLab.state.step > 80", 6):
+                    errors.append("Emergence Island Hopping did not advance")
+                page.locator("#btn-pause").click()
+                page.wait_for_timeout(150)
+                page.locator("#btn-capture-run").click()
+                page.wait_for_timeout(250)
+                if len(page.evaluate("() => window.__emergenceLab.state.runs")) != 2:
+                    errors.append("Emergence capture run 2 failed")
+                comparison_text = page.locator("#comparison-table").text_content() or ""
+                for token in ("Peak population", "Mean speed", "The Great Extinction", "Island Hopping"):
+                    if token not in comparison_text:
+                        errors.append(f"Emergence comparison table missing {token!r}: {comparison_text[:200]!r}")
+                page.locator("[data-delete-run]").first.click()
+                page.wait_for_timeout(180)
+                if len(page.evaluate("() => window.__emergenceLab.state.runs")) != 1:
+                    errors.append("Emergence delete comparison run failed")
+                page.locator("#btn-clear-runs").click()
+                page.wait_for_timeout(150)
+                if len(page.evaluate("() => window.__emergenceLab.state.runs")) != 0:
+                    errors.append("Emergence clear comparisons failed")
+
+                # Import a rapid-extinction scenario and verify extinction auto-stop
+                rapid = {
+                    "schema": "wasmtastic.emergence-scenario/v0.1",
+                    "engineVersion": "wasmtastic-emergence-wasm/0.1.0",
+                    "id": "rapid-extinction",
+                    "name": "Rapid extinction test",
+                    "description": "No food and no regeneration; verifies extinction behaviour and import.",
+                    "seed": 5,
+                    "world": {"size": 512, "gridDim": 64, "distribution": "uniform"},
+                    "population": {"initial": 6, "max": 100, "lifespan": 200},
+                    "resources": {"initialFood": 0.0, "regenRate": 0.0, "variability": 0.0},
+                    "mutation": {"probability": 0.05, "magnitude": 0.05},
+                    "initialTraits": {
+                        "speed": {"mean": 1.2, "spread": 0.3},
+                        "sense": {"mean": 40, "spread": 20},
+                        "metabolism": {"mean": 1.0, "spread": 0.2},
+                        "reproduction": {"mean": 0.5, "spread": 0.2},
+                    },
+                    "environment": {"regenRamp": None, "events": []},
+                }
+                page.locator("#scenario-import").set_input_files(
+                    [{"name": "rapid-extinction.scenario.json", "mimeType": "application/json", "buffer": json.dumps(rapid).encode("utf-8")}]
+                )
+                if not wait_js_condition(page, "() => window.__emergenceLab.state.ready && window.__emergenceLab.state.running && window.__emergenceLab.state.runScenario && window.__emergenceLab.state.runScenario.id === 'rapid-extinction'", 8):
+                    errors.append("Emergence importing rapid-extinction scenario failed")
+                page.locator('[data-speed="16"]').click()
+                if not wait_js_condition(page, "() => window.__emergenceLab.state.extinct === true && window.__emergenceLab.state.running === false && window.__emergenceLab.state.population === 0", 12):
+                    errors.append(f"Emergence rapid-extinction scenario did not auto-stop at extinction: {page.evaluate('() => ({ext: window.__emergenceLab.state.extinct, run: window.__emergenceLab.state.running, pop: window.__emergenceLab.state.population})')}")
+                if "Extinction" not in (page.locator("#engine-status").text_content() or "") and "EXTINCT" not in (page.locator("#stage-status").text_content() or ""):
+                    errors.append("Emergence extinction status not shown in UI")
+                if "Extinction" not in (page.locator("#events-view").text_content() or ""):
+                    errors.append(f"Emergence extinction event missing: {page.locator('#events-view').text_content()!r}")
+                if not page.locator("#btn-pause").is_disabled():
+                    errors.append("Emergence pause/resume button should be disabled after extinction")
+                report["emergenceExtinction"] = {"step": page.evaluate("() => window.__emergenceLab.state.step"), "events": [e["type"] for e in page.evaluate("() => window.__emergenceLab.state.events")]}
+
+                # Invalid import rejected
+                page.locator("#scenario-import").set_input_files(
+                    [{"name": "bad.scenario.json", "mimeType": "application/json", "buffer": b'{"schema":"wrong","engineVersion":"bad"}'}]
+                )
+                for _ in range(50):
+                    if "Import failed" in (page.locator("#scenario-status").text_content() or ""):
+                        break
+                    page.wait_for_timeout(100)
+                if "Import failed" not in (page.locator("#scenario-status").text_content() or ""):
+                    errors.append(f"Emergence invalid scenario import was not rejected: {page.locator('#scenario-status').text_content()!r}")
+
+                # Save / export / delete / import round-trip for declarative scenarios
+                page.locator("#btn-reset-preset").click()
+                if not wait_js_condition(page, "() => window.__emergenceLab.state.ready && window.__emergenceLab.state.running && window.__emergenceLab.state.runScenario && window.__emergenceLab.state.runScenario.id === 'garden-of-plenty'", 8):
+                    errors.append("Emergence reset to Garden of Plenty failed")
+                page.locator("#btn-pause").click()
+                wait_js_condition(page, "() => window.__emergenceLab.state.running === false", 5)
+                page.locator("#btn-save-scenario").click()
+                page.wait_for_timeout(200)
+                if page.locator("#saved-scenarios-count").text_content() != "1 saved":
+                    errors.append(f"Emergence save scenario failed: {page.locator('#saved-scenarios-count').text_content()!r}")
+                if page.locator("#saved-scenarios-panel").get_attribute("open") is None:
+                    page.locator("#saved-scenarios-panel summary").click()
+                with page.expect_download(timeout=10000) as dl_em_sc:
+                    page.locator("#btn-export-scenario").click()
+                em_sc_path = pathlib.Path(dl_em_sc.value.path())
+                em_sc_json = json.loads(em_sc_path.read_text(encoding="utf-8"))
+                if em_sc_json.get("schema") != "wasmtastic.emergence-scenario/v0.1" or em_sc_json.get("engineVersion") != "wasmtastic-emergence-wasm/0.1.0" or em_sc_json.get("seed") != 20260101:
+                    errors.append(f"Emergence scenario export unexpected: schema={em_sc_json.get('schema')!r} engine={em_sc_json.get('engineVersion')!r} seed={em_sc_json.get('seed')}")
+                page.locator("[data-saved-delete]").first.click()
+                page.wait_for_timeout(180)
+                if page.locator("#saved-scenarios-count").text_content() != "0 saved":
+                    errors.append("Emergence saved scenario delete failed")
+                page.locator("#scenario-import").set_input_files(str(em_sc_path))
+                if not wait_js_condition(page, "() => window.__emergenceLab.state.ready && window.__emergenceLab.state.running && window.__emergenceLab.state.runScenario && window.__emergenceLab.state.runScenario.seed === 20260101 && window.__emergenceLab.state.runScenario.id === 'garden-of-plenty'", 8):
+                    errors.append("Emergence scenario import round-trip failed")
+                page.locator("#btn-pause").click()
+                wait_js_condition(page, "() => window.__emergenceLab.state.running === false", 5)
+
+                # AI drafting: validated declarative scenario, review gate, paused apply, no external calls during simulation
+                if page.locator(".em-ai-config").get_attribute("open") is None:
+                    page.locator(".em-ai-config summary").click()
+                page.locator("#em-ai-config #key-input").fill("sk-or-v1-" + "emergencetest0000")
+                page.locator("#em-ai-config #save-btn").click()
+                page.wait_for_timeout(150)
+                if "0000" not in (page.locator("#em-ai-config #fp").text_content() or ""):
+                    errors.append("Emergence AI session key was not saved")
+                page.locator("#ai-request").fill("What happens when organisms can sense food from farther away, but sensing consumes additional energy?")
+                openrouter_bodies.clear()
+                page.locator("#btn-ai-generate").click()
+                for _ in range(140):
+                    if page.locator("#btn-ai-apply").is_enabled():
+                        break
+                    page.wait_for_timeout(150)
+                ai_out_text = page.locator("#ai-output").text_content() or ""
+                if not page.locator("#ai-output").is_visible() or "Long-sense AI experiment" not in ai_out_text:
+                    errors.append(f"Emergence AI scenario candidate output missing: {page.locator('#ai-status').text_content()!r}")
+                if not openrouter_bodies:
+                    errors.append("Emergence AI generation did not send an OpenRouter request")
+                else:
+                    sent_em = openrouter_bodies[-1]
+                    raw_em = json.dumps(sent_em)
+                    rf_em = sent_em.get("response_format", {})
+                    if rf_em.get("type") != "json_schema" or rf_em.get("json_schema", {}).get("name") != "emergence_scenario_candidate":
+                        errors.append(f"Emergence AI request missing strict emergence_scenario_candidate schema: {rf_em.get('type')}")
+                    sent_user_em = ""
+                    for msg in sent_em.get("messages", []):
+                        if msg.get("role") == "user":
+                            sent_user_em += str(msg.get("content", ""))
+                    for token in ("sense", "energy", "initialTraits", "resources"):
+                        if token not in sent_user_em:
+                            errors.append(f"Emergence AI prompt missing research/config token {token!r}")
+                    if "sk-or-v1" in raw_em or "emergencetest0000" in raw_em:
+                        errors.append("Emergence AI request body leaked API key")
+                if page.evaluate("() => window.__emergenceLab.state.scenario.id") != "garden-of-plenty":
+                    errors.append("Emergence AI draft changed scenario before Apply")
+                if page.evaluate("() => window.__emergenceLab.state.running") is not False:
+                    errors.append("Emergence AI draft unexpectedly restarted simulation before Apply")
+                page.locator("#btn-ai-apply").click()
+                if not wait_js_condition(page, "() => window.__emergenceLab.state.ready && window.__emergenceLab.state.scenario.name === 'Long-sense AI experiment' && window.__emergenceLab.state.running === false && window.__emergenceLab.state.step === 0", 8):
+                    errors.append(f"Emergence AI scenario apply did not load paused step 0: {page.evaluate('() => ({name: window.__emergenceLab.state.scenario.name, run: window.__emergenceLab.state.running, step: window.__emergenceLab.state.step})')}")
+                if "paused" not in (page.locator("#ai-status").text_content() or "").lower() or "AI never controls" not in (page.locator("#ai-status").text_content() or ""):
+                    errors.append(f"Emergence AI apply status unexpected: {page.locator('#ai-status').text_content()!r}")
+                if page.locator("#ai-output pre").count() and "initialTraits" not in (page.locator("#ai-output pre").first.text_content() or "") and "long-sense" not in (page.locator("#ai-output").text_content() or "").lower():
+                    pass
+                page.locator("#btn-pause").click()
+                if not wait_js_condition(page, "() => window.__emergenceLab.state.running === true && window.__emergenceLab.state.step > 0", 6):
+                    errors.append("Emergence applied AI scenario did not resume on user action")
+                page.locator("#btn-pause").click()
+                wait_js_condition(page, "() => window.__emergenceLab.state.running === false", 5)
+                report["emergenceAi"] = {"candidate": "Long-sense AI experiment", "appliedPaused": True}
+
+                # Benchmark WASM vs typed-array JS (fixed-step core, no rendering)
+                page.locator("#bench-steps").fill("300")
+                page.locator("#bench-steps").press("Tab")
+                page.locator("#btn-run-benchmark").click()
+                if not wait_js_condition(page, "() => Boolean(window.__emergenceLab.state.benchmarkResult)", 20):
+                    errors.append(f"Emergence benchmark did not complete: {page.locator('#benchmark-status').text_content()!r}")
+                bench_res = page.evaluate("() => window.__emergenceLab.state.benchmarkResult")
+                if not bench_res or bench_res["steps"] != 300 or bench_res["wasm"]["runMs"] <= 0 or bench_res["js"]["runMs"] <= 0:
+                    errors.append(f"Emergence benchmark result unexpected: {bench_res}")
+                else:
+                    ratio_em = bench_res["wasm"]["stepsPerSecond"] / bench_res["js"]["stepsPerSecond"]
+                    report["emergenceBenchmark"] = {
+                        "steps": bench_res["steps"],
+                        "wasmStepsPerSec": round(bench_res["wasm"]["stepsPerSecond"]),
+                        "jsStepsPerSec": round(bench_res["js"]["stepsPerSecond"]),
+                        "ratio": round(ratio_em, 2),
+                        "wasmFinalPop": bench_res["wasm"]["population"],
+                        "jsFinalPop": bench_res["js"]["population"],
+                        "wasmMemoryBytes": bench_res["wasm"]["memoryBytes"],
+                    }
+                if "Benchmark complete" not in (page.locator("#benchmark-status").text_content() or ""):
+                    errors.append(f"Emergence benchmark status unexpected: {page.locator('#benchmark-status').text_content()!r}")
+                if page.locator("#benchmark-table .em-bench-row").count() != 3:
+                    errors.append(f"Emergence benchmark table expected header + 2 rows, got {page.locator('#benchmark-table .em-bench-row').count()}")
+                bench_text = page.locator("#benchmark-table").text_content() or ""
+                for token in ("WASM (Rust core)", "Typed-array JS baseline", "Throughput"):
+                    if token not in bench_text:
+                        errors.append(f"Emergence benchmark table missing {token!r}")
+
+                # Responsive / accessibility on the dynamic laboratory
+                page.locator('[data-scenario="garden-of-plenty"]').click()
+                if not wait_js_condition(page, "() => window.__emergenceLab.state.ready && window.__emergenceLab.state.running && window.__emergenceLab.state.runScenario && window.__emergenceLab.state.runScenario.id === 'garden-of-plenty'", 8):
+                    errors.append("Emergence final Garden reset failed")
+                if not wait_js_condition(page, "() => window.__emergenceLab.state.step > 20", 5):
+                    errors.append("Emergence final Garden did not advance")
+                page.locator("#btn-pause").click()
+                wait_js_condition(page, "() => window.__emergenceLab.state.running === false", 5)
+                if page.locator("h1").count() != 1:
+                    errors.append(f"Emergence expected 1 <h1>, got {page.locator('h1').count()}")
+                em_skips = page.evaluate("""() => {
+                  const hs = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).map(h => Number(h.tagName[1]));
+                  const skipped = [];
+                  for (let i = 1; i < hs.length; i++) if (hs[i] > hs[i-1] + 1) skipped.push(`h${hs[i-1]}->h${hs[i]}`);
+                  return skipped;
+                }""")
+                if em_skips:
+                    errors.append(f"Emergence Lab skipped heading levels: {em_skips}")
+                em_contrast = page.evaluate(CONTRAST_JS)
+                report["emergenceContrastChecked"] = em_contrast["checked"]
+                if em_contrast["failures"]:
+                    errors.append(f"Emergence Lab contrast failures: {em_contrast['failures'][:8]}")
+                em_overflows: dict[str, int] = {}
+                for w, h in VIEWPORTS:
+                    page.set_viewport_size({"width": w, "height": h})
+                    page.wait_for_timeout(150)
+                    diff = int(page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"))
+                    em_overflows[f"{w}x{h}"] = diff
+                    if diff > 1:
+                        errors.append(f"Emergence Lab horizontal overflow at {w}x{h}: {diff}px")
+                    if w == 390:
+                        em_bad_targets = page.evaluate("""() => {
+                          const bad = [];
+                          for (const el of document.querySelectorAll('button, input:not([type="hidden"]), select, textarea')) {
+                            if (el.type === 'checkbox' || el.type === 'radio') continue;
+                            const r = el.getBoundingClientRect();
+                            const cs = getComputedStyle(el);
+                            if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || cs.display === 'none') continue;
+                            if (r.height < 43.5) bad.push({ tag: el.tagName, id: el.id, type: el.type, text: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(r.height * 10) / 10 });
+                          }
+                          return bad;
+                        }""")
+                        if em_bad_targets:
+                            errors.append(f"Emergence Lab mobile targets < 44px: {em_bad_targets[:8]}")
+                report["emergenceOverflowPx"] = em_overflows
+                page.set_viewport_size({"width": 1440, "height": 900})
+                em_external = [u for u in em_outbound if "openrouter.ai" not in u]
+                if em_external:
+                    errors.append(f"Emergence Lab leaked external requests: {em_external}")
+                report["emergenceExternalRequests"] = em_external
             except Exception as exc:
                 errors.append(f"Browser verification exception: {type(exc).__name__}: {exc}")
                 try:

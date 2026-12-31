@@ -7,6 +7,7 @@ Cards:
   - site/assets/og-localauditdesk.png (Direction D — Local Audit Desk)
   - site/assets/og-pixelfoundry.png (WT-003 — analog darkroom / print studio)
   - site/assets/og-constraintengine.png (WT-004 — vintage railway dispatch board)
+  - site/assets/og-emergencelab.png (WT-005 — naturalist notebook & fluorescence microscopy)
 """
 
 from __future__ import annotations
@@ -510,12 +511,119 @@ def generate_constraint_engine_card() -> None:
     print(f"Wrote {out} ({img.size[0]}x{img.size[1]}, {out.stat().st_size // 1024} KB)")
 
 
+def generate_emergence_lab_card() -> None:
+    out = ASSETS / "og-emergencelab.png"
+    paper = (242, 234, 217)
+    paper_light = (251, 247, 238)
+    ink = (28, 38, 37)
+    soft = (56, 70, 66)
+    muted = (92, 104, 98)
+    teal = (47, 224, 194)
+    teal_ink = (12, 116, 102)
+    violet = (167, 139, 250)
+    amber = (244, 184, 96)
+    coral = (255, 122, 107)
+    coral_ink = (178, 60, 46)
+    charcoal = (12, 19, 20)
+    rule = (201, 188, 165)
+
+    img = Image.new("RGB", (W, H), paper)
+    draw = ImageDraw.Draw(img)
+
+    # Top and bottom dark editorial strips
+    draw.rectangle([0, 0, W, 46], fill=charcoal)
+    draw.text((44, 15), "WASM//TASTIC  ·  FIELD NOTEBOOK 05  ·  PUBLIC ALPHA", fill=teal, font=font(14, mono=True))
+    draw.text((W - 330, 15), "SCIENCE & CREATIVE COMPUTING", fill=(242, 234, 217), font=font(14, mono=True))
+    draw.rectangle([0, H - 14, W, H], fill=charcoal)
+
+    # Left: naturalist title and notes
+    draw.text((52, 70), "WT-005  /  SYNTHETIC ECOLOGY", fill=teal_ink, font=font(14, mono=True))
+    title_font = serif(86, bold=True)
+    draw.text((46, 110), "Emergence", fill=ink, font=title_font)
+    title_w = draw.textlength("Emergence", font=title_font)
+    italic_candidates = ["/System/Library/Fonts/Supplemental/Georgia Italic.ttf", "/System/Library/Fonts/Supplemental/Times New Roman Italic.ttf"]
+    lab_font = None
+    for cand in italic_candidates:
+        if pathlib.Path(cand).exists():
+            try:
+                lab_font = ImageFont.truetype(cand, 86)
+                break
+            except Exception:
+                pass
+    draw.text((46 + title_w + 18, 114), "Lab", fill=coral_ink, font=lab_font or title_font)
+    draw.line([(52, 250), (704, 250)], fill=rule, width=2)
+    draw.text((52, 272), "A living artificial-life notebook.", fill=ink, font=serif(34, bold=True))
+    draw.text((52, 318), "Organisms compete for regenerating food, reproduce with", fill=soft, font=font(21, bold=False))
+    draw.text((52, 348), "inherited traits and leave emergent ecologies behind.", fill=soft, font=font(21, bold=False))
+    draw.text((52, 390), "Rust/WASM fixed-step core · seeded deterministic replay", fill=teal_ink, font=font(19, bold=True))
+    draw.text((52, 418), "Lineages · bottlenecks · real-time field measurements", fill=muted, font=font(18, bold=False))
+
+    chips = [("RUST → WASM", ink, teal), ("SEEDED REPLAY", ink, amber), ("0 B UPLOADED", teal_ink, paper_light), ("5 SCENARIOS", coral_ink, paper_light)]
+    x = 52
+    for label, color, bg in chips:
+        tw = draw.textlength(label, font=font(12, mono=True))
+        draw.rectangle([x, 466, x + tw + 22, 498], fill=ink if bg != paper_light else paper_light, outline=color if bg == paper_light else ink)
+        draw.text((x + 11, 475), label, fill=bg if bg != paper_light else color, font=font(12, mono=True))
+        x += tw + 32
+    draw.text((52, 534), "Simplified mechanistic model — not validated biological evolution.", fill=muted, font=font(15, bold=False))
+    draw.line([(52, 570), (704, 570)], fill=rule, width=1)
+    draw.text((52, 584), "ELASTIC BANANA  /  BROWSER-NATIVE COMPUTING LAB", fill=ink, font=font(14, mono=True))
+
+    # Right: dark fluorescence microscopy field
+    px, py, pw, ph = 754, 70, 402, 500
+    draw.rectangle([px, py, px + pw, py + ph], fill=charcoal, outline=(40, 56, 56), width=2)
+    # faint graticule
+    for i in range(1, 8):
+        gx = px + int(pw * i / 8)
+        gy = py + int(ph * i / 8)
+        draw.line([(gx, py + 36), (gx, py + ph)], fill=(24, 36, 37), width=1)
+        draw.line([(px, gy), (px + pw, gy)], fill=(24, 36, 37), width=1)
+    draw.rectangle([px, py, px + pw, py + 36], fill=(18, 27, 28))
+    draw.text((px + 12, py + 11), "LIVE FIELD  /  2D MICROSCOPY", fill=teal, font=font(13, mono=True))
+    draw.ellipse([px + pw - 26, py + 12, px + pw - 12, py + 26], fill=coral)
+
+    # Food substrate blobs (soft amber/olive glows)
+    import random
+    rnd = random.Random(505)
+    for _ in range(42):
+        bx = px + 18 + rnd.random() * (pw - 36)
+        by = py + 54 + rnd.random() * (ph - 110)
+        r = 8 + rnd.random() * 28
+        col = (int(40 + rnd.random() * 65), int(44 + rnd.random() * 48), 24)
+        draw.ellipse([bx - r, by - r, bx + r, by + r], fill=col)
+
+    # Helpers for translucent fluorescence blobs (simulate glow with concentric circles)
+    palette = [teal, violet, amber, coral, (125, 211, 252), (240, 171, 252), (190, 242, 100)]
+    for _ in range(180):
+        ox = px + 16 + rnd.random() * (pw - 32)
+        oy = py + 48 + rnd.random() * (ph - 100)
+        r = 2.0 + rnd.random() * 2.8
+        col = palette[int(rnd.random() * len(palette))]
+        # halo
+        for hr, mix in ((r * 3.1, 0.18), (r * 2.1, 0.32)):
+            hc = tuple(int(charcoal[i] * (1 - mix) + col[i] * mix) for i in range(3))
+            rr = hr
+            draw.ellipse([ox - rr, oy - rr, ox + rr, oy + rr], fill=hc)
+        draw.ellipse([ox - r, oy - r, ox + r, oy + r], fill=col)
+        draw.ellipse([ox - r * 0.35, oy - r * 0.35, ox + r * 0.25, oy + r * 0.25], fill=(246, 255, 248))
+    # selected organism ring
+    sx, sy = px + 270, py + 280
+    draw.ellipse([sx - 16, sy - 16, sx + 16, sy + 16], outline=(255, 247, 230), width=2)
+    draw.ellipse([sx - 45, sy - 45, sx + 45, sy + 45], outline=(244, 184, 96), width=1)
+    draw.text((px + 14, py + ph - 28), "pop 412 · food 58% · lineages 38", fill=(207, 216, 210), font=font(11, mono=True))
+    draw.text((px + 14, py + ph - 46), "● LIVE   drag pan · zoom · inspect", fill=teal, font=font(11, mono=True))
+
+    img.save(out, format="PNG", optimize=True)
+    print(f"Wrote {out} ({img.size[0]}x{img.size[1]}, {out.stat().st_size // 1024} KB)")
+
+
 def main() -> None:
     generate_wasmtastic_card()
     generate_agentforge_card()
     generate_local_audit_card()
     generate_pixel_foundry_card()
     generate_constraint_engine_card()
+    generate_emergence_lab_card()
 
 
 if __name__ == "__main__":

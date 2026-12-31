@@ -153,6 +153,33 @@ async function buildConstraintEngineVendor(outDir) {
   );
 }
 
+async function buildEmergenceVendor(outDir) {
+  const srcDir = path.join(ROOT, 'experiments', 'emergence-lab');
+  const wasmSrc = path.join(srcDir, 'emergence_core.wasm');
+  if (!fs.existsSync(wasmSrc)) {
+    throw new Error('Missing experiments/emergence-lab/emergence_core.wasm. Run: source ~/.cargo/env && node tools/build-emergence-wasm.mjs');
+  }
+  const outDirLib = path.join(outDir, 'assets', 'lib', 'emergence');
+  fs.mkdirSync(outDirLib, { recursive: true });
+  const wasmOut = path.join(outDirLib, 'emergence_core.wasm');
+  fs.copyFileSync(wasmSrc, wasmOut);
+  const bytes = fs.readFileSync(wasmOut);
+  if (bytes.byteLength > WORKERS_ASSET_LIMIT_BYTES) {
+    throw new Error(`Emergence WASM asset exceeds Cloudflare Workers 25 MiB limit (${bytes.byteLength} bytes)`);
+  }
+  const manifest = {
+    engine: 'wasmtastic-emergence-wasm/0.1.0',
+    abiVersion: 1,
+    source: 'experiments/emergence-lab/rust/src/lib.rs',
+    license: 'MITNC-1.0 (project source)',
+    wasmBytes: bytes.byteLength,
+    wasmSha256: crypto.createHash('sha256').update(bytes).digest('hex'),
+    assets: { 'emergence_core.wasm': bytes.byteLength },
+  };
+  fs.writeFileSync(path.join(outDirLib, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  console.log(`Emergence core vendored: wasm ${bytes.byteLength} B (sha256 ${manifest.wasmSha256.slice(0, 16)}…)`);
+}
+
 async function buildLocalAuditVendor(outDir) {
   const duckDir = path.join(ROOT, 'node_modules', '@duckdb', 'duckdb-wasm', 'dist');
   const vendorOut = path.join(outDir, 'assets', 'lib', 'duckdb');
@@ -285,6 +312,10 @@ const FONTS = [
   ['@fontsource/playfair-display/files/playfair-display-latin-700-normal.woff2', 'playfair-display-700.woff2'],
   ['@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2', 'barlow-condensed-600.woff2'],
   ['@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2', 'barlow-condensed-700.woff2'],
+  ['@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2', 'cormorant-garamond-600.woff2'],
+  ['@fontsource/cormorant-garamond/files/cormorant-garamond-latin-700-normal.woff2', 'cormorant-garamond-700.woff2'],
+  ['@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-italic.woff2', 'cormorant-garamond-600-italic.woff2'],
+  ['@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2', 'ibm-plex-sans-400.woff2'],
   ['@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2', 'ibm-plex-sans-500.woff2'],
   ['@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2', 'ibm-plex-sans-600.woff2'],
   ['@fontsource/archivo/files/archivo-latin-400-normal.woff2', 'archivo-400.woff2'],
@@ -316,6 +347,7 @@ copyDir(path.join(ROOT, 'packages/workbench-kit/src'), path.join(libOut, 'workbe
 await buildLocalAuditVendor(outDir);
 await buildPixelFoundryVendor(outDir);
 await buildConstraintEngineVendor(outDir);
+await buildEmergenceVendor(outDir);
 
 // 5b. Compile AgentForge WASM kernel and copy experiment static bundle
 await compileAgentForgeWasm();
@@ -348,6 +380,12 @@ if (fs.existsSync(ceSrc)) {
     logLevel: 'silent',
   });
 }
+const emSrc = path.join(ROOT, 'experiments', 'emergence-lab');
+if (fs.existsSync(emSrc)) {
+  copyDir(emSrc, path.join(outDir, 'experiments', 'emergence-lab'));
+  // Do not ship Rust build artifacts; the compiled wasm lives at assets/lib/emergence/.
+  fs.rmSync(path.join(outDir, 'experiments', 'emergence-lab', 'rust', 'target'), { recursive: true, force: true });
+}
 
 // 5c. Environment-specific HTML, analytics, robots, sitemap
 const ANALYTICS_TAG = (siteId) =>
@@ -369,13 +407,14 @@ if (isProduction) {
     'experiments/local-audit-desk/index.html',
     'experiments/pixel-foundry/index.html',
     'experiments/constraint-engine/index.html',
+    'experiments/emergence-lab/index.html',
     'runtime/ai-config/index.html',
   ];
   for (const rel of htmlFiles) {
     const full = path.join(outDir, rel);
     if (!fs.existsSync(full)) continue;
     let html = fs.readFileSync(full, 'utf8');
-    const indexable = rel === 'index.html' || rel === 'experiments/agentforge/index.html' || rel === 'experiments/local-audit-desk/index.html' || rel === 'experiments/pixel-foundry/index.html' || rel === 'experiments/constraint-engine/index.html';
+    const indexable = rel === 'index.html' || rel === 'experiments/agentforge/index.html' || rel === 'experiments/local-audit-desk/index.html' || rel === 'experiments/pixel-foundry/index.html' || rel === 'experiments/constraint-engine/index.html' || rel === 'experiments/emergence-lab/index.html';
     if (indexable) {
       html = stripNoindexMeta(html);
       html = html.replace(

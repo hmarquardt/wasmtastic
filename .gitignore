@@ -39,3 +39,6 @@ __pycache__/
 *.log
 scratch/
 tmp/
+
+# Rust build artifacts
+experiments/*/rust/target/

@@ -15,12 +15,19 @@ packages (packaging under the MIT License; font software under the SIL Open Font
   Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
 - **Space Mono** — `@fontsource/space-mono` 5.3.1 (files: `space-mono-latin-400-normal.woff2`, `space-mono-latin-700-normal.woff2`)
   Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)
-- **IBM Plex Sans** — `@fontsource/ibm-plex-sans` 5.3.1 (files: `ibm-plex-sans-latin-500-normal.woff2`, `ibm-plex-sans-latin-600-normal.woff2`)
+- **IBM Plex Sans** — `@fontsource/ibm-plex-sans` 5.3.1 (files: `ibm-plex-sans-latin-400-normal.woff2`, `ibm-plex-sans-latin-500-normal.woff2`, `ibm-plex-sans-latin-600-normal.woff2`)
   Copyright 2019 IBM Corp. All rights reserved.
+- **Cormorant Garamond** — `@fontsource/cormorant-garamond` 5.3.1 (files: `cormorant-garamond-latin-600-normal.woff2`, `cormorant-garamond-latin-700-normal.woff2`, `cormorant-garamond-latin-600-italic.woff2`)
+  Copyright 2015 The Cormorant Project Authors (https://github.com/CatharsisFonts/Cormorant)
 - **Playfair Display** — `@fontsource/playfair-display` 5.3.1 (file: `playfair-display-latin-700-normal.woff2`)
   Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display)
 - **Barlow Condensed** — `@fontsource/barlow-condensed` 5.3.1 (files: `barlow-condensed-latin-600-normal.woff2`, `barlow-condensed-latin-700-normal.woff2`)
   Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+
+## Emergence Lab (WT-005) Runtime Dependencies
+
+- **Emergence simulation core:** `experiments/emergence-lab/emergence_core.wasm` is project source code (same MITNC-1.0 license as WASMtastic), compiled from the included Rust source `experiments/emergence-lab/rust/src/lib.rs` with Rust 1.101.0 for `wasm32-unknown-unknown`. No third-party Rust crates are used; the compiled artifact is 46,410 bytes and its SHA-256 is recorded in the build manifest. The Rust toolchain is a build-time tool only and is not shipped (CI uses the committed wasm artifact).
+- The browser worker, Canvas 2D renderer, charts and telemetry code are project source under MITNC-1.0. Self-hosted fonts used here are listed above; the optional AI drafting reuses `@wasmtastic/ai-runtime` and `@wasmtastic/workbench-kit` project code.
 
 ## Constraint Engine (WT-004) Runtime Dependencies
 

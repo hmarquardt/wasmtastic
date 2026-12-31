@@ -100,6 +100,31 @@
       "identity": {
         "themeSummary": "Vintage railway dispatch board and operations-research chart: warm ivory (#F3ECDC), muted industrial slate (#2D3A40), oxblood (#782C25), signal amber (#D28A1F); Barlow Condensed + Archivo + Space Mono"
       }
+    },
+    {
+      "slug": "emergence-lab",
+      "catalogNo": "WT-005",
+      "title": "Emergence Lab — Field Notebook of Synthetic Ecologies",
+      "tagline": "A browser-native artificial-life laboratory. Simple organisms compete for regenerating resources, reproduce with inherited variation and leave emergent population behavior in their wake.",
+      "lane": "curiosity",
+      "status": "alpha",
+      "path": "/experiments/emergence-lab/",
+      "sideA": "Rust/WASM fixed-step 2D individual-based ecology in an isolated worker with Canvas 2D fluorescence visualization, seeded reproducibility, lineage tracking and WASM-vs-JS benchmarks",
+      "sideB": "Optional BYOK OpenRouter natural-language research-question drafting into validated declarative scenario JSON for explicit review (never controls organisms or runs per-timestep)",
+      "capabilities": {
+        "wasm": true,
+        "simd": false,
+        "threads": false,
+        "webgpu": false,
+        "crossOriginIsolation": false
+      },
+      "privacy": {
+        "executionEgress": "Zero simulation data uploaded; self-hosted Rust/WASM core with optional scenario-only AI drafting through @wasmtastic/ai-runtime",
+        "aiAuthoringOptional": true
+      },
+      "identity": {
+        "themeSummary": "Naturalist field notebook meets fluorescence microscopy and scientific publishing: warm paper (#F2EAD9) and deep charcoal (#0C1314) with bioluminescent teal (#2FE0C2), violet (#A78BFA), amber (#F4B860) and coral (#FF7A6B); Cormorant Garamond + IBM Plex Sans + Space Mono"
+      }
     }
   ]
 }

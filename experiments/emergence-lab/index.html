@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#F2EAD9" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Emergence Lab — Field Notebook of Synthetic Ecologies | WASM//TASTIC</title>
+  <meta name="description" content="Public alpha: browser-native artificial-life laboratory. Rust/WASM organisms compete for regenerating food, reproduce, mutate and shape emergent ecologies. Seeded scenarios, live microscopy canvas, lineage tracking, CSV export and reproducible replay." />
+  <link rel="canonical" href="https://wasmtastic.elasticbanana.com/experiments/emergence-lab/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%230C1314%22%2F%3E%3Ccircle%20cx%3D%2211%22%20cy%3D%2218%22%20r%3D%225%22%20fill%3D%22%232FE0C2%22%2F%3E%3Ccircle%20cx%3D%2211%22%20cy%3D%2218%22%20r%3D%222%22%20fill%3D%22%23EAFBF3%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2211%22%20r%3D%223.2%22%20fill%3D%22%23FF7A6B%22%2F%3E%3Ccircle%20cx%3D%2223%22%20cy%3D%2222%22%20r%3D%222.1%22%20fill%3D%22%23A78BFA%22%2F%3E%3Ccircle%20cx%3D%227%22%20cy%3D%228%22%20r%3D%221.4%22%20fill%3D%22%23F4B860%22%2F%3E%3Ccircle%20cx%3D%2225%22%20cy%3D%226%22%20r%3D%221%22%20fill%3D%22%23F4B860%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2227%22%20r%3D%221.2%22%20fill%3D%22%23F4B860%22%2F%3E%3C%2Fsvg%3E" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="WASM//TASTIC" />
+  <meta property="og:title" content="Emergence Lab — Field Notebook of Synthetic Ecologies | WASM//TASTIC" />
+  <meta property="og:description" content="Public alpha: browser-native artificial-life laboratory. Rust/WASM organisms compete for regenerating food, reproduce, mutate and shape emergent ecologies. Seeded scenarios, live microscopy canvas, lineage tracking, CSV export and reproducible replay." />
+  <meta property="og:url" content="https://wasmtastic.elasticbanana.com/experiments/emergence-lab/" />
+  <meta property="og:image" content="https://wasmtastic.elasticbanana.com/assets/og-emergencelab.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WASM//TASTIC — Emergence Lab artificial-life field notebook" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Emergence Lab — Field Notebook of Synthetic Ecologies | WASM//TASTIC" />
+  <meta name="twitter:description" content="Public alpha: browser-native artificial-life laboratory. Rust/WASM organisms compete for regenerating food, reproduce, mutate and shape emergent ecologies. Seeded scenarios, live microscopy canvas, lineage tracking, CSV export and reproducible replay." />
+  <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-emergencelab.png" />
+  <meta name="twitter:image:alt" content="WASM//TASTIC — Emergence Lab artificial-life field notebook" />
+
+  <link rel="stylesheet" href="/experiments/emergence-lab/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <wt-shell-bar parent-href="/" lab="WT-005 · Emergence Lab" egress="EXECUTION: LOCAL WASM"></wt-shell-bar>
+
+  <header class="em-masthead">
+    <div class="em-wrap em-masthead-inner">
+      <div class="em-headline">
+        <p class="em-kicker mono">WASM//TASTIC &middot; FIELD NOTEBOOK 05 &middot; SCIENCE &amp; CREATIVE COMPUTING</p>
+        <h1><span class="em-title-main">Emergence</span> <em>Lab</em></h1>
+        <p class="em-subtitle">
+          A browser-native artificial-life laboratory. Simple organisms compete for regenerating resources,
+          reproduce with inherited variation and leave emergent population behavior in their wake.
+        </p>
+        <p class="em-disclaimer">
+          A simplified mechanistic model for curiosity and experimentation — not a validated representation of biological evolution.
+        </p>
+      </div>
+      <div class="em-specimen-stamp mono" aria-label="Live specimen label">
+        <span>Plate</span><strong>WT-005 / synthetic ecology</strong>
+        <span>Habitat</span><strong id="stamp-habitat">512² · uniform</strong>
+        <span>Engine</span><strong>Rust → WASM · abi 1</strong>
+        <span>Elapsed</span><strong id="stamp-step">step 0</strong>
+      </div>
+    </div>
+    <div class="em-wrap">
+      <p class="em-engine-status mono" id="engine-status" role="status" aria-live="polite">Preparing field notebook and loading Emergence core…</p>
+    </div>
+  </header>
+
+  <main id="main" class="em-wrap">
+    <!-- 01 Field observation -->
+    <section class="em-sheet em-observation" aria-labelledby="observation-title">
+      <div class="em-sheet-head">
+        <span class="em-step mono">01</span>
+        <h2 id="observation-title">Field observation</h2>
+        <span class="em-sheet-meta mono" id="stage-scenario">Garden of Plenty</span>
+      </div>
+      <div class="em-presets" id="scenario-presets" role="group" aria-label="Demonstration scenarios"></div>
+
+      <div class="em-lab-grid">
+        <div class="em-stage-column">
+          <div class="em-stage">
+            <div class="em-stage-overlay em-stage-top mono">
+              <span id="stage-status">● LOADING</span>
+              <span id="stage-counts">pop 0 · food —</span>
+            </div>
+            <canvas id="world-canvas" tabindex="0" aria-label="Live 2D artificial-life simulation field. Use zoom buttons or drag to pan; click an organism to inspect it.">Live artificial-life simulation field.</canvas>
+            <div class="em-stage-overlay em-stage-bottom mono">
+              <span>drag to pan &middot; scroll / buttons to zoom &middot; click organism to inspect</span>
+              <span id="view-readout">zoom 100%</span>
+            </div>
+            <div class="em-legend-strip" id="stage-legend" aria-live="polite"></div>
+          </div>
+
+          <div class="em-playback" aria-label="Playback and view controls">
+            <div class="em-playback-row">
+              <button type="button" class="em-btn em-btn-primary" id="btn-pause" aria-pressed="false">Pause</button>
+              <button type="button" class="em-btn" id="btn-step">Step +1</button>
+              <button type="button" class="em-btn" id="btn-restart">Restart run</button>
+              <div class="em-speed-group" id="speed-group" role="group" aria-label="Simulation speed">
+                <button type="button" class="em-speed-btn mono" data-speed="1">1×</button>
+                <button type="button" class="em-speed-btn mono is-active" data-speed="2" aria-pressed="true">2×</button>
+                <button type="button" class="em-speed-btn mono" data-speed="4">4×</button>
+                <button type="button" class="em-speed-btn mono" data-speed="8">8×</button>
+                <button type="button" class="em-speed-btn mono" data-speed="16">16×</button>
+              </div>
+            </div>
+            <div class="em-playback-row em-view-row">
+              <label class="em-field em-field-inline" for="color-mode">Color by
+                <select id="color-mode">
+                  <option value="lineage">Lineage</option>
+                  <option value="energy">Energy</option>
+                  <option value="speed">Speed trait</option>
+                  <option value="sense">Sensing trait</option>
+                  <option value="metabolism">Metabolism trait</option>
+                  <option value="reproduction">Reproductive strategy</option>
+                </select>
+              </label>
+              <label class="em-check-line" for="toggle-sense-rings">
+                <input type="checkbox" id="toggle-sense-rings" /> Show all sensing radii
+              </label>
+              <div class="em-btn-row">
+                <button type="button" class="em-btn" id="btn-zoom-in" aria-label="Zoom in">Zoom +</button>
+                <button type="button" class="em-btn" id="btn-zoom-out" aria-label="Zoom out">Zoom −</button>
+                <button type="button" class="em-btn" id="btn-view-reset">Fit field</button>
+              </div>
+              <span class="em-readout mono" id="playback-readout">step 0 · pop 0 · running</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="em-notebook">
+          <div class="em-panel">
+            <div class="em-panel-head"><h3>Specimen inspector</h3><span class="em-count mono" id="inspector-id">—</span></div>
+            <div id="inspector" class="em-inspector" aria-live="polite">
+              <p class="em-empty">Click any glowing organism in the field to inspect its energy, heritable traits, generation and lineage.</p>
+            </div>
+          </div>
+          <div class="em-panel">
+            <div class="em-panel-head"><h3>Living lineages</h3><span class="em-count mono" id="lineage-count">—</span></div>
+            <div id="lineage-list" class="em-lineage-list"><p class="em-empty">Awaiting simulation start.</p></div>
+          </div>
+          <div class="em-panel em-note-panel">
+            <h3>Field notes</h3>
+            <p class="em-card-note" id="color-legend-note">Organisms are colored by lineage. Each lineage begins with one founder and inherits its color through reproduction.</p>
+            <div id="color-legend" class="em-color-legend mono"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 02 Experimental protocol -->
+    <section class="em-sheet" aria-labelledby="protocol-title">
+      <div class="em-sheet-head">
+        <span class="em-step mono">02</span>
+        <h2 id="protocol-title">Experimental protocol</h2>
+        <span class="em-sheet-meta mono" id="protocol-dirty-badge">PROTOCOL SYNCED</span>
+      </div>
+      <div class="em-protocol-grid">
+        <div class="em-panel em-controls-panel">
+          <div class="em-panel-head">
+            <h3>Field controls</h3>
+            <div class="em-btn-row">
+              <button type="button" class="em-btn" id="btn-randomize-seed">New random seed</button>
+              <button type="button" class="em-btn" id="btn-reset-preset">Reset to preset</button>
+              <button type="button" class="em-btn em-btn-primary" id="btn-apply-restart">Apply &amp; restart</button>
+            </div>
+          </div>
+          <p class="em-status" id="protocol-status" role="status" aria-live="polite">Changes to the protocol are validated locally; press “Apply &amp; restart” (or Restart run) to start a fresh seeded replicate.</p>
+
+          <div class="em-control-grid">
+            <fieldset class="em-fieldset">
+              <legend class="mono">Habitat &amp; seed</legend>
+              <label class="em-field" for="seed-input">Random seed
+                <input type="number" id="seed-input" min="1" max="4294967295" step="1" />
+              </label>
+              <label class="em-field" for="ctrl-world-size">Habitat size (world units)
+                <input type="number" id="ctrl-world-size" min="256" max="1024" step="32" />
+              </label>
+              <label class="em-field" for="ctrl-grid-dim">Resource grid resolution
+                <input type="number" id="ctrl-grid-dim" min="32" max="128" step="8" />
+              </label>
+              <label class="em-field" for="ctrl-distribution">Resource distribution
+                <select id="ctrl-distribution">
+                  <option value="uniform">Uniform field</option>
+                  <option value="patches">Clustered patches</option>
+                  <option value="islands">Separated islands</option>
+                </select>
+              </label>
+            </fieldset>
+
+            <fieldset class="em-fieldset">
+              <legend class="mono">Population</legend>
+              <label class="em-field" for="ctrl-initial-pop">Initial population
+                <input type="number" id="ctrl-initial-pop" min="5" max="400" step="1" />
+              </label>
+              <label class="em-field" for="ctrl-max-pop">Population ceiling
+                <input type="number" id="ctrl-max-pop" min="50" max="2048" step="10" />
+              </label>
+              <label class="em-field" for="ctrl-lifespan">Maximum lifespan (ticks)
+                <input type="number" id="ctrl-lifespan" min="100" max="5000" step="50" />
+              </label>
+            </fieldset>
+
+            <fieldset class="em-fieldset">
+              <legend class="mono">Resources &amp; environment</legend>
+              <label class="em-field" for="ctrl-initial-food">Initial food abundance <span class="mono">0–1</span>
+                <input type="number" id="ctrl-initial-food" min="0" max="1" step="0.01" />
+              </label>
+              <label class="em-field" for="ctrl-regen-rate">Regeneration per tick <span class="mono">0–0.05</span>
+                <input type="number" id="ctrl-regen-rate" min="0" max="0.05" step="0.0001" />
+              </label>
+              <label class="em-field" for="ctrl-variability">Environmental variability <span class="mono">0–1</span>
+                <input type="number" id="ctrl-variability" min="0" max="1" step="0.01" />
+              </label>
+            </fieldset>
+
+            <fieldset class="em-fieldset">
+              <legend class="mono">Mutation</legend>
+              <label class="em-field" for="ctrl-mutation-prob">Mutation probability per trait <span class="mono">0–1</span>
+                <input type="number" id="ctrl-mutation-prob" min="0" max="1" step="0.01" />
+              </label>
+              <label class="em-field" for="ctrl-mutation-mag">Mutation magnitude <span class="mono">0–0.5</span>
+                <input type="number" id="ctrl-mutation-mag" min="0" max="0.5" step="0.01" />
+              </label>
+            </fieldset>
+          </div>
+
+          <details class="em-details" id="trait-controls">
+            <summary>Initial heritable variation <span class="em-summary-meta mono">means &amp; spreads</span></summary>
+            <div class="em-trait-editor">
+              <div class="em-trait-row">
+                <strong>Speed <span class="mono">0.15–3.0 u/tick</span></strong>
+                <label class="em-field" for="trait-speed-mean">Mean<input type="number" id="trait-speed-mean" min="0.15" max="3" step="0.05" /></label>
+                <label class="em-field" for="trait-speed-spread">Spread<input type="number" id="trait-speed-spread" min="0" max="2.85" step="0.05" /></label>
+              </div>
+              <div class="em-trait-row">
+                <strong>Sensing range <span class="mono">0–140 units</span></strong>
+                <label class="em-field" for="trait-sense-mean">Mean<input type="number" id="trait-sense-mean" min="0" max="140" step="1" /></label>
+                <label class="em-field" for="trait-sense-spread">Spread<input type="number" id="trait-sense-spread" min="0" max="140" step="1" /></label>
+              </div>
+              <div class="em-trait-row">
+                <strong>Metabolism <span class="mono">0.35–2.2 ×</span></strong>
+                <label class="em-field" for="trait-metabolism-mean">Mean<input type="number" id="trait-metabolism-mean" min="0.35" max="2.2" step="0.05" /></label>
+                <label class="em-field" for="trait-metabolism-spread">Spread<input type="number" id="trait-metabolism-spread" min="0" max="1.85" step="0.05" /></label>
+              </div>
+              <div class="em-trait-row">
+                <strong>Reproductive investment <span class="mono">0–1</span></strong>
+                <label class="em-field" for="trait-reproduction-mean">Mean<input type="number" id="trait-reproduction-mean" min="0" max="1" step="0.05" /></label>
+                <label class="em-field" for="trait-reproduction-spread">Spread<input type="number" id="trait-reproduction-spread" min="0" max="1" step="0.05" /></label>
+              </div>
+            </div>
+          </details>
+
+          <details class="em-details" id="env-controls">
+            <summary>Environmental schedule <span class="em-summary-meta mono">drought ramp &amp; shocks</span></summary>
+            <div class="em-env-editor">
+              <div class="em-env-ramp">
+                <label class="em-check-line" for="ctrl-ramp-enabled"><input type="checkbox" id="ctrl-ramp-enabled" /> Enable regeneration ramp</label>
+                <div class="em-inline-fields">
+                  <label class="em-field" for="ctrl-ramp-start">Start step<input type="number" id="ctrl-ramp-start" min="0" max="1000000" step="10" /></label>
+                  <label class="em-field" for="ctrl-ramp-end">End step<input type="number" id="ctrl-ramp-end" min="0" max="1000000" step="10" /></label>
+                  <label class="em-field" for="ctrl-ramp-to">To multiplier<input type="number" id="ctrl-ramp-to" min="0" max="2" step="0.05" /></label>
+                </div>
+              </div>
+              <div class="em-event-adder">
+                <h4 class="em-subhead">Add resource shock</h4>
+                <div class="em-inline-fields">
+                  <label class="em-field" for="event-step">At step<input type="number" id="event-step" min="1" max="1000000" step="10" value="600" /></label>
+                  <label class="em-field" for="event-resource">Resource ×<input type="number" id="event-resource" min="0" max="2" step="0.05" value="0.25" /></label>
+                  <label class="em-field" for="event-regen">Regen ×<input type="number" id="event-regen" min="0" max="2" step="0.05" value="0.5" /></label>
+                  <label class="em-field em-field-wide" for="event-label">Label<input type="text" id="event-label" maxlength="80" value="Resource shock" /></label>
+                  <button type="button" class="em-btn" id="btn-add-event">Add event</button>
+                </div>
+              </div>
+              <div id="events-list" class="em-edit-list"></div>
+            </div>
+          </details>
+        </div>
+
+        <div class="em-side-column">
+          <div class="em-panel">
+            <div class="em-panel-head"><h3>Portable protocol files</h3><span class="em-count mono" id="scenario-id-display">—</span></div>
+            <p class="em-card-note">Versioned declarative scenarios (<code>wasmtastic.emergence-scenario/v0.1</code>). Import, export, save locally and replay deterministically with the same seed and engine version.</p>
+            <div class="em-btn-row">
+              <button type="button" class="em-btn" id="btn-save-scenario">Save scenario</button>
+              <button type="button" class="em-btn" id="btn-export-scenario">Export scenario JSON</button>
+              <label class="em-file-btn" for="scenario-import">
+                Import scenario JSON
+                <input type="file" id="scenario-import" accept=".json,application/json" />
+              </label>
+            </div>
+            <p class="em-status" id="scenario-status" role="status" aria-live="polite"></p>
+            <details class="em-details" id="saved-scenarios-panel">
+              <summary>Saved scenarios in this browser <span class="em-summary-meta mono" id="saved-scenarios-count">0 saved</span></summary>
+              <div id="saved-scenarios" class="em-saved-list"></div>
+            </details>
+          </div>
+
+          <div class="em-panel">
+            <div class="em-panel-head"><h3>Reproducibility receipt</h3><span class="em-count mono">seeded · fixed step</span></div>
+            <dl class="em-receipt mono" id="repro-receipt">
+              <div><dt>Engine</dt><dd id="receipt-engine">—</dd></div>
+              <div><dt>Seed</dt><dd id="receipt-seed">—</dd></div>
+              <div><dt>Scenario hash</dt><dd id="receipt-hash">—</dd></div>
+              <div><dt>Timestep</dt><dd>1 tick fixed · telemetry every 10 steps · base 60 ticks/s</dd></div>
+              <div><dt>State hash</dt><dd id="receipt-state-hash">—</dd></div>
+            </dl>
+            <div class="em-inline-fields">
+              <label class="em-field" for="replay-steps">Replay steps<input type="number" id="replay-steps" min="1" max="10000" step="10" value="300" /></label>
+              <button type="button" class="em-btn em-btn-primary" id="btn-verify-replay">Verify deterministic replay</button>
+            </div>
+            <p class="em-status" id="replay-status" role="status" aria-live="polite">Two independent workers replay the seeded protocol and compare state, trajectory and snapshot hashes.</p>
+          </div>
+
+          <div class="em-panel">
+            <div class="em-panel-head"><h3>Natural-language protocol drafting</h3><span class="em-experimental mono">experimental &middot; not live-verified</span></div>
+            <p class="em-card-note">Optional BYOK OpenRouter drafting through <code>@wasmtastic/ai-runtime</code>. AI only proposes a declarative scenario for your review; it never controls organisms and is never called during simulation steps. Manual experiments work without credentials.</p>
+            <details class="em-ai-config">
+              <summary>OpenRouter configuration (session-scoped &middot; experimental &middot; not live-verified)</summary>
+              <wt-ai-config id="em-ai-config" lab="emergence-lab"></wt-ai-config>
+            </details>
+            <label class="em-field" for="ai-request">Research question or scenario request
+              <textarea id="ai-request" rows="3" placeholder="e.g. What happens when organisms can sense food from farther away, but sensing consumes additional energy?"></textarea>
+            </label>
+            <label class="em-check-line" for="ai-include-scenario">
+              <input type="checkbox" id="ai-include-scenario" checked /> Include current scenario parameters in the draft prompt
+            </label>
+            <div class="em-btn-row">
+              <button type="button" class="em-btn em-btn-primary" id="btn-ai-generate">Generate scenario draft</button>
+              <button type="button" class="em-btn" id="btn-ai-apply" disabled>Apply validated scenario</button>
+              <button type="button" class="em-btn" id="btn-ai-reject" disabled>Reject draft</button>
+            </div>
+            <p class="em-status" id="ai-status" role="status" aria-live="polite">Configure a session key only if you want AI scenario drafting. All simulations run independently of AI.</p>
+            <div id="ai-output" class="em-ai-output" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 Instrumentation -->
+    <section class="em-sheet" aria-labelledby="instrument-title">
+      <div class="em-sheet-head">
+        <span class="em-step mono">03</span>
+        <h2 id="instrument-title">Field measurements</h2>
+        <div class="em-btn-row">
+          <button type="button" class="em-btn" id="btn-export-csv">Export time-series CSV</button>
+          <button type="button" class="em-btn em-btn-primary" id="btn-capture-run">Capture run for comparison</button>
+          <button type="button" class="em-btn" id="btn-clear-runs">Clear comparisons</button>
+        </div>
+      </div>
+
+      <div class="em-kpi-grid" id="kpi-tiles" aria-live="polite"></div>
+
+      <div class="em-chart-grid">
+        <div class="em-panel em-chart-panel">
+          <div class="em-panel-head"><h3>Population, resources &amp; vital rates</h3><span class="em-count mono" id="chart-range">step 0</span></div>
+          <canvas id="chart-ecology" class="em-chart" aria-label="Population, resource and birth/death rate time-series chart"></canvas>
+        </div>
+        <div class="em-panel em-chart-panel">
+          <div class="em-panel-head"><h3>Trait distributions</h3><span class="em-count mono" id="trait-sample-meta">living population</span></div>
+          <canvas id="chart-traits" class="em-chart" aria-label="Histograms of heritable traits in the living population"></canvas>
+          <div id="trait-stats" class="em-trait-stats mono"></div>
+        </div>
+      </div>
+
+      <div class="em-three-col">
+        <div class="em-panel">
+          <div class="em-panel-head"><h3>Events &amp; bottlenecks</h3><span class="em-count mono" id="events-count">0 events</span></div>
+          <div id="events-view" class="em-events-list"></div>
+        </div>
+        <div class="em-panel">
+          <div class="em-panel-head"><h3>Experimental notes</h3><span class="em-count mono">read-only</span></div>
+          <p class="em-card-note" id="scenario-notes">—</p>
+          <p class="em-card-note">Telemetry is sampled every 10 fixed timesteps. Simulation speed changes wall-clock pacing only, not the discrete trajectory for a given seed and engine version.</p>
+        </div>
+        <div class="em-panel">
+          <div class="em-panel-head"><h3>Saved run snapshots</h3><span class="em-count mono" id="comparison-meta">0 captured</span></div>
+          <div id="comparison-runs" class="em-comparison-runs"></div>
+        </div>
+      </div>
+
+      <div class="em-panel em-comparison-panel">
+        <div class="em-panel-head"><h3>Compare separate experimental runs</h3><span class="em-count mono">up to 3 captures</span></div>
+        <div id="comparison-table" class="em-comparison-table"><p class="em-empty">Run a simulation, capture it, change the seed or protocol, run again and capture again to compare final populations, traits, resources and events side by side.</p></div>
+      </div>
+    </section>
+
+    <!-- 04 Methods & performance -->
+    <section class="em-sheet" aria-labelledby="methods-title">
+      <div class="em-sheet-head">
+        <span class="em-step mono">04</span>
+        <h2 id="methods-title">Methods, performance &amp; limitations</h2>
+      </div>
+      <div class="em-methods-grid">
+        <dl class="em-telemetry-list mono">
+          <div><dt>Simulation core</dt><dd id="tel-engine">Rust/WASM core in dedicated module worker; rendering on main-thread Canvas 2D</dd></div>
+          <div><dt>WASM payload / memory</dt><dd id="tel-wasm">—</dd></div>
+          <div><dt>Worker init</dt><dd id="tel-init">—</dd></div>
+          <div><dt>Simulation throughput</dt><dd id="tel-sim">—</dd></div>
+          <div><dt>Rendering frame time</dt><dd id="tel-render">—</dd></div>
+          <div><dt>Browser memory</dt><dd id="tel-memory">—</dd></div>
+          <div><dt>Population bounds</dt><dd id="tel-population">—</dd></div>
+          <div><dt>Lineage diversity</dt><dd id="tel-lineages">—</dd></div>
+          <div><dt>Replay evidence</dt><dd id="tel-repro">Not verified yet.</dd></div>
+          <div><dt>AI boundary</dt><dd id="tel-ai">No AI calls are made during simulation. Optional drafting sends only your question and (if enabled) scenario parameters to OpenRouter.</dd></div>
+        </dl>
+
+        <div class="em-method-right">
+          <div class="em-panel">
+            <div class="em-panel-head"><h3>Benchmark: WASM core vs typed-array JS</h3><button type="button" class="em-btn" id="btn-run-benchmark">Run benchmark</button></div>
+            <p class="em-card-note">Fixed-step core only, no rendering. Both implementations run the same rules in a worker; the JS baseline uses typed arrays and its own PRNG, so trajectories are similar rather than bit-identical. Steps:
+              <input type="number" id="bench-steps" class="em-inline-number" min="100" max="10000" step="100" value="1200" aria-label="Benchmark steps" />
+            </p>
+            <p class="em-status" id="benchmark-status" role="status" aria-live="polite">Not run yet.</p>
+            <div id="benchmark-table" class="em-benchmark-table"></div>
+          </div>
+          <aside class="em-panel em-method-notes">
+            <h3>Scientific caveats</h3>
+            <ul class="em-list">
+              <li>This is a simplified individual-based model. Organisms are points with four heritable traits; there is no genome, development, species concept or validated biology.</li>
+              <li>Natural selection is not scripted: traits influence movement, energy gain, maintenance cost, reproduction and sensing cost through explicit local rules. Deterministic seeded randomness supplies variation.</li>
+              <li>Faster movement and longer sensing range cost energy quadratically; metabolism scales both gain and costs; reproductive investment trades offspring size against threshold and frequency.</li>
+              <li>Sensing is a fast 16-direction × 2-range chemotaxis sample, not a full volumetric scan; habitat is toroidal. Food capacity is 1 per grid cell.</li>
+              <li>Reproducibility is guaranteed within this documented engine version/ABI on supported browsers for identical scenario JSON and step counts. It is not a claim about cross-version or real-world ecological prediction.</li>
+              <li>Simulation throughput and Canvas rendering frame time are measured separately; neither number is a universal hardware guarantee.</li>
+            </ul>
+          </aside>
+        </div>
+      </div>
+      <p class="em-methods-note" id="methods-note">Reported performance is measured live in this browser session where available; numbers vary by device, browser and population size.</p>
+    </section>
+  </main>
+
+  <footer class="em-foot">
+    <div class="em-wrap em-foot-inner">
+      <span><strong>Emergence Lab</strong> &middot; WT-005 &middot; Public alpha &middot; Synthetic ecologies, not biological prediction</span>
+      <div class="em-foot-links">
+        <a href="/">Return to WASM//TASTIC</a>
+        <a href="/experiments/emergence-lab/">Permalink</a>
+      </div>
+      <span>Preview environment &middot; noindex &middot; Zero analytics</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/experiments/emergence-lab/app.js"></script>
+</body>
+</html>
