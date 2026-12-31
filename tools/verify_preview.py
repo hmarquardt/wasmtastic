@@ -631,10 +631,21 @@ def main(argv: list[str] | None = None) -> int:
             loaded_200_paths: set[str] = set()
             page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
             page.on("pageerror", lambda e: page_errors.append(str(e)))
+            def ignore_expected_worker_abort(r: Any) -> bool:
+                # Cancellation tests intentionally terminate image/solver workers;
+                # Chromium reports their in-flight worker script fetch as ERR_ABORTED.
+                failure = str(r.failure or "")
+                url = r.url
+                return "ERR_ABORTED" in failure and (
+                    "src/image-worker.js" in url
+                    or "/experiments/constraint-engine/" in url
+                    or "/assets/lib/z3/" in url
+                )
+
             page.on(
                 "requestfailed",
                 lambda r: None
-                if (is_production and r.url.startswith("https://analytics.aismallbizguru.com/"))
+                if (is_production and r.url.startswith("https://analytics.aismallbizguru.com/")) or ignore_expected_worker_abort(r)
                 else failed_requests.append(f"{r.url} ({r.failure})"),
             )
             page.on(
