@@ -4089,7 +4089,7 @@ def main(argv: list[str] | None = None) -> int:
                 # Reload primary scenario for AI/cancel/benchmark checks.
                 page.locator("#ts-scenario-select").select_option("service-territory")
                 page.locator("#btn-load-scenario").click()
-                if not wait_js_condition(page, "() => window.__terraScope.state.activeFixtureId === 'service-territory' && window.__terraScope.state.layers.length === 2", 25):
+                if not wait_js_condition(page, "() => !window.__terraScope.state.scenarioLoading && window.__terraScope.state.activeFixtureId === 'service-territory' && window.__terraScope.state.layers.length === 2", 25):
                     errors.append("TerraScope did not reload service-territory scenario after ingestion tests")
 
                 # Optional BYOK AI recipe drafting (intercepted): strict validation, no feature/coordinate leakage, explicit apply.

@@ -120,6 +120,7 @@ const state = {
   engineInfo: null,
   engineManifest: null,
   ingest: createWorkerSupervisor({ url: '/experiments/terrascope/src/ingest-worker.js', workerOptions: { type: 'module' }, name: 'terrascope-ingest' }),
+  scenarioLoading: false,
   layers: [],
   nextLayerSeq: 1,
   activeLayerId: null,
@@ -968,6 +969,8 @@ async function fetchDemoFile(fixtureId, name) {
 async function loadScenario(fixtureId) {
   const meta = FIXTURES[fixtureId];
   if (!meta) return;
+  if (state.scenarioLoading) return;
+  state.scenarioLoading = true;
   clearLayers({ silent: true });
   setStatus($('ts-ingest-status'), `Loading ${meta.label} from local same-origin synthetic fixtures…`);
   try {
@@ -1004,6 +1007,8 @@ async function loadScenario(fixtureId) {
     const msg = err instanceof Error ? err.message : String(err);
     setStatus($('ts-ingest-status'), `Scenario load failed: ${msg}`, 'error');
     renderAll();
+  } finally {
+    state.scenarioLoading = false;
   }
 }
 
