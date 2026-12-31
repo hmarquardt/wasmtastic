@@ -4,12 +4,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="dark light" />
-  <meta name="theme-color" content="#0e0f11" />
+  <meta name="theme-color" content="#1B2420" />
   <meta name="robots" content="noindex, nofollow" />
   <title>WASM//TASTIC — AI Designs It. Your Browser Runs It. (Public Alpha)</title>
   <meta name="description" content="Public alpha: an independent experimental computing laboratory from Elastic Banana exploring AI-assisted workflows that run deterministically in your browser without per-run inference fees." />
   <link rel="canonical" href="https://wasmtastic.elasticbanana.com/" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2032%22%3E%3Crect%20width=%2232%22%20height=%2232%22%20fill=%22%23c6ff00%22/%3E%3Cpath%20d=%22M5%208h4l3%2011%204-9%204%209%203-11h4l-5%2016h-4l-2-6-2%206h-4z%22%20fill=%22%230e0f11%22/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%231B2420%22%2F%3E%3Cpath%20d%3D%22M6%209h3.5l2.5%2010%203-8%203%208%202.5-10H24l-4.5%2015h-3.5l-2-5.5-2%205.5h-3.5z%22%20fill%3D%22%2391C99A%22%2F%3E%3C%2Fsvg%3E" />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="WASM//TASTIC" />
@@ -36,13 +36,13 @@
     <div class="shell header-bar">
       <a class="brand" href="/" aria-label="WASM//TASTIC home">
         <svg class="brand-bars" viewBox="0 0 46 34" width="46" height="34" aria-hidden="true">
-          <rect x="0" y="0" width="5" height="34" fill="#c6ff00" />
-          <rect x="7" y="0" width="2" height="34" fill="#f2efe9" />
-          <rect x="11" y="0" width="7" height="34" fill="#c6ff00" />
-          <rect x="20" y="0" width="2" height="34" fill="#f2efe9" />
-          <rect x="24" y="0" width="5" height="34" fill="#ff5c28" />
-          <rect x="31" y="0" width="2" height="34" fill="#f2efe9" />
-          <rect x="35" y="0" width="11" height="34" fill="#c6ff00" />
+          <rect x="0" y="0" width="5" height="34" fill="#91C99A" />
+          <rect x="7" y="0" width="2" height="34" fill="#E8E5D9" />
+          <rect x="11" y="0" width="7" height="34" fill="#91C99A" />
+          <rect x="20" y="0" width="2" height="34" fill="#E8E5D9" />
+          <rect x="24" y="0" width="5" height="34" fill="#C77957" />
+          <rect x="31" y="0" width="2" height="34" fill="#E8E5D9" />
+          <rect x="35" y="0" width="11" height="34" fill="#D4A366" />
         </svg>
         <span class="brand-wordmark">WASM<span class="brand-slash">//</span>TASTIC</span>
       </a>
@@ -58,11 +58,11 @@
     <div class="probe-bar" role="region" aria-label="Live WebAssembly kernel probe">
       <div class="shell probe-inner">
         <div class="probe-status">
-          <span class="probe-badge">LIVE WASM</span>
+          <span class="probe-badge">Live WASM</span>
           <span class="mono" id="wasm-status">44-byte inline module ready</span>
         </div>
         <div class="probe-controls">
-          <button type="button" class="probe-btn" id="run-wasm-btn">Run 44-Byte Kernel</button>
+          <button type="button" class="probe-btn" id="run-wasm-btn">Run 44-byte kernel</button>
           <span class="probe-out mono" id="wasm-out" aria-live="polite">SUM(1..10000) = &mdash;</span>
         </div>
       </div>
@@ -75,8 +75,8 @@
       <div class="shell hero-grid">
         <div class="hero-copy">
           <h1 id="hero-title">
-            <span class="h1-top">AI DESIGNS IT.</span>
-            <span class="h1-block">YOUR BROWSER<br />RUNS IT.</span>
+            AI designs it.<br />
+            <span class="h1-accent">Your browser runs it.</span>
           </h1>
           <p class="hero-lead">
             <strong>Build the automation once. Own it. Run it again whenever you need it.</strong>
@@ -88,15 +88,15 @@
             <a class="btn btn-acid" href="/experiments/agentforge/">Open AgentForge</a>
             <a class="btn btn-wire" href="#catalog">Browse Catalog</a>
           </div>
-          <p class="hero-note mono">
-            <strong>PUBLIC ALPHA</strong> &middot; WebAssembly when it wins &middot; JavaScript or WebGPU when they do &middot; Honest benchmarks only
+          <p class="hero-note">
+            <strong>Public alpha</strong> &middot; WebAssembly when it wins &middot; JavaScript or WebGPU when they do &middot; Honest benchmarks only
           </p>
         </div>
 
         <div class="automaton-panel">
           <div class="automaton-top mono">
-            <span>CELLULAR AUTOMATON</span>
-            <span id="ca-rule-readout">RULE 110</span>
+            <span>Cellular automaton</span>
+            <span id="ca-rule-readout">Rule 110</span>
           </div>
           <div class="automaton-stage">
             <canvas id="ca-canvas" width="512" height="320" aria-label="Elementary cellular automaton generated locally on canvas"></canvas>
@@ -105,7 +105,7 @@
             <button type="button" class="sw-btn is-on" data-rule="110" aria-pressed="true">R110</button>
             <button type="button" class="sw-btn" data-rule="30" aria-pressed="false">R030</button>
             <button type="button" class="sw-btn" data-rule="90" aria-pressed="false">R090</button>
-            <button type="button" class="sw-btn sw-orange" id="ca-reseed">New Seed</button>
+            <button type="button" class="sw-btn sw-orange" id="ca-reseed">New seed</button>
           </div>
         </div>
       </div>
@@ -150,20 +150,20 @@
         <article class="ledger-plate" aria-labelledby="ledger-title">
           <div class="ledger-spine mono">
             <span>&uarr; WASM//TASTIC &middot; WT-001</span>
-            <span>ALPHA &middot; <a class="ledger-spine-link" href="/experiments/agentforge/">OPEN WORKBENCH &rarr;</a></span>
+            <span>Alpha &middot; <a class="ledger-spine-link" href="/experiments/agentforge/">Open workbench &rarr;</a></span>
           </div>
           <div class="ledger-inner">
             <div class="ledger-copy-col">
-              <p class="ledger-eyebrow mono">FLAGSHIP MVP &middot; AUTOMATION</p>
+              <p class="ledger-eyebrow mono">Flagship MVP &middot; Automation</p>
               <h3 id="ledger-title">Reconcile // Ledger</h3>
               <p class="ledger-lead">
                 Match vendor invoices against purchase orders in exact 64-bit integer cents. Draft reconciliation parameters
                 once with optional AI, verify the pinned artifact hashes, and replay monthly batches locally.
               </p>
               <div class="ledger-specs mono">
-                <div><strong>SIDE A</strong><span>Fixed 4-stage pipeline (i64 WASM + Worker)</span></div>
-                <div><strong>SIDE B</strong><span>Optional BYOK OpenRouter &rarr; .aflow.json</span></div>
-                <div><strong>PRIVACY</strong><span>Zero invoice upload &middot; $0.00 repeat AI cost</span></div>
+                <div><strong>Side A</strong><span>Fixed 4-stage pipeline (i64 WASM + Worker)</span></div>
+                <div><strong>Side B</strong><span>Optional BYOK OpenRouter &rarr; .aflow.json</span></div>
+                <div><strong>Privacy</strong><span>Zero invoice upload &middot; $0.00 repeat AI cost</span></div>
               </div>
             </div>
 
@@ -217,7 +217,7 @@
     <section id="lanes" class="lanes-band" aria-labelledby="lanes-title">
       <div class="shell lanes-grid">
         <div class="lane-col">
-          <p class="lane-kicker mono">LANE 01 &middot; PRACTICAL</p>
+          <p class="lane-kicker">Lane 01 &middot; Practical</p>
           <h2 id="lanes-title">Small-Business Automation</h2>
           <p>Local-first tools built to keep sensitive business data inside your browser and cut recurring SaaS and inference spend.</p>
           <ul class="lane-list">
@@ -229,7 +229,7 @@
         </div>
 
         <div class="lane-col lane-curiosity">
-          <p class="lane-kicker mono">LANE 02 &middot; CURIOSITY</p>
+          <p class="lane-kicker">Lane 02 &middot; Curiosity</p>
           <h2 class="lane-h2">Science &amp; Creative Computing</h2>
           <p>Explorations built because they are genuinely interesting &mdash; no manufactured business justification required.</p>
           <ul class="lane-list">
@@ -252,11 +252,11 @@
           Practical small-business guides and playbooks live at <strong>AI Small Business Guru</strong>.
         </p>
       </div>
-      <div class="footer-meta mono">
+      <div class="footer-meta">
         <a href="/runtime/ai-config/">AI Runtime Config</a>
         <a href="https://github.com/hmarquardt/wasmtastic" rel="noopener">GitHub Repository</a>
         <a href="/version.json">Build Version</a>
-        <span>Preview Environment &middot; noindex &middot; Zero Analytics</span>
+        <span>Preview environment &middot; noindex &middot; Zero analytics</span>
       </div>
     </div>
   </footer>

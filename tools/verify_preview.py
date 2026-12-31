@@ -488,7 +488,7 @@ def main(argv: list[str] | None = None) -> int:
                 h1_text = (page.locator("h1").first.text_content() or "").strip()
                 if h1_count != 1:
                     errors.append(f"Expected 1 <h1>, got {h1_count}")
-                if "AI DESIGNS IT" not in h1_text or "YOUR BROWSER" not in h1_text:
+                if "ai designs it" not in h1_text.lower() or "your browser runs it" not in h1_text.lower():
                     errors.append(f"Unexpected <h1> copy: {h1_text}")
                 body_text = page.locator("body").text_content() or ""
                 if "Milestone 1.3" in body_text or "First Release in Development" in body_text:

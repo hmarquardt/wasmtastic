@@ -1,10 +1,10 @@
 :host {
   display: block;
-  background: var(--wt-bar-bg, #0e0f11);
-  color: var(--wt-bar-fg, #f2efe9);
-  border-bottom: 1.5px solid var(--wt-bar-border, #34383f);
-  font-family: var(--wt-bar-font, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 0.78rem;
+  background: var(--wt-bar-bg, #1b2420);
+  color: var(--wt-bar-fg, #e8e5d9);
+  border-bottom: 1px solid var(--wt-bar-border, #3d4b40);
+  font-family: var(--wt-bar-font, "Archivo", ui-sans-serif, system-ui, sans-serif);
+  font-size: 0.82rem;
 }
 .bar {
   max-width: 1280px;
@@ -18,19 +18,19 @@
   flex-wrap: wrap;
 }
 a {
-  color: var(--wt-bar-accent, #c6ff00);
+  color: var(--wt-bar-accent, #91c99a);
   text-decoration: none;
-  font-weight: 700;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.01em;
 }
 a:hover { text-decoration: underline; text-underline-offset: 3px; }
-a:focus-visible { outline: 3px solid var(--wt-bar-accent, #c6ff00); outline-offset: -3px; }
+a:focus-visible { outline: 3px solid var(--wt-bar-accent, #91c99a); outline-offset: -3px; }
 .meta {
-  color: var(--wt-bar-fg, #f2efe9);
-  opacity: 0.85;
+  color: var(--wt-bar-fg, #e8e5d9);
+  opacity: 0.88;
   display: inline-flex;
   align-items: center;
   gap: 12px;

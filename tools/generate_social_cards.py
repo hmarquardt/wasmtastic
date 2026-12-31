@@ -2,7 +2,7 @@
 """Generate deterministic 1200x630 raster PNG social preview cards (WPS-05).
 
 Cards:
-  - site/assets/og-wasmtastic.png   (Direction C — Pressing Plant portal)
+  - site/assets/og-wasmtastic.png   (Direction C — scientific instrumentation editorial portal)
   - site/assets/og-agentforge.png   (Direction B1 — Reconcile // Ledger broadsheet)
 """
 
@@ -23,6 +23,17 @@ BONE = (242, 239, 233)
 ACID = (198, 255, 0)
 ORANGE = (255, 92, 40)
 DIM = (180, 176, 168)
+
+# Scientific-instrument editorial palette for the portal card
+CHARCOAL = (27, 36, 32)
+PHOSPHOR = (145, 201, 154)
+SURFACE = (40, 53, 44)
+IVORY = (232, 229, 217)
+AMBER = (212, 163, 102)
+COPPER = (199, 121, 87)
+MUTED_DARK = (51, 64, 55)
+LINE_DARK = (61, 75, 64)
+LINE_LIGHT = (185, 179, 164)
 
 PAPER = (251, 250, 245)
 PAPER_ALT = (242, 244, 239)
@@ -70,52 +81,84 @@ def serif(size: int, bold: bool = True) -> ImageFont.FreeTypeFont | ImageFont.Im
     return font(size, bold=bold)
 
 
+def heading_font(size: int):
+    candidates = [
+        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+        "/System/Library/Fonts/Helvetica.ttc",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    ]
+    for p in candidates:
+        if pathlib.Path(p).exists():
+            try:
+                return ImageFont.truetype(p, size)
+            except Exception:
+                pass
+    return font(size, bold=True)
+
+
 def generate_wasmtastic_card() -> None:
     out = ASSETS / "og-wasmtastic.png"
-    img = Image.new("RGB", (W, H), BG)
+    img = Image.new("RGB", (W, H), IVORY)
     draw = ImageDraw.Draw(img)
 
-    # Outer industrial frame
-    draw.rectangle([24, 24, W - 24, H - 24], outline=BONE, width=3)
+    # Editorial scientific-instrument layout on warm ivory
+    draw.rectangle([0, 0, W, 14], fill=CHARCOAL)
+    draw.rectangle([0, H - 14, W, H], fill=CHARCOAL)
 
-    # Subtle right-side cellular automaton motif (Rule 30)
-    cols, rows = 42, 54
+    # Top masthead line
+    draw.text((64, 52), "WASM//TASTIC  ·  Public alpha", fill=CHARCOAL, font=font(17, mono=True))
+    draw.line([(64, 86), (700, 86)], fill=COPPER, width=2)
+
+    # Headline in clean editorial sans (no solid phosphor block)
+    draw.text((64, 128), "AI designs it.", fill=CHARCOAL, font=heading_font(74))
+    draw.text((64, 218), "Your browser", fill=CHARCOAL, font=heading_font(74))
+    draw.text((64, 308), "runs it.", fill=CHARCOAL, font=heading_font(74))
+
+    # Supporting copy
+    draw.text((64, 424), "Build the automation once. Own it.", fill=MUTED_DARK, font=font(25, bold=False))
+    draw.text((64, 462), "Run it again whenever you need it.", fill=MUTED_DARK, font=font(23, bold=False))
+    draw.line([(64, 522), (700, 522)], fill=LINE_LIGHT, width=1)
+    draw.text((64, 542), "ELASTIC BANANA  /  PORTABLE COMPUTING LAB", fill=CHARCOAL, font=font(15, mono=True))
+
+    # Right: CRT instrument panel with automaton readout (no glow/scanlines)
+    px, py, pw, ph = 744, 62, 392, 500
+    draw.rectangle([px, py, px + pw, py + ph], fill=CHARCOAL, outline=LINE_DARK, width=2)
+    draw.rectangle([px, py, px + pw, py + 38], fill=SURFACE)
+    draw.line([(px, py + 38), (px + pw, py + 38)], fill=LINE_DARK, width=1)
+    draw.text((px + 14, py + 10), "Cellular automaton", fill=PHOSPHOR, font=font(13, mono=True))
+    draw.text((px + 250, py + 10), "Rule 110", fill=PHOSPHOR, font=font(13, mono=True))
+
+    cols, rows = 34, 34
     cell = 10
-    ox, oy = 730, 56
+    ox, oy = px + 26, py + 62
     state = [0] * cols
-    state[cols // 2] = 1
-    draw.rectangle([ox - 8, oy - 8, ox + cols * cell + 8, oy + rows * cell - 18], fill=SURFACE, outline=BONE, width=2)
-    for r in range(rows - 2):
+    state[cols // 3] = 1
+    state[(cols * 2) // 3] = 1
+    for r in range(rows):
         for c in range(cols):
             if state[c]:
-                col = ORANGE if r % 15 == 0 else (BONE if r > rows * 0.68 else ACID)
-                draw.rectangle([ox + c * cell, oy + r * cell, ox + (c + 1) * cell - 2, oy + (r + 1) * cell - 2], fill=col)
+                if r % 16 == 0:
+                    color = COPPER
+                elif r % 23 == 0:
+                    color = AMBER
+                elif r > rows * 0.72:
+                    color = IVORY
+                else:
+                    color = PHOSPHOR
+                draw.rectangle(
+                    [ox + c * cell, oy + r * cell, ox + (c + 1) * cell - 2, oy + (r + 1) * cell - 2],
+                    fill=color,
+                )
         nxt = [0] * cols
         for c in range(cols):
             l = state[(c - 1) % cols]
             m = state[c]
             ri = state[(c + 1) % cols]
-            nxt[c] = (30 >> ((l << 2) | (m << 1) | ri)) & 1
+            nxt[c] = (110 >> ((l << 2) | (m << 1) | ri)) & 1
         state = nxt
 
-    # Barcode wordmark
-    bx, by = 64, 72
-    bars = [(0, 10, ACID), (15, 5, BONE), (25, 14, ACID), (44, 5, BONE), (54, 10, ORANGE), (69, 5, BONE), (79, 18, ACID)]
-    for x, bw, color in bars:
-        draw.rectangle([bx + x, by, bx + x + bw, by + 44], fill=color)
-    draw.text((bx + 114, by + 4), "WASM//TASTIC", fill=BONE, font=font(38, bold=True))
-
-    # Headline
-    draw.text((64, 174), "AI DESIGNS IT.", fill=BONE, font=font(68, bold=True))
-    draw.rectangle([64, 266, 680, 352], fill=ACID)
-    draw.text((78, 276), "YOUR BROWSER", fill=BG, font=font(62, bold=True))
-    draw.rectangle([64, 360, 420, 444], fill=ACID)
-    draw.text((78, 370), "RUNS IT.", fill=BG, font=font(62, bold=True))
-
-    # Supporting copy
-    draw.text((64, 480), "Build the automation once. Own it.", fill=BONE, font=font(24, bold=False))
-    draw.text((64, 514), "Run it again whenever you need it.", fill=DIM, font=font(22, bold=False))
-    draw.text((64, 560), "ELASTIC BANANA  /  PORTABLE COMPUTING LAB", fill=ACID, font=font(17, mono=True))
+    draw.line([(px, py + ph - 42), (px + pw, py + ph - 42)], fill=LINE_DARK, width=1)
+    draw.text((px + 14, py + ph - 29), "44-byte WASM probe  ·  0 B net", fill=PHOSPHOR, font=font(13, mono=True))
 
     img.save(out, format="PNG", optimize=True)
     print(f"Wrote {out} ({img.size[0]}x{img.size[1]}, {out.stat().st_size // 1024} KB)")

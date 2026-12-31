@@ -95,11 +95,11 @@ const ssrCards = registry.experiments.length > 0
         <h3>${esc(e.title)}</h3>
         <p>${esc(e.tagline)}</p>
         <div class="cat-sides">
-          <div><strong>SIDE A &middot; ENGINE</strong><span>${esc(e.sideA)}</span></div>
-          <div><strong>SIDE B &middot; AI AUTHORING</strong><span>${esc(e.sideB)}</span></div>
-          <div><strong>EGRESS</strong><span>${esc(e.privacy?.executionEgress || 'unspecified')}</span></div>
+          <div><strong>Side A &middot; Engine</strong><span>${esc(e.sideA)}</span></div>
+          <div><strong>Side B &middot; AI authoring</strong><span>${esc(e.sideB)}</span></div>
+          <div><strong>Egress</strong><span>${esc(e.privacy?.executionEgress || 'unspecified')}</span></div>
         </div>
-        ${e.status !== 'planned' ? `<a class="filter-btn cat-open-link" href="${esc(e.path)}">Open Lab &rarr;</a>` : ''}
+        ${e.status !== 'planned' ? `<a class="filter-btn cat-open-link" href="${esc(e.path)}">Open lab &rarr;</a>` : ''}
       </article>`).join('\n')
   : '<p class="catalog-empty">No laboratories published yet.</p>';
 
@@ -115,6 +115,8 @@ if (fs.existsSync(indexHtmlPath)) {
 const FONTS = [
   ['@fontsource/syne/files/syne-latin-700-normal.woff2', 'syne-700.woff2'],
   ['@fontsource/syne/files/syne-latin-800-normal.woff2', 'syne-800.woff2'],
+  ['@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2', 'ibm-plex-sans-500.woff2'],
+  ['@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2', 'ibm-plex-sans-600.woff2'],
   ['@fontsource/archivo/files/archivo-latin-400-normal.woff2', 'archivo-400.woff2'],
   ['@fontsource/archivo/files/archivo-latin-500-normal.woff2', 'archivo-500.woff2'],
   ['@fontsource/archivo/files/archivo-latin-600-normal.woff2', 'archivo-600.woff2'],
@@ -174,8 +176,8 @@ if (isProduction) {
     if (indexable) {
       html = stripNoindexMeta(html);
       html = html.replace(
-        '<span>Preview Environment &middot; noindex &middot; Zero Analytics</span>',
-        '<span>Public Alpha &middot; Production &middot; CFLab Analytics</span>',
+        '<span>Preview environment &middot; noindex &middot; Zero analytics</span>',
+        '<span>Public alpha &middot; Production &middot; CFLab Analytics</span>',
       );
     }
     html = injectAnalytics(html, analyticsSiteId);

@@ -1,24 +1,24 @@
 :host {
   display: block;
-  background: var(--wt-ai-bg, #181a1e);
-  color: var(--wt-ai-fg, #f2efe9);
-  border: 1.5px solid var(--wt-ai-border, #353941);
+  background: var(--wt-ai-bg, #28352c);
+  color: var(--wt-ai-fg, #e8e5d9);
+  border: 1.5px solid var(--wt-ai-border, #3f5045);
   font-family: var(--wt-ai-font, ui-sans-serif, system-ui, sans-serif);
   font-size: 16px;
   line-height: 1.5;
 }
 .wrap { padding: 20px; display: grid; gap: 16px; }
-.head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--wt-ai-border, #353941); padding-bottom: 12px; }
+.head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--wt-ai-border, #3f5045); padding-bottom: 12px; }
 .title { font-weight: 700; margin: 0; font-size: 1rem; }
-.badge { font-family: var(--wt-ai-mono, ui-monospace, monospace); font-size: 0.78rem; padding: 3px 8px; border: 1px solid var(--wt-ai-border, #353941); }
+.badge { font-family: var(--wt-ai-mono, ui-monospace, monospace); font-size: 0.78rem; padding: 3px 8px; border: 1px solid var(--wt-ai-border, #3f5045); }
 .grid { display: grid; gap: 14px; }
 label { display: grid; gap: 6px; font-size: 0.88rem; font-weight: 600; }
 input, select {
   min-height: 44px;
   padding: 8px 12px;
-  background: var(--wt-ai-input-bg, #0e0f11);
-  color: var(--wt-ai-fg, #f2efe9);
-  border: 1.5px solid var(--wt-ai-border, #353941);
+  background: var(--wt-ai-input-bg, #1b2420);
+  color: var(--wt-ai-fg, #e8e5d9);
+  border: 1.5px solid var(--wt-ai-border, #3f5045);
   font-family: var(--wt-ai-mono, ui-monospace, monospace);
   font-size: 0.9rem;
   width: 100%;
@@ -28,28 +28,28 @@ input, select {
 button {
   min-height: 44px;
   padding: 0 16px;
-  border: 1.5px solid var(--wt-ai-accent, #c6ff00);
+  border: 1.5px solid var(--wt-ai-accent, #91c99a);
   background: transparent;
-  color: var(--wt-ai-accent, #c6ff00);
-  font-family: var(--wt-ai-mono, ui-monospace, monospace);
-  font-size: 0.82rem;
-  font-weight: 700;
+  color: var(--wt-ai-accent, #91c99a);
+  font-family: var(--wt-ai-button-font, var(--wt-ai-mono, ui-monospace, monospace));
+  font-size: 0.86rem;
+  font-weight: 600;
   cursor: pointer;
 }
 button.primary {
-  background: var(--wt-ai-accent, #c6ff00);
-  color: var(--wt-ai-accent-fg, #0e0f11);
+  background: var(--wt-ai-accent, #91c99a);
+  color: var(--wt-ai-accent-fg, #1b2420);
 }
 button:focus-visible, input:focus-visible, select:focus-visible {
-  outline: 3px solid var(--wt-ai-accent, #c6ff00);
+  outline: 3px solid var(--wt-ai-accent, #91c99a);
   outline-offset: 2px;
 }
 .status {
   font-family: var(--wt-ai-mono, ui-monospace, monospace);
   font-size: 0.82rem;
   padding: 10px 12px;
-  border: 1px solid var(--wt-ai-border, #353941);
+  border: 1px solid var(--wt-ai-border, #3f5045);
   margin: 0;
 }
 .note { font-size: 0.84rem; opacity: 0.88; margin: 0; }
-a { color: var(--wt-ai-accent, #c6ff00); }
+a { color: var(--wt-ai-accent, #91c99a); }

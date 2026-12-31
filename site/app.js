@@ -56,7 +56,7 @@ function drawCA() {
   const cols = Math.floor(caCanvas.width / cell);
   const rows = Math.floor(caCanvas.height / cell);
 
-  ctx.fillStyle = '#0a0b0d';
+  ctx.fillStyle = '#1B2420';
   ctx.fillRect(0, 0, caCanvas.width, caCanvas.height);
 
   let state = new Uint8Array(cols);
@@ -70,7 +70,7 @@ function drawCA() {
   for (let r = 0; r < rows; r += 1) {
     for (let c = 0; c < cols; c += 1) {
       if (state[c]) {
-        ctx.fillStyle = r % 16 === 0 ? '#ff5c28' : r > rows * 0.7 ? '#f2efe9' : '#c6ff00';
+        ctx.fillStyle = r % 16 === 0 ? '#C77957' : r % 23 === 0 ? '#D4A366' : r > rows * 0.72 ? '#E8E5D9' : '#91C99A';
         ctx.fillRect(c * cell, r * cell, cell - 1, cell - 1);
       }
     }
@@ -93,7 +93,7 @@ ruleBtns.forEach((btn) => {
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    if (ruleReadout) ruleReadout.textContent = `RULE ${currentRule}`;
+    if (ruleReadout) ruleReadout.textContent = `Rule ${currentRule}`;
     drawCA();
   });
 });
@@ -138,11 +138,11 @@ function renderCatalog() {
         <h3>${escapeHtml(e.title)}</h3>
         <p>${escapeHtml(e.tagline)}</p>
         <div class="cat-sides">
-          <div><strong>SIDE A &middot; ENGINE</strong><span>${escapeHtml(e.sideA)}</span></div>
-          <div><strong>SIDE B &middot; AI AUTHORING</strong><span>${escapeHtml(e.sideB)}</span></div>
-          <div><strong>EGRESS</strong><span>${escapeHtml(e.privacy?.executionEgress || 'unspecified')}</span></div>
+          <div><strong>Side A &middot; Engine</strong><span>${escapeHtml(e.sideA)}</span></div>
+          <div><strong>Side B &middot; AI authoring</strong><span>${escapeHtml(e.sideB)}</span></div>
+          <div><strong>Egress</strong><span>${escapeHtml(e.privacy?.executionEgress || 'unspecified')}</span></div>
         </div>
-        ${e.status !== 'planned' ? `<a class="filter-btn cat-open-link" href="${escapeHtml(e.path)}">Open Lab &rarr;</a>` : ''}
+        ${e.status !== 'planned' ? `<a class="filter-btn cat-open-link" href="${escapeHtml(e.path)}">Open lab &rarr;</a>` : ''}
       </article>`,
     )
     .join('');

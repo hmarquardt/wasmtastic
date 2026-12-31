@@ -9,12 +9,14 @@ WASMtastic license replaces or restricts those rights.
 The production and preview builds self-host selected WOFF2 files from these `@fontsource`
 packages (packaging under the MIT License; font software under the SIL Open Font License 1.1):
 
-- **Syne** — `@fontsource/syne` 5.3.1 (files: `syne-latin-700-normal.woff2`, `syne-latin-800-normal.woff2`)  
+- **Syne** — `@fontsource/syne` 5.3.1 (files: `syne-latin-700-normal.woff2`, `syne-latin-800-normal.woff2`)
   Copyright 2019 The Syne Project Authors (https://gitlab.com/bonjour-monde/fonderie/syne-typeface)
-- **Archivo** — `@fontsource/archivo` 5.3.1 (files: `archivo-latin-400-normal.woff2`, `archivo-latin-500-normal.woff2`, `archivo-latin-600-normal.woff2`, `archivo-latin-700-normal.woff2`)  
+- **Archivo** — `@fontsource/archivo` 5.3.1 (files: `archivo-latin-400-normal.woff2`, `archivo-latin-500-normal.woff2`, `archivo-latin-600-normal.woff2`, `archivo-latin-700-normal.woff2`)
   Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
-- **Space Mono** — `@fontsource/space-mono` 5.3.1 (files: `space-mono-latin-400-normal.woff2`, `space-mono-latin-700-normal.woff2`)  
+- **Space Mono** — `@fontsource/space-mono` 5.3.1 (files: `space-mono-latin-400-normal.woff2`, `space-mono-latin-700-normal.woff2`)
   Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)
+- **IBM Plex Sans** — `@fontsource/ibm-plex-sans` 5.3.1 (files: `ibm-plex-sans-latin-500-normal.woff2`, `ibm-plex-sans-latin-600-normal.woff2`)
+  Copyright 2019 IBM Corp. All rights reserved.
 
 ### SIL Open Font License 1.1
 

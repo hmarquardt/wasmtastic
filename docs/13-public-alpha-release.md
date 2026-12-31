@@ -22,7 +22,7 @@
 - **Integrity vs. signatures:** `.aflow.json` capability digests verify content integrity against build-time artifacts, not cryptographic publisher signatures.
 - **Analytics:** CFLab Analytics only, self-hosted first-party client, cookieless, `sessionStorage` anonymous 30-minute session, DNT + GPC honored, production-host-only, zero analytics on preview/localhost/404/isolated worker execution. No workflow data, prompts, credentials, or invoice contents are transmitted.
 - **Other limitations:** fixed 4-stage pipeline (no arbitrary DAG orchestration); session-only credentials (persistent storage deferred); WebAssembly/JS parity currently favors JS on larger batches due to the `O(N²)` linear scan kernel; source-available MITNC-1.0 terms apply.
-- Visual identities remain preserved: **Direction C** (Pressing Plant) for the main portal and **Direction B1** (Reconcile // Ledger broadsheet) for AgentForge.
+- Visual identities remain preserved: **Direction C** (1980s scientific computing instrumentation meets modern editorial; revised from the Pressing Plant palette) for the main portal and **Direction B1** (Reconcile // Ledger broadsheet) for AgentForge.
 
 ## 3. CFLab Analytics Registration
 

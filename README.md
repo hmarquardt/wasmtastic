@@ -17,7 +17,7 @@ Public-alpha release notes, known limitations, license provenance, and rollback 
 
 - **Central thesis:** AI can help us develop workflows that deterministic, portable software can execute repeatedly, without requiring an inference call or cloud service for every operation.
 - **WebAssembly is a tool, not dogma.** Use plain JavaScript/TypeScript, WebGPU, or an optional edge/native runtime whenever simpler, faster, smaller, or more maintainable.
-- **Federated identity ("independent record label"):** the umbrella portal uses **Direction C** (Pressing Plant) and AgentForge uses **Direction B1** (Reconcile // Ledger broadsheet). Each future experiment owns its intentional visual identity while sharing accessibility, transparency, interoperability, and navigation conventions.
+- **Federated identity ("independent record label"):** the umbrella portal uses **Direction C** (1980s scientific instrumentation meets modern editorial) and AgentForge uses **Direction B1** (Reconcile // Ledger broadsheet). Each future experiment owns its intentional visual identity while sharing accessibility, transparency, interoperability, and navigation conventions.
 - WASMtastic is its own web project under Elastic Banana; it is not an accounting software vendor and is not duplicated inside Junk Drawer. AI Small Business Guru is an audience/distribution channel for business-oriented experiments, not the technical hosting parent.
 
 ## Repository Map
