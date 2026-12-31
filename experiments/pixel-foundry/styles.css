@@ -321,3 +321,7 @@ wt-ai-config {
   .pf-telemetry-list dt { padding-bottom: 0; }
   .pf-btn-row > .pf-btn, .pf-btn-row > .pf-file-btn { flex: 1 1 auto; }
 }
+
+
+/* First-run onboarding pattern — print-studio cream palette */
+.wt-onboarding { --wt-ob-bg:#f8f3e8; --wt-ob-panel:#fffaf2; --wt-ob-ink:#1a1714; --wt-ob-soft:#463a30; --wt-ob-accent:#7f2b1f; --wt-ob-accent-ink:#fffaf2; --wt-ob-rule:#c7b9a2; --wt-ob-ok:#2f5d45; --wt-ob-err:#8c2417; --wt-ob-warn-bg:#f3e0b8; --wt-ob-warn-ink:#57380c; }

@@ -27,6 +27,8 @@
   <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-agentforge.png" />
   <meta name="twitter:image:alt" content="WASM//TASTIC — Reconcile // Ledger AgentForge Workbench" />
 
+  <link rel="stylesheet" href="/assets/lib/workbench-kit/onboarding.css" />
+
   <link rel="stylesheet" href="/experiments/agentforge/styles.css" />
 </head>
 <body>
@@ -53,6 +55,63 @@
   </header>
 
   <main id="main" class="wrap">
+    <section class="wt-onboarding" id="first-run" data-wt-onboarding data-onboarding-key="agentforge" aria-labelledby="first-run-title">
+      <div class="wt-ob-head">
+        <div>
+          <p class="wt-ob-kicker mono">FIRST TIME HERE? · NO ACCOUNT, KEY OR UPLOAD REQUIRED</p>
+          <h2 id="first-run-title">Try AgentForge in one minute</h2>
+          <p class="wt-ob-lead">Match a synthetic invoice batch against purchase orders, then see exactly which invoices need human review.</p>
+        </div>
+        <button type="button" class="wt-ob-toggle" data-onboarding-toggle aria-expanded="true" aria-controls="first-run-body">Hide guidance</button>
+      </div>
+      <div class="wt-ob-body" id="first-run-body" data-onboarding-body>
+        <div class="wt-ob-grid">
+          <article class="wt-ob-card">
+            <h3>What this does</h3>
+            <p>AgentForge checks vendor invoices against purchase orders using exact integer cents. It matches vendors and POs, combines split shipments, flags duplicates, variances and unmatched invoices, and produces an exception report.</p>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Why you might use it</h3>
+            <ul><li>Review a monthly accounts-payable batch before paying it.</li><li>Check whether a supplier invoice is within your allowed price or freight tolerance.</li><li>Save a repeatable reconciliation rule set and replay it on next month's CSV export.</li></ul>
+          </article>
+          <article class="wt-ob-card wt-ob-action">
+            <h3>Try it now</h3>
+            <p>Load the bundled synthetic Q1 batch and run the fixed four-stage reconciliation. No upload, account or AI key is needed.</p>
+            <button type="button" class="wt-ob-primary" data-walkthrough-start>Reconcile the synthetic Q1 invoice batch</button>
+            <p class="wt-ob-status" data-walkthrough-status role="status" aria-live="polite">Ready. Uses bundled synthetic Q1 data — all processing stays in this browser tab.</p>
+          </article>
+        </div>
+        <div class="wt-ob-followup" data-walkthrough-followup>
+          <article class="wt-ob-card">
+            <h3>What just happened?</h3>
+            <div class="wt-ob-result" data-walkthrough-result>Run the demonstration above to see the actual matched totals, status counts and exceptions explained here.</div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Try something different</h3>
+            <p>Lower the variance tolerance from $2.00 to $1.00 and reconcile the same Q1 batch again. Northwind Freight's $1.50 difference was previously accepted as within tolerance; the stricter rule turns it into a variance flag.</p>
+            <button type="button" class="wt-ob-secondary" data-walkthrough-variant>Retry with a $1.00 tolerance & re-reconcile</button>
+            <p class="wt-ob-variant-status" data-walkthrough-variant-status role="status" aria-live="polite">Run the main demonstration first, then try this variation.</p>
+            <div class="wt-ob-variant-out" data-walkthrough-variant-out hidden><div class="wt-ob-variant-result" data-walkthrough-variant-result></div></div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Use your own data</h3>
+            <p>Accepted inputs are two CSV files: purchase orders with <code>po_number, vendor, amount, po_date</code> and invoices with <code>invoice_number, vendor, po_number, amount, invoice_date, memo</code>. Use the file pickers or paste CSV text in section 02. Outputs are the on-screen reconciliation table, KPI summaries, a formula-neutralized exceptions CSV and a portable <code>.aflow.json</code> rule set you can export and replay. Files stay in this browser; very large batches are limited by browser memory and the fixed per-run timeout.</p>
+          </article>
+        </div>
+        <details class="wt-ob-guide" id="user-guide">
+          <summary>User guide: inputs, outputs, reading results, limits &amp; troubleshooting</summary>
+          
+    <p><strong>What this guide covers:</strong> running a reconciliation, choosing the tolerance and date window, interpreting every status, and troubleshooting rejected inputs.</p>
+    <p><strong>Step by step:</strong> load Synthetic Q1 or your own CSV files; adjust variance tolerance (in dollars), date window (days after the PO) and whether split PO deliveries are allowed; press <strong>Build Candidate Workflow</strong> to review the pinned manifest; then press <strong>Approve &amp; Execute in Isolated Worker</strong>. Use <strong>Export .aflow.json</strong> to save the rule set and <strong>Import .aflow.json</strong> to reuse it later.</p>
+    <p><strong>Reading the results:</strong> <code>MATCHED</code> means the invoice amount equals the PO total within the tolerance; <code>VAR_OK</code> is inside tolerance, <code>VAR_FLAG</code> is outside it. <code>SPLIT_PO</code> means multiple invoices together satisfy one PO. <code>DUPLICATE</code>, <code>UNMATCHED</code> and <code>DATE_FLAG</code> are excluded from normal matching totals. The invariance banner checks accounting identities (totals add up) and prints a content checksum — that proves internal arithmetic consistency, not that the invoices are genuine or approved for payment.</p>
+    <p><strong>Limits and honest boundaries:</strong> the pipeline is fixed (parse → normalize → reconcile → report) with no arbitrary code or branching rules. The CSV parser is intentionally simple; quoted fields are supported, but very large batches may hit worker timeout or browser memory limits. The WASM core is benchmarked honestly against a JavaScript version, and JavaScript can be faster at larger sizes. This is a bookkeeping aid, not accounting, tax or legal advice.</p>
+    <p><strong>Troubleshooting:</strong> if execution is disabled, build the workflow first and check the status message for missing columns or invalid numeric amounts. CSV cells beginning with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> are neutralized in exports to prevent spreadsheet formula injection. If an imported workflow is rejected, its schema, capability digest or parameter range does not match this build.</p>
+  
+        </details>
+        <p class="wt-ob-docs"><a href="/guide/">Getting Started guide</a> · <a href="/docs/">All documentation</a> · <a href="/reference/">Technical reference</a> · <a href="/vision/">Why WASMtastic</a></p>
+      </div>
+    </section>
+
     <!-- 1. Datasets -->
     <section class="sheet" aria-labelledby="s1-title">
       <div class="sheet-head">
@@ -101,6 +160,7 @@
           </label>
         </div>
       </div>
+      <details class="wt-help-box" data-wt-context-help><summary>How these settings change the match</summary><p><strong>Variance tolerance</strong> is the maximum allowed dollar difference between an invoice and its PO total before it is flagged. <strong>Date window</strong> allows an invoice up to that many days after the PO date. <strong>Allow split shipments</strong> lets several invoices together satisfy one PO. The pinned manifest below lists exact parameters and integrity digests; disabled run/export controls stay disabled until the workflow is valid and has executed.</p></details>
       <div class="btn-row spaced">
         <button type="button" class="btn-forest" id="btn-build-wf">Build Candidate Workflow (Zero AI)</button>
         <button type="button" class="btn-outline" id="btn-ai-draft">Draft Parameters via BYOK AI</button>
@@ -184,6 +244,7 @@
         Execute a workflow to verify mathematical invariants and output SHA-256 checksum.
       </div>
 
+      <details class="wt-help-box" data-wt-context-help><summary>How to read the reconciliation results</summary><p>The KPI strip separates invoice value, matched PO value, net variance and excluded amounts. Status counts show how each invoice was classified: exact matches, within-tolerance variances, flagged variances, split-PO shipments, duplicates, unmatched invoices and date-window flags. A <code>PASS</code> proof verifies internal accounting identities and checksum consistency, not whether a real invoice should be paid. Use the exceptions CSV for review; disabled export means no run has completed yet.</p></details>
       <div class="table-wrap" role="region" aria-label="Invoice reconciliation results" tabindex="0">
         <table class="ledger-table">
           <thead>

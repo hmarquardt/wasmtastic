@@ -27,6 +27,8 @@
   <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-papersignal.png" />
   <meta name="twitter:image:alt" content="WASM//TASTIC — Paper Signal document intelligence archival studio" />
 
+  <link rel="stylesheet" href="/assets/lib/workbench-kit/onboarding.css" />
+
   <link rel="stylesheet" href="/experiments/papersignal/styles.css" />
 </head>
 <body>
@@ -59,6 +61,62 @@
   </header>
 
   <main id="main" class="ps-wrap">
+    <section class="wt-onboarding" id="first-run" data-wt-onboarding data-onboarding-key="papersignal" aria-labelledby="first-run-title">
+      <div class="wt-ob-head">
+        <div>
+          <p class="wt-ob-kicker mono">FIRST TIME HERE? · NO ACCOUNT, KEY OR UPLOAD REQUIRED</p>
+          <h2 id="first-run-title">Try Paper Signal in one minute</h2>
+          <p class="wt-ob-lead">Read a synthetic invoice, inspect the extracted fields with their source evidence, approve a correction and export the result.</p>
+        </div>
+        <button type="button" class="wt-ob-toggle" data-onboarding-toggle aria-expanded="true" aria-controls="first-run-body">Hide guidance</button>
+      </div>
+      <div class="wt-ob-body" id="first-run-body" data-onboarding-body>
+        <div class="wt-ob-grid">
+          <article class="wt-ob-card">
+            <h3>What this does</h3>
+            <p>Paper Signal reads PDFs and images locally in isolated workers. Native PDFs use their text layer; scans use self-hosted PP-OCRv5 models after you initialize them. It classifies the document, extracts fields with page/line evidence, validates totals and creates flattened redactions.</p>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Why you might use it</h3>
+            <ul><li>Pull vendor, invoice number, date, subtotal, tax and total from supplier PDFs.</li><li>Review and correct uncertain values before sharing structured data.</li><li>Create a safe, image-only redacted copy of a document containing personal or payment details.</li></ul>
+          </article>
+          <article class="wt-ob-card wt-ob-action">
+            <h3>Try it now</h3>
+            <p>Open the bundled synthetic <code>clean-invoice.pdf</code>, review its extracted fields and source evidence, correct the vendor name to add “(reviewed)”, approve it, and export the JSON result. No model download is needed for this native PDF.</p>
+            <button type="button" class="wt-ob-primary" data-walkthrough-start>Read the synthetic invoice, correct & approve a field, export JSON</button>
+            <p class="wt-ob-status" data-walkthrough-status role="status" aria-live="polite">Ready. Uses bundled synthetic corpus and native PDF text — no upload, account or model download required.</p>
+          </article>
+        </div>
+        <div class="wt-ob-followup" data-walkthrough-followup>
+          <article class="wt-ob-card">
+            <h3>What just happened?</h3>
+            <div class="wt-ob-result" data-walkthrough-result>Run the demonstration above to see the extracted fields, the correction and the exported record explained here.</div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Try something different</h3>
+            <p>Approve or edit another extracted field, such as the total or currency, and re-export the JSON/CSV. Then inspect the detected redaction regions for the synthetic email and tax ID — try exporting the flattened redacted PDF or PNG to see the difference from an ordinary black box drawn over a PDF.</p>
+            <button type="button" class="wt-ob-secondary" data-walkthrough-variant>Approve the total too & describe the redaction export</button>
+            <p class="wt-ob-variant-status" data-walkthrough-variant-status role="status" aria-live="polite">Run the main demonstration first, then try this variation.</p>
+            <div class="wt-ob-variant-out" data-walkthrough-variant-out hidden><div class="wt-ob-variant-result" data-walkthrough-variant-result></div></div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Use your own data</h3>
+            <p>Accepted inputs are PDF, JPEG, PNG and WebP, up to 12 documents, 15 MiB each and 12 PDF pages. Native PDF text works without models; scans require pressing <strong>Initialize local ONNX models</strong>, which downloads SHA-256-verified model weights from this site. Outputs include classified fields with evidence, review/approval state, extraction JSON/CSV, and flattened redacted PNG/PDF where the text layer and underlying pixels are actually removed. Documents never leave the tab.</p>
+          </article>
+        </div>
+        <details class="wt-ob-guide" id="user-guide">
+          <summary>User guide: inputs, outputs, reading results, limits &amp; troubleshooting</summary>
+          
+    <p><strong>Step by step:</strong> open a synthetic specimen or add your own document; for scans, press <strong>Initialize local ONNX models</strong> (optional for native PDFs); wait for processing; review the classification panel and each extracted field with its source evidence; edit any value and press <strong>Approve</strong> (conflicts such as subtotal + tax ≠ total block approval until resolved); export JSON or CSV. In redaction studio, toggle detected sensitive spans or drag manual boxes, then export flattened PNG or PDF.</p>
+    <p><strong>Reading the results:</strong> a field marked <code>candidate</code> is extracted but unapproved; <code>edited · unapproved</code> means you changed it and must approve it; <code>missing</code> means no source value was found (never invented). <strong>Model confidence is not demonstrated accuracy</strong>: the ONNX classifier and rule cues are shown separately, and the synthetic corpus benchmark measures real errors against known ground truth. A green total check confirms arithmetic on the printed numbers, not that the invoice is real or tax compliant.</p>
+    <p><strong>Limits and honest boundaries:</strong> native PDF text depends on a readable text layer; OCR accuracy varies with scan quality, rotation and fonts. The bundled corpus is synthetic (fictional names, <code>.example</code> emails and test card numbers); benchmark numbers from it do not guarantee real-world document accuracy. Unapproved fields still export, explicitly marked <code>approved=false</code>. Flattened redaction removes text/fonts/metadata and replaces covered pixels, but always inspect the exported file before sending it.</p>
+    <p><strong>Troubleshooting:</strong> scans show <code>needs-model</code> until local ONNX models are initialized; malformed, encrypted or oversized files show an explicit error. If export buttons are disabled, the selected document is not processed yet. If a field cannot be approved, resolve the validation conflict or enter a non-empty value first. Optional AI recipe drafting is experimental and requires a session key; it is not needed for any local workflow.</p>
+  
+        </details>
+        <p class="wt-ob-docs"><a href="/guide/">Getting Started guide</a> · <a href="/docs/">All documentation</a> · <a href="/reference/">Technical reference</a> · <a href="/vision/">Why WASMtastic</a></p>
+      </div>
+    </section>
+
     <!-- 01 Intake -->
     <section class="ps-sheet" aria-labelledby="intake-title">
       <div class="ps-sheet-head">
@@ -187,7 +245,8 @@
               </div>
             </div>
             <p class="ps-card-note">Fields are candidates extracted from source text with page/line evidence. Missing values stay blank — the studio never invents a number. Conflicts and total mismatches block approval until reviewed.</p>
-            <div class="ps-table-wrap">
+            <details class="wt-help-box" data-wt-context-help><summary>How to read classification and field review</summary><p><strong>Confidence is not accuracy.</strong> The classifier panel shows the ONNX model distribution and independent keyword-rule cues separately; a high-confidence wrong answer is still wrong. Field statuses mean: <em>candidate</em> (extracted, unapproved), <em>edited · unapproved</em> (you changed it), <em>missing</em> (no source value — never invented), <em>approved</em> (reviewed). Conflicts such as subtotal + tax ≠ total must be resolved before approval. Export buttons stay disabled until processing completes; unapproved fields still export explicitly marked approved=false.</p></details>
+          <div class="ps-table-wrap">
               <table class="ps-fields-table">
                 <thead>
                   <tr><th scope="col">Field</th><th scope="col">Value (editable)</th><th scope="col">Source evidence</th><th scope="col">Status</th><th scope="col">Review</th></tr>
@@ -206,6 +265,7 @@
               <span class="ps-badge mono" id="redaction-counts">0 detected</span>
             </div>
             <p class="ps-card-note">Patterns detect sensitive text locally from OCR/native lines. Toggle proposals, add manual boxes by dragging on the preview, then export a flattened raster page or image-only PDF. Exports remove the text layer, fonts, Info/XMP metadata and underlying pixels under every box.</p>
+            <p class="wt-context-help" data-wt-context-help><strong>What redaction export does:</strong> selected pattern regions and manual boxes are burned into a flattened raster image or image-only PDF; the original text layer, fonts and metadata are removed. Toggling <strong>Preview redaction</strong> shows what will be blacked out before exporting. Always inspect the exported file before sharing; export buttons remain disabled until the page has been decoded and the document processed.</p>
             <div class="ps-redaction-actions">
               <button type="button" class="ps-btn ps-btn-primary" id="btn-export-png">Export redacted PNG</button>
               <button type="button" class="ps-btn ps-btn-primary" id="btn-export-pdf">Export flattened redacted PDF</button>

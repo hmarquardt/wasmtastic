@@ -146,7 +146,7 @@ python3 tools/web_standard_check.py check-build \
   --origin https://wasmtastic.elasticbanana.com \
   --analytics-site-id "$CFLAB_ANALYTICS_SITE_ID" \
   --project-dir /Users/hmarquardt/wasmtastic \
-  --browser --routes /,/experiments/agentforge/,/runtime/ai-config/,/experiments/local-audit-desk/,/experiments/pixel-foundry/,/experiments/constraint-engine/,/experiments/emergence-lab/,/experiments/papersignal/,/experiments/flow-foundry/,/experiments/terrascope/
+  --browser --routes /,/guide/,/docs/,/vision/,/reference/,/experiments/agentforge/,/runtime/ai-config/,/experiments/local-audit-desk/,/experiments/pixel-foundry/,/experiments/constraint-engine/,/experiments/emergence-lab/,/experiments/papersignal/,/experiments/flow-foundry/,/experiments/terrascope/
 ```
 
 ## 6. Rollback Procedures (Non-Destructive)

@@ -7,14 +7,14 @@
   <meta name="theme-color" content="#1B2420" />
   <meta name="robots" content="noindex, nofollow" />
   <title>WASM//TASTIC — AI Designs It. Your Browser Runs It. (Public Alpha)</title>
-  <meta name="description" content="Public alpha: an independent experimental computing laboratory from Elastic Banana exploring AI-assisted workflows that run deterministically in your browser without per-run inference fees." />
+  <meta name="description" content="WASMtastic is an experimental browser-native computing laboratory. Explore working tools for reconciliation, data analysis, image batches, scheduling, document reading, artificial life and spatial analysis — and learn how AI can help design an automation without being needed every time it runs." />
   <link rel="canonical" href="https://wasmtastic.elasticbanana.com/" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%231B2420%22%2F%3E%3Cpath%20d%3D%22M6%209h3.5l2.5%2010%203-8%203%208%202.5-10H24l-4.5%2015h-3.5l-2-5.5-2%205.5h-3.5z%22%20fill%3D%22%2391C99A%22%2F%3E%3C%2Fsvg%3E" />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="WASM//TASTIC" />
   <meta property="og:title" content="WASM//TASTIC — AI Designs It. Your Browser Runs It. (Public Alpha)" />
-  <meta property="og:description" content="Public alpha: build the automation once, own it, and run it again whenever you need it. Portable browser-native computing labs from Elastic Banana." />
+  <meta property="og:description" content="An experimental laboratory for browser-native software: working demonstrations, honest measurements and tools you can inspect, save and reuse." />
   <meta property="og:url" content="https://wasmtastic.elasticbanana.com/" />
   <meta property="og:image" content="https://wasmtastic.elasticbanana.com/assets/og-wasmtastic.png" />
   <meta property="og:image:width" content="1200" />
@@ -23,7 +23,7 @@
 
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="WASM//TASTIC — AI Designs It. Your Browser Runs It. (Public Alpha)" />
-  <meta name="twitter:description" content="Public alpha: build the automation once, own it, and run it again whenever you need it. Portable browser-native computing labs from Elastic Banana." />
+  <meta name="twitter:description" content="An experimental laboratory for browser-native software: working demonstrations, honest measurements and tools you can inspect, save and reuse." />
   <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-wasmtastic.png" />
   <meta name="twitter:image:alt" content="WASM//TASTIC — AI Designs It. Your Browser Runs It." />
 
@@ -48,17 +48,20 @@
       </a>
 
       <nav class="main-nav" aria-label="Primary navigation">
+        <a href="#why">Why</a>
         <a href="#how">How It Works</a>
-        <a href="#catalog">Catalog</a>
-        <a href="#agentforge">AgentForge</a>
-        <a href="#lanes">Research Lanes</a>
+        <a href="#catalog">Experiments</a>
+        <a href="/guide/">Start Here</a>
+        <a href="/vision/">Vision</a>
+        <a href="/docs/">Docs</a>
+        <a href="/reference/">Reference</a>
       </nav>
     </div>
 
     <div class="probe-bar" role="region" aria-label="Live WebAssembly kernel probe">
       <div class="shell probe-inner">
         <div class="probe-status">
-          <span class="probe-badge">Live WASM</span>
+          <span class="probe-badge">Live browser computation</span>
           <span class="mono" id="wasm-status">44-byte inline module ready</span>
         </div>
         <div class="probe-controls">
@@ -79,23 +82,23 @@
             <span class="h1-accent">Your browser runs it.</span>
           </h1>
           <p class="hero-lead">
-            <strong>Build the automation once. Own it. Run it again whenever you need it.</strong>
-            WASMtastic is an independent computing laboratory exploring AI-assisted workflows pressed into
-            deterministic, portable software that runs locally &mdash; without an inference call or cloud service
-            on every operation.
+            <strong>Powerful software can run directly in your browser.</strong>
+            WASMtastic is an experimental laboratory where you can try working tools for everyday
+            tasks and curious questions &mdash; without uploading your files, creating an account, or
+            paying for an AI call every time the task runs.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-acid" href="/experiments/agentforge/">Open AgentForge</a>
-            <a class="btn btn-wire" href="#catalog">Browse Catalog</a>
+            <a class="btn btn-acid" href="/guide/">Start with the plain-language guide</a>
+            <a class="btn btn-wire" href="#catalog">Find an experiment</a>
           </div>
           <p class="hero-note">
-            <strong>Public alpha</strong> &middot; WebAssembly when it wins &middot; JavaScript or WebGPU when they do &middot; Honest benchmarks only
+            <strong>Public alpha</strong> &middot; Eight working browser tools &middot; No account required to try the synthetic demonstrations &middot; Optional AI drafting is separately explained and never automatic
           </p>
         </div>
 
         <div class="automaton-panel">
           <div class="automaton-top mono">
-            <span>Cellular automaton</span>
+            <span>A tiny local demo: cellular automaton</span>
             <span id="ca-rule-readout">Rule 110</span>
           </div>
           <div class="automaton-stage">
@@ -107,137 +110,329 @@
             <button type="button" class="sw-btn" data-rule="90" aria-pressed="false">R090</button>
             <button type="button" class="sw-btn sw-orange" id="ca-reseed">New seed</button>
           </div>
+          <p class="automaton-caption">
+            A tiny example of software running on your device: this pattern is calculated in the page,
+            not fetched from a server. The button above runs a second, even smaller WebAssembly demo.
+          </p>
         </div>
       </div>
     </section>
 
-    <!-- Three-Step Thesis Band -->
-    <section id="how" class="how-band" aria-labelledby="how-title">
+    <!-- Plain-language why -->
+    <section id="why" class="how-band" aria-labelledby="why-title">
       <div class="shell">
         <div class="band-head">
-          <h2 id="how-title">Why Pay Inference Twice?</h2>
-          <p>Most AI tools bill you every time you repeat the same task. WASMtastic flips the loop into portable software you control.</p>
+          <h2 id="why-title">Why WASMtastic exists</h2>
+          <p>Most everyday software makes you choose between convenience and control: upload your files to a cloud service, or wrestle with a desktop tool. WASMtastic explores a third path &mdash; real tools that run inside the browser tab you already have.</p>
         </div>
 
-        <ol class="step-grid">
+        <ol class="step-grid why-grid">
           <li>
             <span class="step-no mono">01</span>
-            <h3>Draft with AI</h3>
-            <p>Describe a messy rule in plain language. Optional BYOK models turn your policy into an inspectable, declarative workflow manifest.</p>
+            <h3>Run software in your browser</h3>
+            <p>Modern browsers are powerful enough to run substantial programs, not just web pages. The tools here execute on your device and show their work.</p>
           </li>
           <li>
             <span class="step-no mono">02</span>
-            <h3>Verify &amp; Isolate</h3>
-            <p>Review exact pinned capability hashes, parameters, and permissions before anything executes inside a dedicated Web Worker.</p>
+            <h3>Do many tasks without uploading files</h3>
+            <p>When a task runs locally, your spreadsheets, photos, documents and locations can stay in your browser tab. You can see exactly what was downloaded and what, if anything, was sent out.</p>
           </li>
           <li>
             <span class="step-no mono">03</span>
-            <h3>Own &amp; Replay</h3>
-            <p>Export a portable <code>.aflow.json</code> workflow and run it next month locally &mdash; <strong>$0.00 repeat AI cost</strong> with zero invoice data uploaded.</p>
+            <h3>Let AI help design &mdash; not run every time</h3>
+            <p>Optional AI assistance can help draft a rule set, recipe or workflow once. You inspect and save that design, then the same task can run again deterministically without another AI call.</p>
+          </li>
+          <li>
+            <span class="step-no mono">04</span>
+            <h3>Save, inspect, modify and reuse</h3>
+            <p>Recipes and workflows are readable, portable files &mdash; not hidden conversations. Keep them, change a parameter, export them, or replay them on a fresh batch next month.</p>
+          </li>
+        </ol>
+
+        <div class="plain-explain">
+          <h3>What is WebAssembly, in plain language?</h3>
+          <p>
+            Think of <strong>JavaScript</strong> as the browser&rsquo;s everyday language and <strong>WebAssembly</strong> (often shortened to WASM) as a compact, pre-built instruction sheet that the browser can run alongside it. A program written in another language can be compiled into WASM, downloaded like an image, and run safely inside the browser&rsquo;s sandbox. It is one tool among several &mdash; not a magic upgrade.
+          </p>
+          <div class="table-wrap">
+            <table class="compare-table">
+              <caption>Plain-language comparison of the technologies used in this laboratory</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Technology</th>
+                  <th scope="col">What it is, in plain words</th>
+                  <th scope="col">Where it helps here</th>
+                  <th scope="col">What it does not guarantee</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">JavaScript</th>
+                  <td>The browser&rsquo;s native programming language; it also draws the interface and handles files.</td>
+                  <td>Most UI, parsing, rendering and glue logic across every experiment.</td>
+                  <td>Not always the fastest option for heavy number crunching, and not a security boundary by itself.</td>
+                </tr>
+                <tr>
+                  <th scope="row">WebAssembly (WASM)</th>
+                  <td>A compact compiled format the browser runs in a sandbox alongside JavaScript. Useful when an existing engine or a tight computation needs to come into the browser.</td>
+                  <td>Reusing SQL engines, image filters, solvers and reconciliation cores without rewriting them in JavaScript.</td>
+                  <td>Not automatically faster, more private or offline. Speed must be measured; privacy depends on where data and assets travel; an app still needs its files to be available.</td>
+                </tr>
+                <tr>
+                  <th scope="row">WebGPU</th>
+                  <td>A newer browser interface for using the graphics processor for parallel drawing and math.</td>
+                  <td>Optional acceleration where supported, such as document-model inference; falls back to single-threaded WASM in the public-alpha labs.</td>
+                  <td>Not universally available, and not automatically better for small or sequential tasks.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Optional AI</th>
+                  <td>A remote language model you may choose to connect with your own key to help author a rule set, recipe or workflow.</td>
+                  <td>Turning a plain-language request into an inspectable draft. It is never required for the built-in demonstrations.</td>
+                  <td>Not a deterministic calculation, not a guarantee of correctness, and not free when you use a provider. It is never invoked during the deterministic execution or replay you approve.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="honesty-note">
+            <strong>An honest caveat:</strong> &ldquo;runs in your browser&rdquo; does not mean &ldquo;nothing is downloaded&rdquo;. Engines, fonts and demo data are fetched from this site, and optional AI drafting sends a request to the provider you configure. Each experiment states its initial downloads, network boundary and limits. We publish measurements, including cases where JavaScript is faster than WASM.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section id="how" class="how-band how-band-alt" aria-labelledby="how-title">
+      <div class="shell">
+        <div class="band-head">
+          <h2 id="how-title">Describe once. Review it. Own the result.</h2>
+          <p>You do not need an AI subscription to use any experiment here. When you do choose AI assistance, it stays at the drafting table &mdash; not in the execution path.</p>
+        </div>
+
+        <ol class="step-grid step-grid-3">
+          <li>
+            <span class="step-no mono">01</span>
+            <h3>Draft or choose a plan</h3>
+            <p>Start from a worked example, or optionally use a BYOK AI model to turn a plain-language request into a declarative draft: parameters, rules, a recipe or a workflow graph.</p>
+          </li>
+          <li>
+            <span class="step-no mono">02</span>
+            <h3>Inspect and approve</h3>
+            <p>Review the exact steps, inputs, limits and assumptions. For human-review workflows, the run pauses until you approve. Nothing hidden runs generated code.</p>
+          </li>
+          <li>
+            <span class="step-no mono">03</span>
+            <h3>Run and reuse locally</h3>
+            <p>Execute deterministically on your device with zero repeat AI cost. Export the recipe or workflow, change a parameter, or replay it on fresh files next time.</p>
+          </li>
+        </ol>
+        <p class="section-link"><a href="/guide/">Read the Getting Started guide &rarr;</a></p>
+      </div>
+    </section>
+
+    <!-- Architecture illustration -->
+    <section id="architecture" class="architecture-band" aria-labelledby="architecture-title">
+      <div class="shell">
+        <div class="band-head">
+          <h2 id="architecture-title">How the pieces fit together</h2>
+          <p>The experiments are not isolated toys. Each owns an intentional interface, while sharing a common pattern: optional authoring, a validated plan, local execution and inspectable outputs.</p>
+        </div>
+
+        <figure class="arch-figure">
+          <svg viewBox="0 0 1120 430" role="img" aria-labelledby="arch-svg-title arch-svg-desc" class="arch-svg">
+            <title id="arch-svg-title">WASMtastic architecture: optional AI authoring, validated workflow, local browser execution and reusable outputs</title>
+            <desc id="arch-svg-desc">Optional AI authoring at the top left feeds a validated declarative workflow or recipe. That plan runs in browser-native execution engines with local data and isolated workers. Human review can pause the run before reusable outputs and receipts are exported. The execution path does not require an AI call.</desc>
+            <defs>
+              <marker id="arch-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#D4A366" />
+              </marker>
+              <marker id="arch-arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#91C99A" />
+              </marker>
+            </defs>
+            <rect x="16" y="16" width="1088" height="398" fill="#18211d" stroke="#3d4b40" stroke-width="2" />
+            <!-- Row labels -->
+            <text x="36" y="46" fill="#91C99A" font-family="Space Mono, monospace" font-size="13">OPTIONAL AUTHORING</text>
+            <text x="36" y="168" fill="#D4A366" font-family="Space Mono, monospace" font-size="13">INSPECTABLE PLAN</text>
+            <text x="36" y="292" fill="#91C99A" font-family="Space Mono, monospace" font-size="13">LOCAL EXECUTION</text>
+            <text x="770" y="46" fill="#C77957" font-family="Space Mono, monospace" font-size="13">REVIEW &amp; OUTPUTS</text>
+
+            <!-- AI authoring -->
+            <rect x="36" y="62" width="240" height="66" fill="#28352c" stroke="#D4A366" stroke-width="2" />
+            <text x="54" y="88" fill="#E8E5D9" font-family="IBM Plex Sans, sans-serif" font-size="16" font-weight="600">Optional AI drafting</text>
+            <text x="54" y="108" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="13">BYOK provider · user request only</text>
+
+            <!-- Validated definitions -->
+            <rect x="330" y="62" width="300" height="66" fill="#28352c" stroke="#91C99A" stroke-width="2" />
+            <text x="348" y="88" fill="#E8E5D9" font-family="IBM Plex Sans, sans-serif" font-size="16" font-weight="600">Validated workflow / recipe</text>
+            <text x="348" y="108" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="13">Versioned · inspectable · portable JSON</text>
+
+            <!-- Plan held between rows -->
+            <rect x="330" y="154" width="300" height="62" fill="#1b2420" stroke="#D4A366" stroke-width="2" stroke-dasharray="6 5" />
+            <text x="348" y="179" fill="#E8E5D9" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600">Explicit steps, inputs and limits</text>
+            <text x="348" y="198" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="13">No embedded arbitrary code</text>
+
+            <!-- Execution engines -->
+            <rect x="36" y="238" width="330" height="74" fill="#28352c" stroke="#3d4b40" stroke-width="2" />
+            <text x="54" y="265" fill="#E8E5D9" font-family="IBM Plex Sans, sans-serif" font-size="16" font-weight="600">Browser-native execution engines</text>
+            <text x="54" y="285" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="13">DuckDB · Z3 · Photon · ONNX · custom cores</text>
+            <text x="54" y="302" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="13">JavaScript + WebAssembly (+ optional WebGPU)</text>
+
+            <rect x="410" y="238" width="286" height="74" fill="#28352c" stroke="#3d4b40" stroke-width="2" />
+            <text x="428" y="265" fill="#E8E5D9" font-family="IBM Plex Sans, sans-serif" font-size="16" font-weight="600">Your local data &amp; workspace</text>
+            <text x="428" y="285" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="13">Files, datasets, map layers, documents</text>
+            <text x="428" y="302" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="13">Isolated workers · self-hosted assets</text>
+
+            <!-- Human review -->
+            <rect x="770" y="152" width="300" height="72" fill="#28352c" stroke="#C77957" stroke-width="2" />
+            <text x="788" y="180" fill="#E8E5D9" font-family="IBM Plex Sans, sans-serif" font-size="16" font-weight="600">Human review &amp; approval</text>
+            <text x="788" y="200" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="13">Pause · edit fields · approve or reject</text>
+
+            <!-- Reusable outputs -->
+            <rect x="770" y="270" width="300" height="70" fill="#28352c" stroke="#91C99A" stroke-width="2" />
+            <text x="788" y="297" fill="#E8E5D9" font-family="IBM Plex Sans, sans-serif" font-size="16" font-weight="600">Reusable outputs &amp; receipts</text>
+            <text x="788" y="317" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="13">CSV · JSON · GeoJSON · PNG · workflow files</text>
+
+            <!-- Connections -->
+            <path d="M 276 95 L 326 95" stroke="#D4A366" stroke-width="2.5" marker-end="url(#arch-arrow)" />
+            <text x="279" y="84" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="11">proposes</text>
+            <path d="M 480 128 L 480 150" stroke="#D4A366" stroke-width="2.5" marker-end="url(#arch-arrow)" />
+            <path d="M 360 216 L 360 234" stroke="#D4A366" stroke-width="2.5" marker-end="url(#arch-arrow)" />
+            <path d="M 630 216 L 660 216 L 660 188 L 766 188" stroke="#91C99A" stroke-width="2.5" marker-end="url(#arch-arrow-teal)" />
+            <path d="M 920 224 L 920 266" stroke="#91C99A" stroke-width="2.5" marker-end="url(#arch-arrow-teal)" />
+            <path d="M 366 275 L 406 275" stroke="#91C99A" stroke-width="2.5" marker-end="url(#arch-arrow-teal)" />
+            <path d="M 366 345 L 366 388 L 920 388 L 920 344" fill="none" stroke="#91C99A" stroke-width="2.5" marker-end="url(#arch-arrow-teal)" />
+            <text x="490" y="405" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Deterministic execution path: no AI call required at run time · workflow data egress generally 0 B</text>
+            <text x="780" y="132" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Human checkpoints apply where a task needs judgment</text>
+          </svg>
+          <figcaption>
+            Architecture at a glance. AI is an optional drafting aid, not the runtime. A declarative workflow or recipe describes what should happen; validated browser engines do the work with local data, pausing for human approval where required. Outputs, measurements and receipts stay inspectable and reusable. <a href="/vision/">Read the deeper architecture rationale &rarr;</a>
+          </figcaption>
+        </figure>
+
+        <div class="arch-notes">
+          <article>
+            <h3>One experiment is one capability</h3>
+            <p>Each lab is independently useful &mdash; reconcile a batch, run a SQL query, solve a roster, read an invoice or analyse a map. You do not need to understand the others to start.</p>
+          </article>
+          <article>
+            <h3>Flow Foundry connects them</h3>
+            <p><a href="/experiments/flow-foundry/">Flow Foundry</a> is the concrete step from separate tools to composable workflows. Its accounts-payable template chains Paper Signal extraction, a human approval pause, AgentForge reconciliation, Local Audit Desk SQL reporting and a consolidated export &mdash; with typed contracts and an execution receipt for every stage. A spatial template does the same for TerraScope classification and SQL summarisation.</p>
+          </article>
+          <article>
+            <h3>What we measure and what we do not claim</h3>
+            <p>Every lab reports initialization time, computation time, asset sizes, network boundaries and honest limits. Benchmark numbers come from real browser runs on synthetic data; they are not proof of real-world business accuracy. Confidence scores are not accuracy. Feasibility is not proof of optimality. Local execution is not a promise that nothing was downloaded.</p>
+          </article>
+        </div>
+        <p class="section-link"><a href="/guide/">New here? Start with the plain-language guide &rarr;</a> &nbsp; <a href="/vision/">Read the research vision &rarr;</a></p>
+      </div>
+    </section>
+
+    <!-- Research narrative -->
+    <section id="research" class="essay-band" aria-labelledby="research-title">
+      <div class="shell essay-grid">
+        <div class="essay-intro">
+          <p class="essay-kicker mono">THE RESEARCH QUESTION</p>
+          <h2 id="research-title">Can useful software be authored with AI, then owned and run without it?</h2>
+          <p class="essay-lead">
+            WASMtastic is an evolving laboratory, not a product catalogue. Its central question is practical: if AI can help us design an automation once, can deterministic portable software execute it repeatedly &mdash; on an ordinary browser, with the data staying under the user&rsquo;s control?
+          </p>
+          <p>
+            The answer is not assumed. Each experiment is a working test of one part of that thesis, with measurements, exposed trade-offs and documented failures. Some tasks are naturally suited to WebAssembly; some are simpler and faster in JavaScript; some benefit from WebGPU; and some should stay plain local code with no AI involved at all.
+          </p>
+          <p class="section-link"><a href="/vision/">Read the full vision &amp; architecture &rarr;</a></p>
+        </div>
+
+        <ol class="essay-list">
+          <li>
+            <span class="essay-no mono">01</span>
+            <h3>The browser as a general-purpose computing platform</h3>
+            <p>Modern browsers ship with sandboxed workers, WebAssembly, graphics acceleration, file access and storage. That is enough to run real tools &mdash; not just forms and dashboards. WASMtastic tests how far that platform can carry practical work while preserving the browser&rsquo;s safety model.</p>
+          </li>
+          <li>
+            <span class="essay-no mono">02</span>
+            <h3>AI-assisted authoring versus repeated AI inference</h3>
+            <p>An AI model is useful for translating intent into a first draft. It is wasteful and unpredictable to ask it to redo the same deterministic task every month. Here, optional AI produces a declarative plan that a person reviews; execution then uses fixed software with zero AI calls.</p>
+          </li>
+          <li>
+            <span class="essay-no mono">03</span>
+            <h3>Ownership, portability and computational independence</h3>
+            <p>A saved workflow or recipe should be a file you can read, export, version and inspect &mdash; not a prompt trapped inside someone else&rsquo;s account. Portability also means independence: the same plan can be replayed later without a subscription or an inference bill.</p>
+          </li>
+          <li>
+            <span class="essay-no mono">04</span>
+            <h3>Composable, verifiable execution capabilities</h3>
+            <p>Flow Foundry turns individual labs into typed steps with declared inputs, outputs, limits and integrity digests. Workflows are acyclic, bounded and inspectable; every run emits a receipt showing what executed, what moved between stages and what was downloaded.</p>
+          </li>
+          <li>
+            <span class="essay-no mono">05</span>
+            <h3>Honest experimentation and comparative benchmarking</h3>
+            <p>We measure instead of asserting. AgentForge shows where a JavaScript hash map can beat a small WASM scan; TerraScope reports lazy engine initialization alongside query speed; Paper Signal separates model confidence from accuracy; Constraint Engine distinguishes feasible, proven-optimal and manual results.</p>
+          </li>
+          <li>
+            <span class="essay-no mono">06</span>
+            <h3>Practical automation and open-ended scientific curiosity</h3>
+            <p>The same laboratory holds bookkeeping reconciliation, staff scheduling, image batching, document extraction, spatial analysis and an artificial-life field notebook. Commercial usefulness and curiosity-driven exploration are treated as equally legitimate reasons to build and understand software.</p>
           </li>
         </ol>
       </div>
-    </section>
 
-    <!-- Featured Federated Lab Preview: AgentForge (Direction B1 Broadsheet Inspiration) -->
-    <section id="agentforge" class="featured-band" aria-labelledby="af-heading">
-      <div class="shell">
-        <div class="featured-head">
-          <h2 id="af-heading">Featured Laboratory</h2>
-          <p>Each laboratory owns its own visual identity &mdash; like records on an independent label. AgentForge adapts a calm financial broadsheet aesthetic built for real bookkeeping work.</p>
-        </div>
-
-        <article class="ledger-plate" aria-labelledby="ledger-title">
-          <div class="ledger-spine mono">
-            <span>&uarr; WASM//TASTIC &middot; WT-001</span>
-            <span>Alpha &middot; <a class="ledger-spine-link" href="/experiments/agentforge/">Open workbench &rarr;</a></span>
-          </div>
-          <div class="ledger-inner">
-            <div class="ledger-copy-col">
-              <p class="ledger-eyebrow mono">Flagship MVP &middot; Automation</p>
-              <h3 id="ledger-title">Reconcile // Ledger</h3>
-              <p class="ledger-lead">
-                Match vendor invoices against purchase orders in exact 64-bit integer cents. Draft reconciliation parameters
-                once with optional AI, verify the pinned artifact hashes, and replay monthly batches locally.
-              </p>
-              <div class="ledger-specs mono">
-                <div><strong>Side A</strong><span>Fixed 4-stage pipeline (i64 WASM + Worker)</span></div>
-                <div><strong>Side B</strong><span>Optional BYOK OpenRouter &rarr; .aflow.json</span></div>
-                <div><strong>Privacy</strong><span>Zero invoice upload &middot; $0.00 repeat AI cost</span></div>
-              </div>
-            </div>
-
-            <div class="ledger-proof-col">
-              <div class="proof-wrap" role="region" aria-label="Synthetic illustrative reconciliation sample" tabindex="0">
-                <table class="proof-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Vendor Alias</th>
-                      <th scope="col">PO</th>
-                      <th scope="col">Invoice</th>
-                      <th scope="col">Result</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr><td>Acme Supplies LLC</td><td class="mono">$1,240.00</td><td class="mono">$1,240.00</td><td class="st-ok">MATCHED</td></tr>
-                    <tr><td>Northwind Freight</td><td class="mono">$380.00</td><td class="mono">$381.50</td><td class="st-var">+$1.50 VAR</td></tr>
-                    <tr><td>Oakridge Paper Co</td><td class="mono">$615.20</td><td class="mono">$615.20</td><td class="st-dup">DUPLICATE</td></tr>
-                    <tr><td>Summit Hardware</td><td class="mono">&mdash;</td><td class="mono">$219.40</td><td class="st-miss">UNMATCHED</td></tr>
-                  </tbody>
-                </table>
-              </div>
-              <p class="proof-caption mono">Illustrative sample data &middot; Try synthetic Q1/Q2 batches or your own CSVs in the live workbench</p>
-            </div>
-          </div>
-        </article>
+      <div class="shell evidence-strip" aria-label="Current accomplishments">
+        <div><strong>8</strong><span>working browser experiments in the public alpha</span></div>
+        <div><strong>4</strong><span>labs composed inside Flow Foundry workflows, plus TerraScope spatial composition</span></div>
+        <div><strong>0 B</strong><span>workflow data egress in deterministic runs (initial same-origin downloads reported separately)</span></div>
+        <div><strong>0</strong><span>paid AI calls required to run any demonstration or replay a saved workflow</span></div>
       </div>
     </section>
 
-    <!-- Registry Catalog -->
+    <!-- Catalog -->
     <section id="catalog" class="catalog-band" aria-labelledby="catalog-title">
       <div class="shell">
         <div class="band-head">
-          <h2 id="catalog-title">Laboratory Catalog</h2>
-          <p>Published laboratories declared in the workspace manifest. Only active, runnable experiments appear here &mdash; zero placeholders.</p>
+          <h2 id="catalog-title">Find a useful experiment</h2>
+          <p>Start with an outcome, not an engine name. Every card explains what you can do, who it helps and what you will learn. Each experiment opens with a one-minute guided walkthrough using built-in synthetic data &mdash; no account, API key or upload required.</p>
         </div>
 
-        <div class="filter-row" role="group" aria-label="Filter catalog">
+        <div class="filter-row" role="group" aria-label="Filter experiments by lane">
           <button type="button" class="filter-btn is-active" data-filter="all" aria-pressed="true">All</button>
-          <button type="button" class="filter-btn" data-filter="automation" aria-pressed="false">Automation</button>
-          <button type="button" class="filter-btn" data-filter="curiosity" aria-pressed="false">Curiosity</button>
+          <button type="button" class="filter-btn" data-filter="automation" aria-pressed="false">Practical automation</button>
+          <button type="button" class="filter-btn" data-filter="curiosity" aria-pressed="false">Curiosity &amp; science</button>
         </div>
 
         <div id="catalog-list" class="catalog-grid" aria-live="polite">
           <!-- WASMTASTIC_CATALOG_SSR -->
         </div>
+        <p class="catalog-footnote">Not sure where to begin? Read the <a href="/guide/">Getting Started guide</a>, or browse the <a href="/docs/">documentation hub</a> for user guides and technical references.</p>
       </div>
     </section>
 
-    <!-- Dual Research Lanes -->
+    <!-- Lanes -->
     <section id="lanes" class="lanes-band" aria-labelledby="lanes-title">
       <div class="shell lanes-grid">
         <div class="lane-col">
-          <p class="lane-kicker">Lane 01 &middot; Practical</p>
-          <h2 id="lanes-title">Small-Business Automation</h2>
-          <p>Local-first tools built to keep sensitive business data inside your browser and cut recurring SaaS and inference spend.</p>
+          <p class="lane-kicker">Lane 01 &middot; Practical automation</p>
+          <h2 id="lanes-title">Practical automation</h2>
+          <p>Local-first tools built to keep sensitive business data inside the browser and reduce recurring software and inference spend.</p>
           <ul class="lane-list">
-            <li><strong>Data Auditing:</strong> DuckDB-Wasm &amp; PGlite SQL over local CSV and Parquet exports</li>
-            <li><strong>Scheduling &amp; Rules:</strong> Z3 constraint solving for rosters, routes, and pricing checks</li>
-            <li><strong>Media &amp; Images:</strong> Photon &amp; FFmpeg.wasm batch asset preparation without uploads</li>
-            <li><strong>Document Triage:</strong> ONNX Runtime Web classifiers and redaction with WebGPU fallback</li>
+            <li><strong><a href="/experiments/agentforge/">AgentForge</a>:</strong> invoice-to-purchase-order reconciliation with an exception list.</li>
+            <li><strong><a href="/experiments/local-audit-desk/">Local Audit Desk</a>:</strong> plain SQL analysis over CSV, JSON and Parquet exports.</li>
+            <li><strong><a href="/experiments/pixel-foundry/">Pixel Foundry</a>:</strong> batch photo resizing, compression and repeatable recipes.</li>
+            <li><strong><a href="/experiments/papersignal/">Paper Signal</a>:</strong> local invoice/scan reading, field review and safe redaction.</li>
+            <li><strong><a href="/experiments/flow-foundry/">Flow Foundry</a>:</strong> connect labs into approval-gated, replayable workflows.</li>
           </ul>
+          <p class="lane-more"><a href="/guide/#pick">Which experiment should I try? &rarr;</a></p>
         </div>
 
         <div class="lane-col lane-curiosity">
-          <p class="lane-kicker">Lane 02 &middot; Curiosity</p>
-          <h2 class="lane-h2">Science &amp; Creative Computing</h2>
-          <p>Explorations built because they are genuinely interesting &mdash; no manufactured business justification required.</p>
+          <p class="lane-kicker">Lane 02 &middot; Curiosity &amp; science</p>
+          <h2 class="lane-h2">Curiosity &amp; science</h2>
+          <p>Questions worth exploring for their own sake, plus tools that help people reason about schedules, places and living systems.</p>
           <ul class="lane-list">
-            <li><strong>Bioacoustics:</strong> Local dawn-chorus spectrograms and WebAudio field listening</li>
-            <li><strong>Fluid Dynamics:</strong> Real-time lattice Boltzmann and vortex studies in WebGPU / WASM</li>
-            <li><strong>Physics &amp; A-Life:</strong> Deterministic Rapier simulations and cellular ecosystems</li>
-            <li><strong>Programmable CAD &amp; Emulation:</strong> Replicad / OpenCascade.js and browser-hosted v86</li>
+            <li><strong><a href="/experiments/constraint-engine/">Constraint Engine</a>:</strong> build a staff roster, or see exactly why rules conflict.</li>
+            <li><strong><a href="/experiments/emergence-lab/">Emergence Lab</a>:</strong> run a seeded artificial ecosystem and compare outcomes.</li>
+            <li><strong><a href="/experiments/terrascope/">TerraScope</a>:</strong> inspect local map data and run browser-native spatial analysis.</li>
+            <li><strong>Coming later:</strong> more small experiments in computational science, media and local-first tools &mdash; added only when they are genuinely runnable.</li>
           </ul>
+          <p class="lane-more"><a href="/vision/">Read about the longer-term direction &rarr;</a></p>
         </div>
       </div>
     </section>
@@ -248,11 +443,15 @@
       <div>
         <p class="footer-brand">WASM<span class="brand-slash">//</span>TASTIC</p>
         <p class="footer-copy">
-          An experimental computing lab under <strong>Elastic Banana</strong>. Currently in public alpha.
+          An experimental computing laboratory under <strong>Elastic Banana</strong>. Currently in public alpha.
           Practical small-business guides and playbooks live at <strong>AI Small Business Guru</strong>.
         </p>
       </div>
       <div class="footer-meta">
+        <a href="/guide/">Getting Started Guide</a>
+        <a href="/vision/">Vision &amp; Architecture</a>
+        <a href="/docs/">Documentation Hub</a>
+        <a href="/reference/">Technical Reference</a>
         <a href="/runtime/ai-config/">AI Runtime Config</a>
         <a href="https://github.com/hmarquardt/wasmtastic" rel="noopener">GitHub Repository</a>
         <a href="/version.json">Build Version</a>

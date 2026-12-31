@@ -22,5 +22,13 @@
   },
   "identity": {
     "themeSummary": "Vintage survey maps, scientific atlases and field notebooks: warm cartographic paper (#F4ECD9 / #FBF6EA) and deep forest green (#1F3B31), petrol blue (#204B58) graticules, ochre (#C58A3C) and rust (#A95335) stamps; Playfair Display editorial display, IBM Plex Sans body, Space Mono data"
-  }
+  },
+  "plainPurpose": "Explore local map data and run spatial analysis — classification, buffers, joins, distances and overlays — without an online map service.",
+  "whoItHelps": "Planners, analysts, educators and field researchers working with locations, service areas or observations.",
+  "youWillLearn": "How to inspect map layers and attributes, how point-in-polygon and distance analysis work, and why projection and measurement choices matter.",
+  "useCases": [
+    "Assign synthetic customers to service territories and total value by zone.",
+    "Measure how far observation points are from the nearest waterway.",
+    "Filter features by area and attributes, then export a result map or GeoJSON."
+  ]
 }

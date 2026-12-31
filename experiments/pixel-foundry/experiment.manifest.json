@@ -21,5 +21,13 @@
   },
   "identity": {
     "themeSummary": "Analog darkroom and industrial print studio: warm photographic black (#1A1714), cream contact-sheet paper (#F1E9DA), oxide red (#A33B2A), muted brass (#B08D57), Playfair Display + Archivo + Space Mono"
-  }
+  },
+  "plainPurpose": "Resize, compress and tone a batch of photographs with a repeatable recipe — without uploading them.",
+  "whoItHelps": "Online sellers, marketers, creators and web publishers preparing product or article photos.",
+  "youWillLearn": "How batch image processing works, how file size, appearance and quality trade off, and how to reuse a recipe on new batches.",
+  "useCases": [
+    "Prepare square, compressed product photos for an online shop.",
+    "Shrink and strip metadata from a folder of web images.",
+    "Compare a recipe preview before processing the full batch."
+  ]
 }

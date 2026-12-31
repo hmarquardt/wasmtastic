@@ -27,6 +27,8 @@
   <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-flowfoundry.png" />
   <meta name="twitter:image:alt" content="WASM//TASTIC — Flow Foundry visual workflow patchbay" />
 
+  <link rel="stylesheet" href="/assets/lib/workbench-kit/onboarding.css" />
+
   <link rel="stylesheet" href="/experiments/flow-foundry/styles.css" />
 </head>
 <body>
@@ -60,6 +62,63 @@
   </header>
 
   <main id="main" class="ff-wrap">
+    <section class="wt-onboarding" id="first-run" data-wt-onboarding data-onboarding-key="flow-foundry" aria-labelledby="first-run-title">
+      <div class="wt-ob-head">
+        <div>
+          <p class="wt-ob-kicker mono">FIRST TIME HERE? · NO ACCOUNT, KEY OR UPLOAD REQUIRED</p>
+          <h2 id="first-run-title">Try Flow Foundry in one minute</h2>
+          <p class="wt-ob-lead">Run the complete synthetic accounts-payable workflow and watch nodes, approval, branches and outputs come to life.</p>
+        </div>
+        <button type="button" class="wt-ob-toggle" data-onboarding-toggle aria-expanded="true" aria-controls="first-run-body">Hide guidance</button>
+      </div>
+      <div class="wt-ob-body" id="first-run-body" data-onboarding-body>
+        <div class="wt-ob-grid">
+          <article class="wt-ob-card">
+            <h3>What this does</h3>
+            <p>Flow Foundry connects browser-native labs into typed, bounded workflows. Each node is a versioned capability with declared inputs/outputs; connections must type-match; a human approval gate pauses execution where judgment is required; every run emits an inspectable receipt.</p>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Why you might use it</h3>
+            <ul><li>See how separate labs compose into a repeatable invoice-to-reconciliation process.</li><li>Pause for human review of extracted document fields before money decisions.</li><li>Export a portable workflow definition and replay it later on fresh documents without AI inference.</li></ul>
+          </article>
+          <article class="wt-ob-card wt-ob-action">
+            <h3>Try it now</h3>
+            <p>Run the bundled accounts-payable template: five synthetic documents pass through Paper Signal extraction, pause at a human verification checkpoint, then continue through AgentForge reconciliation, a Local Audit Desk SQL branch and a consolidated export. The guided demo will explain the pause and approve the synthetic sample to complete the run.</p>
+            <button type="button" class="wt-ob-primary" data-walkthrough-start>Run the full accounts-payable workflow</button>
+            <p class="wt-ob-status" data-walkthrough-status role="status" aria-live="polite">Ready. Uses bundled synthetic documents and local engines — no upload, account or AI key needed.</p>
+          </article>
+        </div>
+        <div class="wt-ob-followup" data-walkthrough-followup>
+          <article class="wt-ob-card">
+            <h3>What just happened?</h3>
+            <div class="wt-ob-result" data-walkthrough-result>Run the demonstration above to see the completed workflow, branch results, approval and outputs explained here.</div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Try something different</h3>
+            <p>Switch to the <strong>Spatial Coverage — TerraScope → Local Audit SQL</strong> template and run it. It shows the same pattern with completely different capabilities: TerraScope classification feeds a Local Audit Desk SQL summary and an analysis export — territory totals appear as five SQL rows including Unmatched.</p>
+            <button type="button" class="wt-ob-secondary" data-walkthrough-variant>Run the TerraScope → Local Audit SQL template</button>
+            <p class="wt-ob-variant-status" data-walkthrough-variant-status role="status" aria-live="polite">Run the main demonstration first, then try this variation.</p>
+            <div class="wt-ob-variant-out" data-walkthrough-variant-out hidden><div class="wt-ob-variant-result" data-walkthrough-variant-result></div></div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Use your own data</h3>
+            <p>Flow Foundry accepts a starter template, an imported portable workflow JSON, or graphs you build from the 14 capability contracts. Template inputs are bundled synthetic documents (or replace them with local PDF/PNG/JPEG/WebP files, max 12, 20 MiB each). Outputs include per-stage status and telemetry, artifact hashes, traceable human approvals, downloadable workflow JSON, execution receipt JSON and consolidated JSON/CSV bundles. Local files stay in the tab; workflow data egress is 0 B.</p>
+          </article>
+        </div>
+        <details class="wt-ob-guide" id="user-guide">
+          <summary>User guide: inputs, outputs, reading results, limits &amp; troubleshooting</summary>
+          
+    <p><strong>Nodes and connections:</strong> each card on the patchbay is a capability (for example “Paper Signal extract”, “Human approval”, “AgentForge reconcile”). Output ports on the right connect to compatible input ports on the left; colours/labels show artifact types. Invalid or cyclic connections are rejected before the graph changes. Click a node to inspect its contract, limits and parameters.</p>
+    <p><strong>Step by step:</strong> pick a template; inspect or edit the graph; press <strong>Validate graph</strong>; press <strong>Run workflow</strong>. If a human approval node is reached, execution pauses — review the values, tick the confirmation box and press <strong>Approve &amp; resume</strong> (or reject/cancel). When finished, inspect the execution receipt, stage table, artifact transfers, ground-truth check and downloads; export the portable workflow JSON to reuse.</p>
+    <p><strong>What the branches do:</strong> in the accounts-payable template, AgentForge produces reconciliation rows. One branch formats exceptions; another runs a read-only DuckDB SQL query summarising vendor totals; the export node merges everything into files. The ground-truth panel compares results against independent synthetic expectations, not against real invoices.</p>
+    <p><strong>Limits and honest boundaries:</strong> deterministic execution makes zero AI calls and emits 0 B workflow data egress; self-hosted engines/assets download same-origin and are listed separately in the receipt. Workflows are bounded to 24 nodes, 64 edges and per-node time/size limits. Synthetic documents are fictional; a passing run proves the workflow follows its rules, not that a real invoice is valid. Optional AI drafting is experimental, intercept-tested and requires manual review/apply; it never runs a workflow automatically.</p>
+    <p><strong>Troubleshooting:</strong> if <strong>Run workflow</strong> is disabled or errors, either graph validation failed (see the validation list), a required input is unbound, or a parameter is invalid. If a stage pauses, look for the approval panel below the run controls. Rejection or cancellation blocks downstream stages and is reported in the receipt; press <strong>Reset status</strong> or reset the template to start again.</p>
+  
+        </details>
+        <p class="wt-ob-docs"><a href="/guide/">Getting Started guide</a> · <a href="/docs/">All documentation</a> · <a href="/reference/">Technical reference</a> · <a href="/vision/">Why WASMtastic</a></p>
+      </div>
+    </section>
+
     <!-- 01 Patchbay -->
     <section class="ff-sheet" aria-labelledby="patchbay-title">
       <div class="ff-sheet-head">
@@ -161,6 +220,7 @@
           <p class="ff-status" id="ff-run-status" role="status" aria-live="polite">Idle. No inference calls are made to execute a workflow.</p>
           <div class="ff-run-limits mono" id="ff-run-limits">—</div>
 
+          <details class="wt-help-box" data-wt-context-help><summary>How to read nodes, approval pauses and the receipt</summary><p>Each node is a typed capability; connections only form when output and input types match. A yellow review pause blocks all downstream nodes until a human reviews the values and approves or rejects. The receipt records every stage status, timing, artifact hash and transfer, plus same-origin asset downloads separately from 0 B workflow data egress. Ground-truth checks compare synthetic results against independent expectations; passing means the demo follows its rules, not that a real invoice is correct.</p></details>
           <div class="ff-approval-panel" id="ff-approval-panel" hidden>
             <div class="ff-panel-head">
               <h3>Human verification checkpoint</h3>
@@ -188,6 +248,7 @@
         <h2 id="receipt-title">Execution receipt &amp; transparency</h2>
         <span class="ff-sheet-meta mono" id="ff-receipt-meta">no run yet</span>
       </div>
+      <p class="wt-context-help" data-wt-context-help><strong>Downloads:</strong> the receipt JSON captures provenance, telemetry and network boundaries for this run; export bundles are generated locally only after the terminal export stage succeeds. Button states reflect prerequisites — a disabled download means no matching output exists yet.</p>
       <div class="ff-receipt-actions">
         <button type="button" class="ff-btn ff-btn-small" id="btn-download-receipt" disabled>Download receipt JSON</button>
         <span class="ff-card-note" id="ff-receipt-status">Run the workflow to populate per-stage telemetry, artifact transfers, approvals and provenance.</span>

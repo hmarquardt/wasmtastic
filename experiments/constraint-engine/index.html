@@ -27,6 +27,8 @@
   <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-constraintengine.png" />
   <meta name="twitter:image:alt" content="WASM//TASTIC — Constraint Engine staff scheduling workbench" />
 
+  <link rel="stylesheet" href="/assets/lib/workbench-kit/onboarding.css" />
+
   <link rel="stylesheet" href="/experiments/constraint-engine/styles.css" />
 </head>
 <body>
@@ -62,6 +64,62 @@
   </header>
 
   <main id="main" class="ce-wrap">
+    <section class="wt-onboarding" id="first-run" data-wt-onboarding data-onboarding-key="constraint-engine" aria-labelledby="first-run-title">
+      <div class="wt-ob-head">
+        <div>
+          <p class="wt-ob-kicker mono">FIRST TIME HERE? · NO ACCOUNT, KEY OR UPLOAD REQUIRED</p>
+          <h2 id="first-run-title">Try Constraint Engine in one minute</h2>
+          <p class="wt-ob-lead">Generate a staff schedule from hard rules and preferences — then see what happens when a requirement becomes impossible.</p>
+        </div>
+        <button type="button" class="wt-ob-toggle" data-onboarding-toggle aria-expanded="true" aria-controls="first-run-body">Hide guidance</button>
+      </div>
+      <div class="wt-ob-body" id="first-run-body" data-onboarding-body>
+        <div class="wt-ob-grid">
+          <article class="wt-ob-card">
+            <h3>What this does</h3>
+            <p>Constraint Engine translates business rules (coverage, skills, supervisor presence, availability, hour limits, rest) and soft preferences into a Z3 solver model, finds a roster, and independently validates it or explains the conflicting rules.</p>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Why you might use it</h3>
+            <ul><li>Build a weekly rota for a small shop around part-time availability.</li><li>Test whether a new staffing rule makes an existing schedule impossible before publishing it.</li><li>Understand trade-offs between preferences and coverage instead of manually juggling spreadsheets.</li></ul>
+          </article>
+          <article class="wt-ob-card wt-ob-action">
+            <h3>Try it now</h3>
+            <p>Solve the bundled synthetic coffee-shop week. The roster covers every opening and closing shift while respecting availability, skills and supervisor rules, and reports whether it is proven optimal.</p>
+            <button type="button" class="wt-ob-primary" data-walkthrough-start>Generate the coffee-shop roster</button>
+            <p class="wt-ob-status" data-walkthrough-status role="status" aria-live="polite">Ready. Uses a bundled synthetic scenario; solving runs locally with no account or data upload.</p>
+          </article>
+        </div>
+        <div class="wt-ob-followup" data-walkthrough-followup>
+          <article class="wt-ob-card">
+            <h3>What just happened?</h3>
+            <div class="wt-ob-result" data-walkthrough-result>Run the demonstration above to see the roster status, coverage and what the solver proved explained in plain language.</div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Try something different</h3>
+            <p>Load the <strong>Infeasible Friday</strong> scenario and solve it. Closing needs three barista-qualified people, but only two qualified employees are available for the whole closing shift. The solver will prove no valid roster exists and list the conflicting hard rules — it will not silently relax them.</p>
+            <button type="button" class="wt-ob-secondary" data-walkthrough-variant>Try the impossible Friday scenario</button>
+            <p class="wt-ob-variant-status" data-walkthrough-variant-status role="status" aria-live="polite">Run the main demonstration first, then try this variation.</p>
+            <div class="wt-ob-variant-out" data-walkthrough-variant-out hidden><div class="wt-ob-variant-result" data-walkthrough-variant-result></div></div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Use your own data</h3>
+            <p>Accepted inputs are a declarative rules file (shift templates, skills, supervisor and hour rules) and a separate weekly input (employees, availability, fixed assignments, preferences). Both can be edited in the collapsible model editors, exported/imported as JSON, or solved from the built-in scenarios. Outputs are the roster timetable, coverage and hours tables, preference satisfaction, objective/proof details, independent validation, CSV export, printable roster and portable model files. Nothing is uploaded.</p>
+          </article>
+        </div>
+        <details class="wt-ob-guide" id="user-guide">
+          <summary>User guide: inputs, outputs, reading results, limits &amp; troubleshooting</summary>
+          
+    <p><strong>What the words mean:</strong> a <em>hard constraint</em> must always hold, such as covering a shift or respecting availability; a <em>soft preference</em> is desirable but can be traded against other soft goals. <strong>Feasible</strong> means a roster satisfies all hard rules. <strong>Proven optimal</strong> means no roster with a better weighted score exists within the given rules and time limit. <strong>Infeasible</strong> means Z3 proved that no roster can satisfy all hard rules; mandatory rules are never relaxed automatically.</p>
+    <p><strong>Step by step:</strong> pick a scenario; press <strong>Solve roster</strong>; read the status banner, summary tiles, timetable, coverage, hours per employee and preference panel. The independent validation panel checks the roster separately from Z3. You can manually reassign or remove one employee and revalidate; manual edits are <strong>not</strong> solver-proven optimal. Use <strong>Export model bundle</strong> to save rules + weekly input together, or export them separately and import updated availability later. Optional AI drafting is separate, reviewed and manually applied before solving.</p>
+    <p><strong>Reading results honestly:</strong> a successful solve is a schedule that satisfies the model you entered, not legal or labour-compliance advice. Preferences show satisfied/unsatisfied trade-offs; weighted objective points are relative to the configured weights, not money or real-world utility. A time-out or unknown result is not a proof of anything. Synthetic scenarios and names are fictional.</p>
+    <p><strong>Limits and troubleshooting:</strong> this route requires cross-origin isolation (<code>SharedArrayBuffer</code>) for Z3 pthreads; if unavailable, the page explains the error and does not fake a result. The solver time limit is bounded (100–30,000 ms) and can be cancelled. If solve is disabled or errors, check for invalid rules/inputs, missing skills, contradictory fixed assignments or a timeout; the conflict panel lists the specific conflicting constraints and possible explicit edits.</p>
+  
+        </details>
+        <p class="wt-ob-docs"><a href="/guide/">Getting Started guide</a> · <a href="/docs/">All documentation</a> · <a href="/reference/">Technical reference</a> · <a href="/vision/">Why WASMtastic</a></p>
+      </div>
+    </section>
+
     <!-- 01 Scenario & solve console -->
     <section class="ce-sheet" aria-labelledby="console-title">
       <div class="ce-sheet-head">
@@ -92,6 +150,7 @@
         <div class="ce-validation-badge mono" id="validation-badge">Not yet validated</div>
       </div>
 
+      <details class="wt-help-box" data-wt-context-help><summary>What the solver status and proof mean</summary><p><strong>Proven optimal</strong> means a schedule satisfies every hard rule and no better weighted score was found within the configured time limit. <strong>Feasible</strong> means hard rules are satisfied but optimality was not proven. <strong>Infeasible</strong> means Z3 proved no schedule can satisfy all hard constraints; the conflict panel names the conflicting rules and suggests explicit edits rather than silently relaxing them. <strong>Manual edits</strong> are revalidated for hard-rule feasibility but lose any optimality proof. Export stays disabled until a feasible schedule exists.</p></details>
       <div class="ce-conflict-panel" id="conflict-panel" hidden>
         <div class="ce-conflict-head">
           <h3>Hard constraints conflict</h3>
@@ -160,6 +219,7 @@
           </div>
           <div id="objective-panel" class="ce-objective-list"></div>
           <p class="ce-card-note" id="proof-note">No solve yet.</p>
+          <p class="wt-context-help" data-wt-context-help><strong>Reading the objective:</strong> weighted preference points are relative to the weights in the rules, not money. Hard constraints never contribute to score; they must be satisfied. A timetable with no violations is feasible for the model you entered — check the rules and availability against reality before publishing.</p>
         </div>
         <div class="ce-panel">
           <div class="ce-panel-head">

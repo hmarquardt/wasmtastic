@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#1B2420" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Technical Reference — WASMtastic</title>
+  <meta name="description" content="WASMtastic technical reference: browser execution engines, capability contracts, security and network boundaries, reproducibility, benchmark methodology, limits and deeper engineering records." />
+  <link rel="canonical" href="https://wasmtastic.elasticbanana.com/reference/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%231B2420%22%2F%3E%3Cpath%20d%3D%22M6%209h3.5l2.5%2010%203-8%203%208%202.5-10H24l-4.5%2015h-3.5l-2-5.5-2%205.5h-3.5z%22%20fill%3D%22%2391C99A%22%2F%3E%3C%2Fsvg%3E" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="WASM//TASTIC" />
+  <meta property="og:title" content="Technical Reference — WASMtastic" />
+  <meta property="og:description" content="Engines, capability contracts, security boundaries and reproducibility notes for the WASMtastic public alpha." />
+  <meta property="og:url" content="https://wasmtastic.elasticbanana.com/reference/" />
+  <meta property="og:image" content="https://wasmtastic.elasticbanana.com/assets/og-wasmtastic.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WASM//TASTIC — Technical Reference" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Technical Reference — WASMtastic" />
+  <meta name="twitter:description" content="Engines, capability contracts, security boundaries and reproducibility notes for the WASMtastic public alpha." />
+  <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-wasmtastic.png" />
+  <meta name="twitter:image:alt" content="WASM//TASTIC — Technical Reference" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="shell header-bar">
+      <a class="brand" href="/" aria-label="WASM//TASTIC home">
+        <svg class="brand-bars" viewBox="0 0 46 34" width="46" height="34" aria-hidden="true">
+          <rect x="0" y="0" width="5" height="34" fill="#91C99A" />
+          <rect x="7" y="0" width="2" height="34" fill="#E8E5D9" />
+          <rect x="11" y="0" width="7" height="34" fill="#91C99A" />
+          <rect x="20" y="0" width="2" height="34" fill="#E8E5D9" />
+          <rect x="24" y="0" width="5" height="34" fill="#C77957" />
+          <rect x="31" y="0" width="2" height="34" fill="#E8E5D9" />
+          <rect x="35" y="0" width="11" height="34" fill="#D4A366" />
+        </svg>
+        <span class="brand-wordmark">WASM<span class="brand-slash">//</span>TASTIC</span>
+      </a>
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/guide/">Getting Started</a>
+        <a href="/#catalog">Experiments</a>
+        <a href="/vision/">Vision</a>
+        <a href="/docs/">Docs</a>
+        <a href="/reference/" aria-current="page">Reference</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="doc-page">
+    <div class="shell doc-shell">
+      <header class="doc-hero">
+        <p class="doc-kicker mono">LEVEL 3 · TECHNICAL REFERENCE</p>
+        <h1>Technical reference</h1>
+        <p class="doc-lead">
+          A concise map of how WASMtastic runs, what it depends on, where its security boundaries are,
+          and how measurements are produced. Start with the <a href="/guide/">Getting Started guide</a>
+          unless you are here to audit or extend the work.
+        </p>
+        <p class="doc-meta mono">Public alpha · source &amp; deployment records live in the repository · no paid inference</p>
+      </header>
+
+      <nav class="doc-toc" aria-label="On this page">
+        <p class="mono">ON THIS PAGE</p>
+        <ol>
+          <li><a href="#platform">Execution platform &amp; hosting</a></li>
+          <li><a href="#engines">Engines, assets &amp; licenses</a></li>
+          <li><a href="#contracts">Workflow &amp; capability contracts</a></li>
+          <li><a href="#security">Security, privacy &amp; network boundaries</a></li>
+          <li><a href="#reproducibility">Reproducibility &amp; benchmark methodology</a></li>
+          <li><a href="#limits">Resource limits &amp; failure modes</a></li>
+          <li><a href="#records">Deeper engineering records</a></li>
+        </ol>
+      </nav>
+
+      <section id="platform" class="article-section" aria-labelledby="platform-title">
+        <h2 id="platform-title">1. Execution platform &amp; hosting</h2>
+        <ul class="doc-list">
+          <li><strong>Static-first architecture:</strong> the site is built as static HTML, CSS, JavaScript and self-hosted binary assets. A small Cloudflare Worker applies security headers, canonical redirects and environment separation.</li>
+          <li><strong>Browser execution:</strong> computations run in the browser main thread or in dedicated module workers. WebAssembly is used where a self-hosted engine fits; JavaScript handles interfaces, parsing and some complete engines.</li>
+          <li><strong>Cross-origin isolation:</strong> Constraint Engine alone receives route-scoped <code>COOP: same-origin</code> and <code>COEP: require-corp</code> so Z3 can use <code>SharedArrayBuffer</code>. Other labs do not require or receive those headers.</li>
+          <li><strong>Build environments:</strong> preview builds are <code>noindex</code> with zero analytics; production builds are indexable, include first-party CFLab Analytics on public pages only, and are released solely through gated CI (<code>production.yml</code>).</li>
+          <li><strong>Public metadata:</strong> <code>/registry.json</code> describes experiments and capabilities; <code>/version.json</code> records the deployed commit and environment.</li>
+        </ul>
+      </section>
+
+      <section id="engines" class="article-section" aria-labelledby="engines-title">
+        <h2 id="engines-title">2. Engines, self-hosted assets &amp; licenses</h2>
+        <div class="guide-table-wrap">
+          <table class="guide-table">
+            <thead>
+              <tr><th scope="col">Experiment</th><th scope="col">Runtime engine(s)</th><th scope="col">Key dependencies &amp; license notes</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">AgentForge (WT-001)</th><td>Fixed 4-stage pipeline in an isolated worker; custom 895 B 64-bit integer WASM core + JavaScript mirror.</td><td>Project source under MITNC-1.0. Exact integer cents; no arbitrary code. WASM and JS are benchmarked against each other honestly.</td></tr>
+              <tr><th scope="row">Local Audit Desk (WT-002)</th><td>DuckDB-Wasm 1.29.0 / DuckDB 1.1.1 in a sandboxed worker with read-only SQL policy.</td><td>MIT; Apache Arrow/FlatBuffers/tslib notices preserved. Self-hosted core WASM (gzip) and pinned signed parquet/json extensions.</td></tr>
+              <tr><th scope="row">Pixel Foundry (WT-003)</th><td>Native Canvas decode/encode/geometry in isolated workers; Photon 0.3.3 (Rust/WASM) for tone and sharpening.</td><td>Photon is Apache-2.0. Native operations remain available where Photon is not needed.</td></tr>
+              <tr><th scope="row">Constraint Engine (WT-004)</th><td>Z3 5.5.0 compiled to WebAssembly with pthreads in an isolated worker; route-scoped COOP/COEP.</td><td>Z3 MIT; async-mutex MIT; 40.5 MB raw WASM delivered as a gzip asset under the 25 MiB per-asset hosting limit. Manual edits are independently revalidated.</td></tr>
+              <tr><th scope="row">Emergence Lab (WT-005)</th><td>Custom Rust/WASM fixed-step simulation core (46,410 B) in an isolated worker; Canvas 2D renderer.</td><td>Project source under MITNC-1.0; no third-party Rust crates. Deterministic seeded RNG and replay verification.</td></tr>
+              <tr><th scope="row">Paper Signal (WT-006)</th><td>ONNX Runtime Web 1.22.0 (WebGPU preferred, single-threaded WASM fallback), PDF.js 4.10.38, PP-OCRv5 mobile ONNX models, project-trained synthetic text classifier.</td><td>ORT MIT; PDF.js Apache-2.0; models Apache-2.0 / project source as documented in model provenance. Same-origin SHA-256-verified asset loading on explicit initialization.</td></tr>
+              <tr><th scope="row">Flow Foundry (WT-007)</th><td>Typed DAG orchestration in the browser; narrow adapters reuse the workers/WASM of the other labs.</td><td>Project source MITNC-1.0; 14 capability contracts with reproducible SHA-256 artifact digests; no arbitrary code nodes.</td></tr>
+              <tr><th scope="row">TerraScope (WT-008)</th><td>DuckDB Spatial v1.1.1 (<code>wasm_eh</code>) extension on DuckDB-Wasm in a dedicated sandboxed worker; Canvas 2D offline map.</td><td>Spatial extension MIT, 22,808,679 B raw, SHA-256 <code>1d5f88e1…6103d</code> verified at build and runtime. Bundled GEOS LGPL-2.1, GDAL MIT, PROJ MIT, Expat MIT, OpenSSL Apache-2.0 notices preserved.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small-note">Full license texts live in <code>third_party/licenses/</code> and are summarised in the repository&rsquo;s THIRD-PARTY-NOTICES. No CDN is used for runtime engines, models or fonts.</p>
+      </section>
+
+      <section id="contracts" class="article-section" aria-labelledby="contracts-title">
+        <h2 id="contracts-title">3. Workflow &amp; capability contracts</h2>
+        <p>
+          Flow Foundry workflows use schema <code>wasmtastic.flow-workflow/v0.1</code>. A workflow is a directed
+          acyclic graph of nodes referencing versioned capabilities, with typed connections and bounded settings.
+          No document bytes, extracted values, user filenames or executable code are embedded.
+        </p>
+        <ul class="doc-list">
+          <li><strong>Typed ports:</strong> for example <code>document-batch</code>, <code>extracted-documents</code>, <code>approved-records</code>, <code>analysis-table</code>, <code>spatial-dataset</code>, <code>export-bundle</code>. Port types must match exactly.</li>
+          <li><strong>Bounded execution:</strong> maximum 24 nodes and 64 edges; per-node duration/input/output limits; graph-level active-time budget; cancellation terminates workers; failure blocks descendants.</li>
+          <li><strong>Integrity:</strong> every capability carries SHA-256 digests over the reused artifact files; generated digest file is verified by unit tests for drift.</li>
+          <li><strong>Human approval:</strong> an approval node pauses until a reviewer explicitly confirms or rejects. Downstream nodes cannot run while paused.</li>
+          <li><strong>Receipts:</strong> <code>wasmtastic.flow-receipt/v0.1</code> records node states, timings, artifact hashes, transfers, approvals, initialization asset downloads and a deterministic replay signature.</li>
+        </ul>
+        <p>Individual labs use their own declarative recipe schemas (for example <code>wasmtastic.terrascope-recipe/v0.1</code>, <code>wasmtastic.papersignal-recipe/v0.1</code>, <code>wasmtastic.pixelfoundry-recipe/v0.1</code>) with strict local validation and no embedded data.</p>
+      </section>
+
+      <section id="security" class="article-section" aria-labelledby="security-title">
+        <h2 id="security-title">4. Security, privacy &amp; network boundaries</h2>
+        <ul class="doc-list">
+          <li><strong>Content-Security-Policy:</strong> <code>default-src 'none'</code>, self-hosted scripts/styles/fonts, <code>img-src 'self' data:</code>, <code>worker-src 'self'</code>, <code>script-src 'self' 'wasm-unsafe-eval'</code>. No <code>unsafe-eval</code> or <code>unsafe-inline</code>; no external map tile or analytics origins. Whitelisted external connections are limited to the configured OpenRouter BYOK origin (and the CFLab analytics collector on production).</li>
+          <li><strong>Worker sandboxes:</strong> local audit and TerraScope workers replace network APIs with same-origin allowlists; external fetch/WebSocket access is rejected. TerraScope allows only the pinned spatial extension file through its request shim.</li>
+          <li><strong>SQL boundary:</strong> Local Audit Desk validates read-only SQL policy (single SELECT/WITH/DESCRIBE/SHOW/EXPLAIN, no file readers, URLs, write statements or load/attach calls) before execution.</li>
+          <li><strong>Optional AI:</strong> no AI call happens on page load, calculation, analysis or workflow replay. Drafting sends only the visible request text and optional non-data metadata to the provider chosen by the user; keys stay session-scoped. Authenticated OpenRouter is experimental and not live-verified in the alpha; verification intercepts requests and makes zero paid calls.</li>
+          <li><strong>Analytics:</strong> first-party CFLab only, cookieless, 30-minute sessionStorage session, DNT/GPC respected, production-host only, never contains document text, prompts, credentials, keys or workflow rows; clean canonical paths and standard UTM parameters only.</li>
+          <li><strong>Build hygiene:</strong> no Markdown, PDFs (except explicitly synthetic corpus fixtures), environment files or credentials in deployed output; security scan checks credential patterns and build leakage.</li>
+          <li><strong>Secrets:</strong> never embedded in frontend bundles; BYOK keys are user-supplied session values, not owner credentials.</li>
+        </ul>
+      </section>
+
+      <section id="reproducibility" class="article-section" aria-labelledby="reproducibility-title">
+        <h2 id="reproducibility-title">5. Reproducibility &amp; benchmark methodology</h2>
+        <ul class="doc-list">
+          <li><strong>Synthetic ground truth:</strong> fixture generators produce deterministic synthetic data and expected results with an independent implementation (for example Python ray-casting for TerraScope, deterministic seeded simulation for Emergence Lab, synthetic document corpus for Paper Signal). Browser engines are compared against that ground truth.</li>
+          <li><strong>Separate phases:</strong> lazy initialization/download is measured separately from computation and rendering where practical. TerraScope reports engine init once per session, DuckDB query time, wall time including table load/transfer, and OffscreenCanvas rendering in a separate benchmark block.</li>
+          <li><strong>Honest comparative baselines:</strong> AgentForge benchmarks WASM and JavaScript implementations on the same batches and reports the winner, including where JavaScript wins. Constraint Engine compares Z3 against a bounded greedy baseline while preserving infeasibility explanations.</li>
+          <li><strong>Memory honesty:</strong> browser JS heap is reported where exposed. When an engine does not expose its exact WASM linear memory bytes (for example DuckDB-Wasm and ORT Web), the UI states that explicitly rather than inventing a value.</li>
+          <li><strong>Deterministic replay:</strong> Flow Foundry replay signatures hash workflow definitions, inputs, node outputs, transfers and approval decisions while excluding timings and wall-clock timestamps. Emergence Lab verifies seeded replay in two independent workers.</li>
+          <li><strong>Scope of evidence:</strong> results are local headless Chromium measurements on the project&rsquo;s verification environment and synthetic data. They are not cross-browser guarantees or evidence of real-world business/ecological accuracy.</li>
+        </ul>
+      </section>
+
+      <section id="limits" class="article-section" aria-labelledby="limits-title">
+        <h2 id="limits-title">6. Resource limits &amp; failure modes</h2>
+        <ul class="doc-list">
+          <li><strong>File and feature limits:</strong> Local Audit Desk and TerraScope cap uploaded files (for example 15&ndash;20 MiB per file); TerraScope caps 25,000 features per layer, 60,000 total features and 14 layers; Paper Signal accepts 12 documents / 15 MiB each / 12 PDF pages; Pixel Foundry caps 300 images and 40 MP/40 MiB per image; Flow Foundry caps 24 nodes/64 edges and per-node durations.</li>
+          <li><strong>Consent &amp; cancellation:</strong> long-running solves and batches expose explicit cancel actions; cancellation terminates worker threads/engines and marks remaining work skipped or cancelled.</li>
+          <li><strong>Failure reporting:</strong> invalid input, unsupported CRS, missing columns, malformed SQL, expired approval, egress violations or unavailable workers produce explicit error states rather than silent fallback or fabricated success.</li>
+          <li><strong>Browser requirements:</strong> modern browser with module workers, WebAssembly, BigInt, and DecompressionStream for engines such as DuckDB; some optional paths (WebGPU, optional AI provider) depend on device/network support and clearly fall back or remain disabled with an explanation.</li>
+        </ul>
+      </section>
+
+      <section id="records" class="article-section" aria-labelledby="records-title">
+        <h2 id="records-title">7. Deeper engineering records</h2>
+        <p>Detailed architecture notes, release evidence, benchmark results and limitations are versioned with the source:</p>
+        <ul class="doc-link-list">
+          <li><a href="https://github.com/hmarquardt/wasmtastic/blob/main/docs/20-wt-008-terrascope.md" rel="noopener">WT-008 TerraScope technical record</a></li>
+          <li><a href="https://github.com/hmarquardt/wasmtastic/blob/main/docs/19-wt-007-flow-foundry.md" rel="noopener">WT-007 Flow Foundry technical record</a></li>
+          <li><a href="https://github.com/hmarquardt/wasmtastic/blob/main/docs/18-wt-006-paper-signal.md" rel="noopener">WT-006 Paper Signal technical record</a></li>
+          <li><a href="https://github.com/hmarquardt/wasmtastic/blob/main/docs/17-wt-005-emergence-lab.md" rel="noopener">WT-005 Emergence Lab technical record</a></li>
+          <li><a href="https://github.com/hmarquardt/wasmtastic/blob/main/docs/16-wt-004-constraint-engine.md" rel="noopener">WT-004 Constraint Engine technical record</a></li>
+          <li><a href="https://github.com/hmarquardt/wasmtastic/blob/main/docs/15-wt-003-pixel-foundry.md" rel="noopener">WT-003 Pixel Foundry technical record</a></li>
+          <li><a href="https://github.com/hmarquardt/wasmtastic/blob/main/docs/14-wt-002-local-audit-desk.md" rel="noopener">WT-002 Local Audit Desk technical record</a></li>
+          <li><a href="https://github.com/hmarquardt/wasmtastic/blob/main/THIRD-PARTY-NOTICES.md" rel="noopener">Third-party notices and license texts</a></li>
+        </ul>
+        <div class="doc-next">
+          <a class="btn btn-acid" href="/docs/">Documentation Hub</a>
+          <a class="btn btn-wire" href="/vision/">Vision &amp; Architecture</a>
+          <a class="btn btn-wire" href="/guide/">Getting Started</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-grid">
+      <div>
+        <p class="footer-brand">WASM<span class="brand-slash">//</span>TASTIC</p>
+        <p class="footer-copy">An experimental computing laboratory under <strong>Elastic Banana</strong>. Currently in public alpha.</p>
+      </div>
+      <div class="footer-meta">
+        <a href="/">Home</a>
+        <a href="/guide/">Getting Started</a>
+        <a href="/docs/">Documentation Hub</a>
+        <a href="/vision/">Vision &amp; Architecture</a>
+        <a href="/version.json">Build Version</a>
+        <span>Preview environment &middot; noindex &middot; Zero analytics</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#1B2420" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Documentation Hub — WASMtastic</title>
+  <meta name="description" content="WASMtastic documentation in three levels: plain-language Getting Started, task-oriented user guides for every experiment, and technical reference for architecture, engines, contracts, security and measurements." />
+  <link rel="canonical" href="https://wasmtastic.elasticbanana.com/docs/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%231B2420%22%2F%3E%3Cpath%20d%3D%22M6%209h3.5l2.5%2010%203-8%203%208%202.5-10H24l-4.5%2015h-3.5l-2-5.5-2%205.5h-3.5z%22%20fill%3D%22%2391C99A%22%2F%3E%3C%2Fsvg%3E" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="WASM//TASTIC" />
+  <meta property="og:title" content="Documentation Hub — WASMtastic" />
+  <meta property="og:description" content="Three documentation levels: Getting Started, task-oriented User Guides and Technical Reference." />
+  <meta property="og:url" content="https://wasmtastic.elasticbanana.com/docs/" />
+  <meta property="og:image" content="https://wasmtastic.elasticbanana.com/assets/og-wasmtastic.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WASM//TASTIC — Documentation Hub" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Documentation Hub — WASMtastic" />
+  <meta name="twitter:description" content="Three documentation levels: Getting Started, task-oriented User Guides and Technical Reference." />
+  <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-wasmtastic.png" />
+  <meta name="twitter:image:alt" content="WASM//TASTIC — Documentation Hub" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="shell header-bar">
+      <a class="brand" href="/" aria-label="WASM//TASTIC home">
+        <svg class="brand-bars" viewBox="0 0 46 34" width="46" height="34" aria-hidden="true">
+          <rect x="0" y="0" width="5" height="34" fill="#91C99A" />
+          <rect x="7" y="0" width="2" height="34" fill="#E8E5D9" />
+          <rect x="11" y="0" width="7" height="34" fill="#91C99A" />
+          <rect x="20" y="0" width="2" height="34" fill="#E8E5D9" />
+          <rect x="24" y="0" width="5" height="34" fill="#C77957" />
+          <rect x="31" y="0" width="2" height="34" fill="#E8E5D9" />
+          <rect x="35" y="0" width="11" height="34" fill="#D4A366" />
+        </svg>
+        <span class="brand-wordmark">WASM<span class="brand-slash">//</span>TASTIC</span>
+      </a>
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/guide/">Getting Started</a>
+        <a href="/#catalog">Experiments</a>
+        <a href="/vision/">Vision</a>
+        <a href="/docs/" aria-current="page">Docs</a>
+        <a href="/reference/">Reference</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="doc-page">
+    <div class="shell doc-shell">
+      <header class="doc-hero">
+        <p class="doc-kicker mono">DOCUMENTATION HUB · THREE LEVELS</p>
+        <h1>Find the right explanation</h1>
+        <p class="doc-lead">
+          WASMtastic documentation is organised by what you need right now: a plain-language start,
+          task-focused instructions for your experiment, or the technical evidence behind the claims.
+        </p>
+      </header>
+
+      <section class="article-section" aria-labelledby="level1-title">
+        <div class="level-head"><span class="level-chip mono">LEVEL 1</span><h2 id="level1-title">Getting Started</h2></div>
+        <div class="doc-card-grid">
+          <article class="doc-card">
+            <h3><a href="/guide/">Getting Started guide</a></h3>
+            <p>What WebAssembly is in plain language, why browser-native software matters, local versus cloud processing, what optional AI and BYOK mean, how recipes and workflows are saved and reused, privacy boundaries and how to complete a first experiment.</p>
+            <p class="pick-link"><a href="/guide/">Read the guide &rarr;</a></p>
+          </article>
+          <article class="doc-card">
+            <h3><a href="/vision/">Vision &amp; Architecture</a></h3>
+            <p>The research question, philosophy, six organising ideas, architecture, current measured accomplishments, trade-offs and longer-term direction.</p>
+            <p class="pick-link"><a href="/vision/">Read the vision &rarr;</a></p>
+          </article>
+        </div>
+      </section>
+
+      <section class="article-section" aria-labelledby="level2-title">
+        <div class="level-head"><span class="level-chip mono">LEVEL 2</span><h2 id="level2-title">User Guides</h2></div>
+        <p>Each experiment keeps its task-oriented user guide alongside the tool itself. Every guide covers inputs, outputs, how to read the results, feedback/limits and troubleshooting. Most pages also open with a dismissible one-minute walkthrough.</p>
+        <div class="guide-table-wrap">
+          <table class="guide-table">
+            <thead>
+              <tr><th scope="col">Experiment</th><th scope="col">What it helps you do</th><th scope="col">Open</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">AgentForge — Reconcile // Ledger</th><td>Match invoices to purchase orders, review exceptions and save a portable reconciliation policy.</td><td><a href="/experiments/agentforge/#user-guide">User guide</a> · <a href="/experiments/agentforge/#first-run">Walkthrough</a></td></tr>
+              <tr><th scope="row">Local Audit Desk</th><td>Profile local datasets, run explanatory SQL examples and save repeatable SQL workflows.</td><td><a href="/experiments/local-audit-desk/#user-guide">User guide</a> · <a href="/experiments/local-audit-desk/#first-run">Walkthrough</a></td></tr>
+              <tr><th scope="row">Pixel Foundry</th><td>Preview and batch-process images with a reusable recipe, compare sizes and download results.</td><td><a href="/experiments/pixel-foundry/#user-guide">User guide</a> · <a href="/experiments/pixel-foundry/#first-run">Walkthrough</a></td></tr>
+              <tr><th scope="row">Constraint Engine</th><td>Build a staff roster from rules and availability, or inspect why no valid roster exists.</td><td><a href="/experiments/constraint-engine/#user-guide">User guide</a> · <a href="/experiments/constraint-engine/#first-run">Walkthrough</a></td></tr>
+              <tr><th scope="row">Emergence Lab</th><td>Run a seeded artificial ecosystem, inspect organisms and compare experimental runs.</td><td><a href="/experiments/emergence-lab/#user-guide">User guide</a> · <a href="/experiments/emergence-lab/#first-run">Walkthrough</a></td></tr>
+              <tr><th scope="row">Paper Signal</th><td>Read PDFs and scans, review extracted fields, approve or correct values and export redactions.</td><td><a href="/experiments/papersignal/#user-guide">User guide</a> · <a href="/experiments/papersignal/#first-run">Walkthrough</a></td></tr>
+              <tr><th scope="row">Flow Foundry</th><td>Run and inspect a typed multi-step workflow with a human approval pause and portable export.</td><td><a href="/experiments/flow-foundry/#user-guide">User guide</a> · <a href="/experiments/flow-foundry/#first-run">Walkthrough</a></td></tr>
+              <tr><th scope="row">TerraScope</th><td>Inspect local geographic layers, run spatial analysis and read map/ground-truth results.</td><td><a href="/experiments/terrascope/#user-guide">User guide</a> · <a href="/experiments/terrascope/#first-run">Walkthrough</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="article-section" aria-labelledby="level3-title">
+        <div class="level-head"><span class="level-chip mono">LEVEL 3</span><h2 id="level3-title">Technical Reference</h2></div>
+        <p>Architecture, engine provenance, schemas, capability contracts, security boundaries, reproducibility and benchmark methodology. Read this when you want to audit or extend the work, not before your first experiment.</p>
+        <div class="doc-card-grid">
+          <article class="doc-card">
+            <h3><a href="/reference/">On-site Technical Reference</a></h3>
+            <p>Engine inventory and licenses, data-flow and security boundaries, capability contract model, reproducibility and measurement methodology, plus links to the deeper repository documents.</p>
+            <p class="pick-link"><a href="/reference/">Open technical reference &rarr;</a></p>
+          </article>
+          <article class="doc-card">
+            <h3>Repository engineering records</h3>
+            <p>Versioned alongside the experiments in the public repository:</p>
+            <ul class="doc-link-list">
+              <li><a href="https://github.com/hmarquardt/wasmtastic/blob/main/docs/20-wt-008-terrascope.md" rel="noopener">WT-008 TerraScope</a> · <a href="https://github.com/hmarquardt/wasmtastic/blob/main/docs/19-wt-007-flow-foundry.md" rel="noopener">WT-007 Flow Foundry</a></li>
+              <li><a href="https://github.com/hmarquardt/wasmtastic/blob/main/docs/18-wt-006-paper-signal.md" rel="noopener">WT-006 Paper Signal</a> · <a href="https://github.com/hmarquardt/wasmtastic/blob/main/docs/17-wt-005-emergence-lab.md" rel="noopener">WT-005 Emergence Lab</a></li>
+              <li><a href="https://github.com/hmarquardt/wasmtastic/blob/main/docs/16-wt-004-constraint-engine.md" rel="noopener">WT-004 Constraint Engine</a> · <a href="https://github.com/hmarquardt/wasmtastic/blob/main/docs/15-wt-003-pixel-foundry.md" rel="noopener">WT-003 Pixel Foundry</a></li>
+              <li><a href="https://github.com/hmarquardt/wasmtastic/blob/main/docs/14-wt-002-local-audit-desk.md" rel="noopener">WT-002 Local Audit Desk</a> · <a href="https://github.com/hmarquardt/wasmtastic/blob/main/docs/deployment.md" rel="noopener">Deployment runbook</a></li>
+              <li><a href="https://github.com/hmarquardt/wasmtastic/blob/main/THIRD-PARTY-NOTICES.md" rel="noopener">Third-party notices &amp; licenses</a></li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="article-section" aria-labelledby="docs-principles">
+        <h2 id="docs-principles">How these docs stay honest</h2>
+        <ul class="doc-list">
+          <li><strong>Versioned with the code:</strong> user guides live on the experiment page; technical records live in the repository alongside the implementation.</li>
+          <li><strong>One source per fact:</strong> the Getting Started guide explains concepts once; experiments explain their own inputs and outputs; the technical reference links to engine manifests and release notes rather than duplicating them.</li>
+          <li><strong>Plain language first:</strong> every experiment opens with what it does and why it matters before showing technical telemetry.</li>
+          <li><strong>Limits are part of the docs:</strong> synthetic data, estimates, hardware limits and unverified experimental features are labelled where users encounter them.</li>
+        </ul>
+        <div class="doc-next">
+          <a class="btn btn-acid" href="/guide/">Start with Getting Started</a>
+          <a class="btn btn-wire" href="/reference/">Technical Reference</a>
+          <a class="btn btn-wire" href="/vision/">Vision &amp; Architecture</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-grid">
+      <div>
+        <p class="footer-brand">WASM<span class="brand-slash">//</span>TASTIC</p>
+        <p class="footer-copy">An experimental computing laboratory under <strong>Elastic Banana</strong>. Currently in public alpha.</p>
+      </div>
+      <div class="footer-meta">
+        <a href="/">Home</a>
+        <a href="/guide/">Getting Started</a>
+        <a href="/vision/">Vision &amp; Architecture</a>
+        <a href="/reference/">Technical Reference</a>
+        <a href="/version.json">Build Version</a>
+        <span>Preview environment &middot; noindex &middot; Zero analytics</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

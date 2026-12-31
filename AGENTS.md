@@ -103,3 +103,25 @@ Key non-negotiables for deployable phases:
 - Do not stop for repeated owner approval. Use the existing authorized CI deployment mechanism: commit and push to `main`, confirm validation passes, then dispatch `.github/workflows/production.yml` with `deploy_production=true` on `main` and verify the live production URL. Keep `CLOUDFLARE_DEPLOY_ENABLED` disabled unless separately changed by the owner.
 - Preserve automated quality, accessibility, security, secret-hygiene, and WPS checks on every release.
 - Only escalate genuine blockers, new expenses (including paid inference), destructive operations, credential changes, or unrelated infrastructure changes. This standing authorization does not authorize creating accounts/paid services, harvesting credentials, modifying sibling repositories/infrastructure, or automatic social posting.
+
+
+## 10. Permanent UX, Onboarding & Documentation Standard (2026-12-31)
+
+An experiment is **not complete** merely because its computational functionality works and tests pass. Every new or substantially revised experiment must ship with all of the following, in the page itself (versioned alongside the experiment) and validated by repository checks:
+
+1. **Plain-language purpose and real-world use cases** — manifest fields `plainPurpose`, `whoItHelps`, `youWillLearn` and 2–4 concrete `useCases`; the homepage catalog is outcome-oriented, not engine-name-first.
+2. **Runnable demonstration with no prerequisites** — a bundled synthetic demo must work with no account, API key, paid inference or user-supplied files, and must be labelled synthetic.
+3. **Consistent guided first experience** — a top-of-page, dismissible `.wt-onboarding` / `data-wt-onboarding` panel (shared styles at `/assets/lib/workbench-kit/onboarding.css`, controller `setupOnboarding` from `@wasmtastic/workbench-kit`) containing:
+   - **A. What this does** (one ordinary-language explanation)
+   - **B. Why you might use it** (2–3 applications)
+   - **C. Try it now** (obvious action that runs a meaningful synthetic demonstration and updates the explanation)
+   - **D. What just happened?** (explains the real result after the action, including honest caveats)
+   - **E. Try something different** (a second guided action changing a meaningful input and explaining the difference)
+   - **F. Use your own data** (accepted inputs, requirements, expected outputs)
+   - an accessible `<details id="user-guide">` Level 2 user guide covering task steps, reading results, limits, honest boundaries and troubleshooting.
+   Guidance must be dismissible/bypassable for experienced users (session-scoped collapse is sufficient) and must never block the existing workbench.
+4. **Contextual help and honest empty/disabled states** — significant controls, selectors, metrics, status labels and disabled actions explain what they control, expected input, output meaning and the prerequisite for disabled controls (`data-wt-context-help` help blocks near the relevant area). Use progressive disclosure for advanced/technical material; avoid decorative text that just restates labels.
+5. **Results interpretation** — ordinary-language explanation alongside technical telemetry. Clearly distinguish model confidence from demonstrated accuracy, feasibility from proven optimality, synthetic benchmarks from real-world evidence, local execution from optional remote AI authoring, and successful computation from business/scientific correctness.
+6. **Three-level documentation architecture** — website-discoverable: Level 1 Getting Started (`/guide/`), Level 2 per-experiment user guide (`#user-guide` plus `#first-run`), Level 3 Technical Reference (`/reference/` with `/docs/` hub and links to versioned repository records). Do not duplicate the same facts across unrelated files.
+
+**Verification gates:** `tools/build-registry.mjs` requires the UX manifest fields; `tests/portfolio-ux.test.mjs` enforces onboarding structure, help hooks and documentation links across all experiments; preview/production browser verifiers must run fresh-context usability walkthroughs of every experiment and the public guide/docs pages. The homepage must carry substantive editorial narrative (why the project exists, the research question, architecture, honest technology explanation) without requiring navigation to deeper pages. Optional AI remains optional, BYOK/session-scoped, explicitly reviewed, and never required for demonstrations or deterministic replay; no paid inference calls may be made during verification. Preserve each experiment's visual identity.

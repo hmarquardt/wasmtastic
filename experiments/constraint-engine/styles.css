@@ -468,3 +468,7 @@ wt-ai-config {
   .ce-seg.is-filled { background: #2f6048 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .ce-seg.is-missing { background: #8b241b !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+
+/* First-run onboarding pattern — dispatch-board paper palette */
+.wt-onboarding { --wt-ob-bg:#faf5e9; --wt-ob-panel:#fffdf6; --wt-ob-ink:#1f292e; --wt-ob-soft:#34444b; --wt-ob-accent:#782c25; --wt-ob-accent-ink:#fffdf6; --wt-ob-rule:#c8bca2; --wt-ob-ok:#2f6048; --wt-ob-err:#8b241b; --wt-ob-warn-bg:#f2d8a4; --wt-ob-warn-ink:#4d3307; }

@@ -385,3 +385,8 @@ wt-ai-config {
   .lad-sheet-head h2 { flex-basis: 100%; }
   .lad-btn-row > .lad-btn, .lad-btn-row > .lad-file-btn { flex: 1 1 auto; }
 }
+
+
+/* First-run onboarding pattern — midnight data terminal palette */
+.wt-onboarding { --wt-ob-bg:#0b1925; --wt-ob-panel:#102433; --wt-ob-ink:#e6eef4; --wt-ob-soft:#c2d3df; --wt-ob-accent:#e6b45e; --wt-ob-accent-ink:#1b1304; --wt-ob-rule:#2b4a61; --wt-ob-ok:#8fd7b0; --wt-ob-err:#ffb0a1; --wt-ob-warn-bg:#3a2e16; --wt-ob-warn-ink:#ffe2a8; }
+.wt-onboarding .wt-ob-docs a, .wt-onboarding .wt-ob-guide a { color: var(--lad-cyan-strong); }

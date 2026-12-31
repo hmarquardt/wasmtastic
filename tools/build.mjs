@@ -406,13 +406,13 @@ const ssrCards = registry.experiments.length > 0
           <span class="cat-status">${esc(e.status.replace(/-/g, ' '))}</span>
         </div>
         <h3>${esc(e.title)}</h3>
-        <p>${esc(e.tagline)}</p>
-        <div class="cat-sides">
-          <div><strong>Side A &middot; Engine</strong><span>${esc(e.sideA)}</span></div>
-          <div><strong>Side B &middot; AI authoring</strong><span>${esc(e.sideB)}</span></div>
-          <div><strong>Egress</strong><span>${esc(e.privacy?.executionEgress || 'unspecified')}</span></div>
-        </div>
-        ${e.status !== 'planned' ? `<a class="filter-btn cat-open-link" href="${esc(e.path)}">Open lab &rarr;</a>` : ''}
+        <p class="cat-purpose">${esc(e.plainPurpose)}</p>
+        <dl class="cat-outcomes">
+          <div><dt>Who it is for</dt><dd>${esc(e.whoItHelps)}</dd></div>
+          <div><dt>What you will learn</dt><dd>${esc(e.youWillLearn)}</dd></div>
+        </dl>
+        <p class="cat-usecase"><strong>Example:</strong> ${esc((e.useCases || [])[0] || '')}</p>
+        ${e.status !== 'planned' ? `<div class="cat-actions"><a class="filter-btn cat-open-link" href="${esc(e.path)}">Open lab &rarr;</a><a class="cat-walkthrough-link" href="${esc(e.path)}#first-run">One-minute walkthrough</a></div>` : ''}
       </article>`).join('\n')
   : '<p class="catalog-empty">No laboratories published yet.</p>';
 
@@ -553,13 +553,17 @@ if (isProduction) {
     'experiments/papersignal/index.html',
     'experiments/flow-foundry/index.html',
     'experiments/terrascope/index.html',
+    'guide/index.html',
+    'docs/index.html',
+    'vision/index.html',
+    'reference/index.html',
     'runtime/ai-config/index.html',
   ];
   for (const rel of htmlFiles) {
     const full = path.join(outDir, rel);
     if (!fs.existsSync(full)) continue;
     let html = fs.readFileSync(full, 'utf8');
-    const indexable = rel === 'index.html' || rel === 'experiments/agentforge/index.html' || rel === 'experiments/local-audit-desk/index.html' || rel === 'experiments/pixel-foundry/index.html' || rel === 'experiments/constraint-engine/index.html' || rel === 'experiments/emergence-lab/index.html' || rel === 'experiments/papersignal/index.html' || rel === 'experiments/flow-foundry/index.html' || rel === 'experiments/terrascope/index.html';
+    const indexable = rel === 'index.html' || rel.startsWith('experiments/') || rel === 'guide/index.html' || rel === 'docs/index.html' || rel === 'vision/index.html' || rel === 'reference/index.html';
     if (indexable) {
       html = stripNoindexMeta(html);
       html = html.replace(
@@ -583,6 +587,10 @@ if (isProduction) {
 
   const sitemapUrls = [
     `${PRODUCTION_ORIGIN}/`,
+    `${PRODUCTION_ORIGIN}/guide/`,
+    `${PRODUCTION_ORIGIN}/docs/`,
+    `${PRODUCTION_ORIGIN}/vision/`,
+    `${PRODUCTION_ORIGIN}/reference/`,
     ...registry.experiments
       .filter((e) => e.status !== 'planned' && typeof e.path === 'string' && e.path.startsWith('/'))
       .map((e) => `${PRODUCTION_ORIGIN}${e.path}`),

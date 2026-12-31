@@ -1,5 +1,6 @@
 import '/assets/lib/shell-bar.js';
 import { defineWtAiConfig, formatMicrosUsd } from '/assets/lib/ai-runtime/index.js';
+import { setupOnboarding, waitForCondition } from '/assets/lib/workbench-kit/index.js';
 import { AuditEngine } from './src/duckdb-engine.js';
 import {
   buildWorkflow,
@@ -1048,3 +1049,42 @@ function scheduleBoot() {
 }
 if (document.readyState === 'complete') scheduleBoot();
 else window.addEventListener('load', scheduleBoot, { once: true });
+
+
+/* ---------------- First-run guided onboarding ---------------- */
+setupOnboarding({
+  key: 'local-audit-desk',
+  onStart: async (ob) => {
+    await waitForCondition(() => Boolean(window.__ladReady && window.__ladDemoReady), { timeoutMs: 35000 });
+    const btn = document.querySelector('[data-example-run="monthly-margin-region"]');
+    if (!btn) throw new Error('Monthly margin example button was not rendered.');
+    const before = document.getElementById('results-meta')?.textContent || '';
+    btn.click();
+    await waitForCondition(() => {
+      const meta = document.getElementById('results-meta')?.textContent || '';
+      return meta !== before && document.querySelectorAll('#results-body tr').length > 0 && /row/.test(meta);
+    }, { timeoutMs: 15000 });
+    const meta = document.getElementById('results-meta')?.textContent || '';
+    const headers = Array.from(document.querySelectorAll('#results-head th')).map((th) => th.textContent.trim());
+    const rows = Array.from(document.querySelectorAll('#results-body tr')).slice(0, 3).map((tr) => Array.from(tr.querySelectorAll('td')).map((td) => td.textContent.trim()));
+    const rowLines = rows.map((cells) => `<code>${cells.slice(0, 4).join(' | ')}${cells.length > 4 ? ` | … margin ${cells[cells.length - 1]}` : ''}</code>`).join('<br />');
+    ob.setStatus('Business query completed locally. The SQL is explained below.', 'ok');
+    ob.setResult(`<p><strong>What happened:</strong> DuckDB grouped the synthetic <code>sales_orders</code> table by month and region and returned <strong>${meta}</strong>.</p><p><strong>How to read each row:</strong> a row is one month + region. <code>revenue</code> is quantity × unit price after discount; <code>cost</code> is quantity × unit cost; <code>gross_margin</code> is revenue − cost; <code>margin_pct</code> is margin as a percentage of revenue. A higher margin percentage means more profit per sales dollar. First rows: ${rowLines}</p><p><strong>What the SQL did:</strong> <code>SELECT …</code> chose and calculated columns; <code>FROM sales_orders</code> chose the table; <code>GROUP BY 1, 2</code> made one row per month and region; <code>SUM(...)</code> added within each group; <code>ORDER BY month, region</code> sorted the answer. The query only read data — it did not modify the dataset.</p><p><strong>Honest boundary:</strong> these are synthetic orders. A correct calculation still depends on choosing the right dataset, filter and business definitions.</p>`);
+  },
+  onVariant: async (ob) => {
+    await waitForCondition(() => Boolean(window.__ladReady && window.__ladDemoReady), { timeoutMs: 35000 });
+    const btn = document.querySelector('[data-example-run="inventory-discrepancies"]');
+    if (!btn) throw new Error('Inventory discrepancy example button was not rendered.');
+    const before = document.getElementById('results-meta')?.textContent || '';
+    btn.click();
+    await waitForCondition(() => {
+      const meta = document.getElementById('results-meta')?.textContent || '';
+      return meta !== before && document.querySelectorAll('#results-body tr').length > 0;
+    }, { timeoutMs: 15000 });
+    const meta = document.getElementById('results-meta')?.textContent || '';
+    const top = document.querySelector('#results-body tr')?.textContent?.replace(/\s+/g, ' ').trim() || '';
+    const sql = document.getElementById('sql-editor')?.value || '';
+    ob.setVariantStatus('Inventory discrepancy query completed locally.', 'ok');
+    ob.setVariantResult(`<p>This example asked a different question: <strong>${meta}</strong>. It filters rows with <code>WHERE counted_qty &lt;&gt; system_qty</code>, calculates the unit and dollar variance, and labels items below their reorder point. The largest discrepancy row starts: <code>${top.slice(0, 180)}</code>.</p><p>Notice how changing the SQL (<code>SELECT</code> columns, <code>WHERE</code> filter, <code>ORDER BY</code>) changes the business question without changing the local datasets. Query used: <code>${sql.split('\n').slice(0, 3).join(' ')} …</code></p>`);
+  },
+});

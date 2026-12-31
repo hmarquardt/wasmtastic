@@ -1,5 +1,6 @@
 import '/assets/lib/shell-bar.js';
 import { defineWtAiConfig, formatMicrosUsd } from '/assets/lib/ai-runtime/index.js';
+import { setupOnboarding, waitForCondition } from '/assets/lib/workbench-kit/index.js';
 import {
   EXAMPLE_RECIPES,
   MAX_BATCH_FILES,
@@ -1274,3 +1275,40 @@ function boot() {
 }
 
 boot();
+
+
+/* ---------------- First-run guided onboarding ---------------- */
+async function runPixelGuidedDemo(ob, recipeId, statusPrefix) {
+  await waitForCondition(() => document.querySelectorAll('.pf-contact-card').length >= 5 && (document.getElementById('preview-status')?.textContent || '').includes('Preview ready') && !document.getElementById('btn-process-batch')?.disabled, { timeoutMs: 35000 });
+  if (recipeId) {
+    const recBtn = document.querySelector(`[data-example="${recipeId}"]`);
+    if (recBtn) {
+      recBtn.click();
+      await waitForCondition(() => (document.getElementById('recipe-meta')?.textContent || '').includes(recipeId) && !document.getElementById('btn-process-batch')?.disabled, { timeoutMs: 10000 });
+      await waitForCondition(() => (document.getElementById('preview-status')?.textContent || '').includes('Preview ready'), { timeoutMs: 15000 });
+    }
+  }
+  const beforeStatus = document.getElementById('batch-status')?.textContent || '';
+  document.getElementById('btn-process-batch')?.click();
+  await waitForCondition(() => {
+    const st = document.getElementById('batch-status')?.textContent || '';
+    return st !== beforeStatus && st.includes('Batch complete') && document.getElementById('btn-process-batch')?.disabled === false;
+  }, { timeoutMs: 35000 });
+  const text = (id) => (document.getElementById(id)?.textContent || '—').trim();
+  const done = Array.from(document.querySelectorAll('.pf-contact-card .pf-badge')).filter((b) => b.textContent.trim() === 'DONE').length;
+  ob.setStatus(`${statusPrefix} completed locally.`, 'ok');
+  return { text, done };
+}
+setupOnboarding({
+  key: 'pixel-foundry',
+  onStart: async (ob) => {
+    const { text, done } = await runPixelGuidedDemo(ob, null, 'Demo batch');
+    const recipe = (document.getElementById('recipe-name')?.value || text('recipe-name') || 'E-commerce ready').trim();
+    ob.setResult(`<p><strong>What happened:</strong> <strong>${done}</strong> synthetic demo photographs were processed through the <strong>${recipe}</strong> recipe in isolated browser workers. For the selected preview image, original size was <strong>${text('stat-original')}</strong> and output is <strong>${text('stat-output')}</strong>; file size changed from <strong>${text('stat-size')}</strong> (<strong>${text('stat-change')}</strong>). Compression telemetry: <strong>${text('tel-compression')}</strong>.</p><p><strong>How to read it:</strong> a negative percentage means the output file is smaller. The recipe fixes orientation first, fits the image onto a 1200×1200 white canvas, encodes WebP at quality 82 and strips metadata. Preview timings (${text('stat-time')}) are for one selected frame; batch throughput is measured separately in the instrumentation section.</p><p><strong>What to check:</strong> inspect the side-by-side preview and the output dimensions, not only file size. Smaller files can lose visible detail or crop edges when the recipe changes geometry. Originals are untouched; the ZIP download contains both processed outputs and originals.</p>`);
+  },
+  onVariant: async (ob) => {
+    const { text, done } = await runPixelGuidedDemo(ob, 'social-publishing', 'Social publishing batch');
+    ob.setVariantStatus('Social publishing variation completed locally.', 'ok');
+    ob.setVariantResult(`<p>The <strong>Social publishing</strong> recipe processed <strong>${done}</strong> images with a 4:5 crop, 1080×1350 dark canvas pad, text watermark and JPEG quality 85. Selected preview: ${text('stat-original')} → ${text('stat-output')}, size change <strong>${text('stat-change')}</strong>. Compare that with the e-commerce WebP result: the crop/watermark changes both framing and visible pixels, and JPEG output may be larger or smaller depending on the source image.</p>`);
+  },
+});

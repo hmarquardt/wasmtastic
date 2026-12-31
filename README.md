@@ -24,7 +24,7 @@ Public-alpha release notes, known limitations, license provenance, and rollback 
 
 | Path | Purpose |
 | :--- | :--- |
-| `site/` | Direction C portal, experimental shared AI-config page, 404, self-hosted fonts assets, social cards, self-hosted CFLab analytics client |
+| `site/` | Direction C portal with editorial research introduction and outcome-oriented catalog, public Getting Started guide (`/guide/`), Vision & Architecture (`/vision/`), Documentation hub (`/docs/`), Technical Reference (`/reference/`), experimental shared AI-config page, 404, self-hosted fonts assets, social cards, self-hosted CFLab analytics client |
 | `experiments/local-audit-desk/` | **WT-002 Local Audit Desk — Data // Workbench (Public Alpha)**: private browser-native DuckDB-Wasm SQL workbench in an isolated Web Worker; CSV/JSON/Parquet local ingestion & profiling, joins/window queries, sorting/pagination, CSV/Parquet exports, portable validated SQL workflows, and optional BYOK OpenRouter SQL authoring (experimental, schema-only default, explicit approval gate). Direction D midnight-blue data terminal. |
 | `experiments/pixel-foundry/` | **WT-003 Pixel Foundry — Image // Batch Studio (Public Alpha)**: browser-native batch image studio with an isolated Photon/Rust WASM + native Canvas worker pipeline; reorderable declarative recipes (resize, crop, rotate/EXIF, tone, sharpen, padding, text/image watermarks, format/compression, metadata stripping), before/after preview with measured sizes, cancellation, per-image + ZIP export preserving originals, and optional BYOK OpenRouter natural-language recipe drafting (text-only, validated JSON, never auto-run). Direction: analog darkroom / industrial print studio. |
 | `experiments/constraint-engine/` | **WT-004 Constraint Engine — Schedule // Solver (Public Alpha)**: browser-native staff scheduling workbench powered by Z3 5.5.0 compiled to WASM (pthreads with route-scoped COOP/COEP) in an isolated worker; separates reusable hard/soft constraint rules from weekly availability data, solves or explains conflicts with solver unsat cores, independently validates schedules, supports manual revalidation, CSV/print export, portable JSON models, progressive Z3-vs-greedy benchmarks, and optional BYOK OpenRouter drafting with anonymized configuration and explicit review. Identity: vintage railway dispatch board / operations-research chart. |
@@ -94,6 +94,7 @@ Never harvest credentials from sibling repositories. No paid inference calls are
 - WT-006 technical/design/license/validation notes: [`docs/18-wt-006-paper-signal.md`](docs/18-wt-006-paper-signal.md).
 - WT-007 technical/design/license/validation notes: [`docs/19-wt-007-flow-foundry.md`](docs/19-wt-007-flow-foundry.md).
 - WT-008 technical/design/license/validation notes: [`docs/20-wt-008-terrascope.md`](docs/20-wt-008-terrascope.md).
+- Portfolio-wide usability, onboarding & documentation pass (2026-12-31): [`docs/21-portfolio-ux-documentation-pass.md`](docs/21-portfolio-ux-documentation-pass.md). Public website docs: [`/guide/`](site/guide/index.html) (Level 1 Getting Started), per-experiment `#user-guide` panels (Level 2 User Guides), [`/docs/`](site/docs/index.html) hub, and [`/reference/`](site/reference/index.html) (Level 3 Technical Reference); project narrative at [`/vision/`](site/vision/index.html).
 
 ## License
 

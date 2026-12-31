@@ -27,6 +27,8 @@
   <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-localauditdesk.png" />
   <meta name="twitter:image:alt" content="WASM//TASTIC — Local Audit Desk SQL workbench" />
 
+  <link rel="stylesheet" href="/assets/lib/workbench-kit/onboarding.css" />
+
   <link rel="stylesheet" href="/experiments/local-audit-desk/styles.css" />
 </head>
 <body>
@@ -54,6 +56,63 @@
   </header>
 
   <main id="main" class="lad-wrap">
+    <section class="wt-onboarding" id="first-run" data-wt-onboarding data-onboarding-key="local-audit-desk" aria-labelledby="first-run-title">
+      <div class="wt-ob-head">
+        <div>
+          <p class="wt-ob-kicker mono">FIRST TIME HERE? · NO ACCOUNT, KEY OR UPLOAD REQUIRED</p>
+          <h2 id="first-run-title">Try Local Audit Desk in one minute</h2>
+          <p class="wt-ob-lead">Run a real business question against synthetic sales data and learn what each line of SQL is doing.</p>
+        </div>
+        <button type="button" class="wt-ob-toggle" data-onboarding-toggle aria-expanded="true" aria-controls="first-run-body">Hide guidance</button>
+      </div>
+      <div class="wt-ob-body" id="first-run-body" data-onboarding-body>
+        <div class="wt-ob-grid">
+          <article class="wt-ob-card">
+            <h3>What this does</h3>
+            <p>Local Audit Desk loads CSV, JSON and Parquet files into a private DuckDB database inside your browser, profiles the columns, runs read-only SQL and lets you save repeatable SQL workflows.</p>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Why you might use it</h3>
+            <ul><li>Find monthly gross margin by region from a sales export.</li><li>Spot duplicate or unusually large ledger transactions before closing the books.</li><li>Check inventory discrepancies between counted stock and system quantities.</li></ul>
+          </article>
+          <article class="wt-ob-card wt-ob-action">
+            <h3>Try it now</h3>
+            <p>Load the synthetic demo workspace and run the “Monthly gross margin by region” example. It groups sales orders by month and region and calculates revenue, cost, gross margin and margin percentage.</p>
+            <button type="button" class="wt-ob-primary" data-walkthrough-start>Load the demo workspace & run the margin question</button>
+            <p class="wt-ob-status" data-walkthrough-status role="status" aria-live="polite">Ready. Loads five bundled synthetic datasets locally — no upload or account needed.</p>
+          </article>
+        </div>
+        <div class="wt-ob-followup" data-walkthrough-followup>
+          <article class="wt-ob-card">
+            <h3>What just happened?</h3>
+            <div class="wt-ob-result" data-walkthrough-result>Run the demonstration above to see the grouped margin table and an explanation of the SQL in plain language.</div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Try something different</h3>
+            <p>Run the <strong>Inventory count discrepancies</strong> example instead. It answers a different question: which counted quantities differ from the system, what is the value impact, and which items are below their reorder point?</p>
+            <button type="button" class="wt-ob-secondary" data-walkthrough-variant>Run the inventory discrepancy question instead</button>
+            <p class="wt-ob-variant-status" data-walkthrough-variant-status role="status" aria-live="polite">Run the main demonstration first, then try this variation.</p>
+            <div class="wt-ob-variant-out" data-walkthrough-variant-out hidden><div class="wt-ob-variant-result" data-walkthrough-variant-result></div></div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Use your own data</h3>
+            <p>Accepted inputs are CSV, JSON and Parquet files (within browser/file-size limits). Tables are named from the filename; use the schema panel to see columns and types. Write one read-only <code>SELECT</code>/<code>WITH</code> query in the editor. Outputs are the result table, CSV and Parquet exports, query history and saved workflow recipes (JSON with required dataset schemas). Files stay local; nothing is uploaded.</p>
+          </article>
+        </div>
+        <details class="wt-ob-guide" id="user-guide">
+          <summary>User guide: inputs, outputs, reading results, limits &amp; troubleshooting</summary>
+          
+    <p><strong>How SQL works here (in plain language):</strong> <code>SELECT</code> chooses the columns to show; <code>FROM sales_orders</code> chooses the table; <code>WHERE</code> filters rows; <code>GROUP BY</code> collects rows into groups (for example one row per month and region); <code>SUM(...)</code> adds values in each group; <code>ROUND(..., 2)</code> formats money to two decimals; <code>ORDER BY</code> sorts the result; <code>WITH</code> names a temporary intermediate result. A query answers a question — it does not change your files.</p>
+    <p><strong>Step by step:</strong> wait for the local engine to load; inspect imported datasets and their row/column profiles; click <strong>Load &amp; run</strong> on an example or edit the SQL directly; press <strong>Run SQL</strong> (or Ctrl/Cmd+Enter). Export the visible result as CSV or Parquet. To save a repeatable analysis, name the query and press <strong>Save current SQL</strong>; saved recipes declare required datasets and schemas, and replay validates replacement data before running.</p>
+    <p><strong>Reading results:</strong> each row of the margin example is one month + region. Revenue is quantity × unit price less discount; cost is quantity × unit cost; gross margin is revenue − cost; margin % divides margin by revenue. These are calculations from synthetic sample data — a valid result does not mean your business input assumptions are correct.</p>
+    <p><strong>Limits and honest boundaries:</strong> only one read-only statement is allowed; <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, file readers, remote URLs and extension loading are blocked by policy and the sandboxed worker. Initial engine assets download from this site; query data stays local. Very large files are constrained by browser memory and file size limits.</p>
+    <p><strong>Troubleshooting:</strong> a disabled export button means no result rows exist yet. If a saved workflow is missing a dataset or column type, the message names the mismatch — load the replacement dataset or edit the SQL. If the engine cannot start, reload the page; DuckDB-Wasm needs WebAssembly and DecompressionStream support.</p>
+  
+        </details>
+        <p class="wt-ob-docs"><a href="/guide/">Getting Started guide</a> · <a href="/docs/">All documentation</a> · <a href="/reference/">Technical reference</a> · <a href="/vision/">Why WASMtastic</a></p>
+      </div>
+    </section>
+
     <p class="lad-engine-status mono" id="engine-status" role="status" aria-live="polite">Loading local DuckDB-Wasm engine…</p>
 
     <!-- 01 Ingestion -->
@@ -106,6 +165,7 @@
           </div>
           <p class="lad-status" id="query-status" role="status" aria-live="polite">Engine not ready.</p>
 
+          <p class="wt-context-help" data-wt-context-help><strong>SQL in one sentence:</strong> <code>SELECT</code> picks columns, <code>FROM</code> picks a table, <code>WHERE</code> filters rows, <code>GROUP BY</code> forms buckets (such as one row per month and region), and <code>ORDER BY</code> sorts. Press <strong>Run SQL</strong> to execute the current statement; export buttons stay disabled until a query returns rows. Use the examples on the right to see a business question and its SQL together.</p>
           <div class="lad-history-card">
             <div class="lad-panel-head">
               <h3>Session query history</h3>
@@ -170,6 +230,7 @@
           </select>
         </label>
       </div>
+      <details class="wt-help-box" data-wt-context-help><summary>How to read the result table</summary><p>Each row is one group or record returned by the query; column headings are the names defined in the <code>SELECT</code> list. Numeric totals are computed by DuckDB from the local datasets, so check that the dataset, filter and grouping match the business question. CSV/Parquet exports export the full current result, not just the visible page. The profile panel above each dataset reports rows, null counts and distinct values.</p></details>
       <div class="lad-table-wrap" role="region" aria-label="Query result table" tabindex="0">
         <table class="lad-results-table" id="results-table">
           <thead id="results-head"></thead>

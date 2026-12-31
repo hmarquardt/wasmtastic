@@ -6,6 +6,8 @@ import {
   downloadTextFile,
   exportJsonFile,
   parseJsonText,
+  setupOnboarding,
+  waitForCondition,
   readFileText,
 } from '/assets/lib/workbench-kit/index.js';
 import {
@@ -1519,4 +1521,60 @@ async function boot() {
 
 boot().catch((err) => {
   setStatus($('engine-status'), `Boot error: ${err instanceof Error ? err.message : String(err)}`, 'error');
+});
+
+
+/* ---------------- First-run guided onboarding ---------------- */
+async function emergenceWaitStep(minStep, predicate = null) {
+  await waitForCondition(() => {
+    const s = window.__emergenceLab?.state;
+    if (!s || !s.ready) return false;
+    if (s.step < minStep || s.telemetryRows < 2) return false;
+    return predicate ? predicate(s) : true;
+  }, { timeoutMs: 30000 });
+}
+async function emergenceCaptureAndWait(prevCount) {
+  document.getElementById('btn-capture-run')?.click();
+  await waitForCondition(() => (window.__emergenceLab?.state?.runs?.length || 0) > prevCount, { timeoutMs: 8000 });
+}
+function emergenceRunSummary(run) {
+  if (!run) return 'no captured run';
+  const s = run.summary || {};
+  return `<strong>${run.scenarioName}</strong> at step ${s.step ?? '—'}: population <strong>${s.population ?? '—'}</strong> (peak ${s.peakPopulation ?? '—'}), food ${s.foodFraction != null ? (s.foodFraction * 100).toFixed(1) + '%' : '—'}, mean speed ${s.meanSpeed != null ? Number(s.meanSpeed).toFixed(2) : '—'}, mean sensing ${s.meanSense != null ? Number(s.meanSense).toFixed(1) : '—'}`;
+}
+setupOnboarding({
+  key: 'emergence-lab',
+  onStart: async (ob) => {
+    const speed8 = document.querySelector('.em-speed-btn[data-speed="8"]');
+    if (speed8) speed8.click();
+    document.getElementById('btn-clear-runs')?.click();
+    await emergenceWaitStep(30, (s) => s.scenarioId === 'garden-of-plenty');
+    await emergenceCaptureAndWait(0);
+    const droughtBtn = document.querySelector('[data-scenario="the-drought"]');
+    if (!droughtBtn) throw new Error('The Drought preset button was not rendered.');
+    droughtBtn.click();
+    await emergenceWaitStep(30, (s) => s.scenarioId === 'the-drought');
+    await emergenceCaptureAndWait(1);
+    const runs = window.__emergenceLab?.state?.runs || [];
+    const baseline = runs.find((r) => r.scenarioId === 'garden-of-plenty');
+    const drought = runs.find((r) => r.scenarioId === 'the-drought');
+    const live = window.__emergenceLab.state;
+    ob.setStatus('Baseline and drought runs captured for comparison.', 'ok');
+    ob.setResult(`<p><strong>What you are watching:</strong> each dot in the field is one organism competing for food. Organisms inherit traits — speed, sensing range, metabolism and reproductive investment — and those traits affect how much energy they spend and how many offspring they leave. The population line, available food and trait histograms update as the fixed-step simulation runs.</p><p><strong>What happened in the guided comparison:</strong><br />• ${emergenceRunSummary(baseline)}<br />• ${emergenceRunSummary(drought)}</p><p><strong>How to read it:</strong> “The Drought” keeps the same basic habitat but ramps resource regeneration down to 12% between steps 160 and 1400, so organisms have less food over time. Compare population and trait distributions rather than assuming a single outcome: a population may shrink, adapt via different trait mixtures, or collapse. Current live field: step ${live.step}, population ${live.population}. Use the comparison table below to inspect final population, food, traits and recorded events side by side; these are artificial-life demonstrations, not real ecological predictions.</p>`);
+  },
+  onVariant: async (ob) => {
+    const speed16 = document.querySelector('.em-speed-btn[data-speed="16"]');
+    if (speed16) speed16.click();
+    const prevRuns = window.__emergenceLab?.state?.runs?.length || 0;
+    const shockBtn = document.querySelector('[data-scenario="great-extinction"]');
+    if (!shockBtn) throw new Error('The Great Extinction preset button was not rendered.');
+    shockBtn.click();
+    await emergenceWaitStep(460, (s) => s.scenarioId === 'great-extinction' && (s.events || []).length > 0);
+    await emergenceCaptureAndWait(prevRuns);
+    const runs = window.__emergenceLab?.state?.runs || [];
+    const latest = runs[runs.length - 1];
+    const live = window.__emergenceLab.state;
+    ob.setVariantStatus('Captured the resource-shock run for comparison.', 'ok');
+    ob.setVariantResult(`<p><strong>What changed:</strong> “The Great Extinction” removes 96% of standing food and reduces regeneration to 25% at step 450. The guide fast-forwarded the pacing to 16× so you can reach the bottleneck quickly; the underlying fixed-step trajectory depends on the seed, not the playback speed.</p><p><strong>Outcome captured:</strong> ${emergenceRunSummary(latest)}. Recorded events: ${(live.events || []).map((e) => `${e.label} at step ${e.step}`).join('; ') || 'bottleneck event detected'}. Compare this run with the earlier baseline and drought in the comparison table: a sharp population drop or trait shift is evidence about this model and seed, not proof about wild ecosystems.</p>`);
+  },
 });

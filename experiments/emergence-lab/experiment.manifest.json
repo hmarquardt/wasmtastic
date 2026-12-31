@@ -21,5 +21,13 @@
   },
   "identity": {
     "themeSummary": "Naturalist field notebook meets fluorescence microscopy and scientific publishing: warm paper (#F2EAD9) and deep charcoal (#0C1314) with bioluminescent teal (#2FE0C2), violet (#A78BFA), amber (#F4B860) and coral (#FF7A6B); Cormorant Garamond + IBM Plex Sans + Space Mono"
-  }
+  },
+  "plainPurpose": "Watch a small artificial ecosystem evolve as organisms compete for food and inherit traits.",
+  "whoItHelps": "Curious learners, teachers and simulation enthusiasts exploring how simple rules create complex outcomes.",
+  "youWillLearn": "How population, resources and inherited traits interact, how to run controlled comparisons, and why one run is not proof of a general rule.",
+  "useCases": [
+    "Observe how a drought changes population and trait distributions.",
+    "Compare two seeded runs that differ in one environmental setting.",
+    "Ask a research question and test it with a reproducible protocol."
+  ]
 }

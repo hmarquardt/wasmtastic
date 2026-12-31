@@ -491,3 +491,7 @@ main { padding: 24px 0 44px; display: grid; gap: 24px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+
+/* First-run onboarding pattern — archival paper palette */
+.wt-onboarding { --wt-ob-bg:#fbf5e9; --wt-ob-panel:#fffaf1; --wt-ob-ink:#1e2738; --wt-ob-soft:#354155; --wt-ob-accent:#263a63; --wt-ob-accent-ink:#fffaf1; --wt-ob-rule:#c9bba4; --wt-ob-ok:#2e5a45; --wt-ob-err:#8b241b; --wt-ob-warn-bg:#f6e8c8; --wt-ob-warn-ink:#5a3c08; }

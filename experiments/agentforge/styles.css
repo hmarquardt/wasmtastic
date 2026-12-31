@@ -304,3 +304,7 @@ wt-ai-config {
 @media (max-width: 520px) {
   .param-pair { grid-template-columns: 1fr; }
 }
+
+
+/* First-run onboarding pattern — broadsheet palette */
+.wt-onboarding { --wt-ob-bg:#fbfaf5; --wt-ob-panel:#ffffff; --wt-ob-ink:#161c17; --wt-ob-soft:#313b33; --wt-ob-accent:#1b4d2e; --wt-ob-accent-ink:#f4f7f4; --wt-ob-rule:#b8c2ba; --wt-ob-ok:#1b4d2e; --wt-ob-err:#8c1d18; --wt-ob-warn-bg:#f2e4c4; --wt-ob-warn-ink:#5d3d0c; }

@@ -21,5 +21,13 @@
   },
   "identity": {
     "themeSummary": "Direction D midnight-blue analytical terminal (#07111A midnight, #7ECBD8 desaturated cyan, #E6B45E warm amber)"
-  }
+  },
+  "plainPurpose": "Ask business questions of spreadsheet exports with SQL, privately in your browser.",
+  "whoItHelps": "Analysts, operations managers and owners who need quick answers from CSV, JSON or Parquet data without uploading it.",
+  "youWillLearn": "How to inspect a dataset, run a business query, explain grouped totals and save a repeatable SQL workflow.",
+  "useCases": [
+    "Find monthly gross margin by region from sales orders.",
+    "Spot duplicate or unusual ledger transactions.",
+    "Check inventory count discrepancies and reorder signals."
+  ]
 }

@@ -6,6 +6,8 @@ import {
   downloadTextFile,
   exportJsonFile,
   parseJsonText,
+  setupOnboarding,
+  waitForCondition,
   readFileText,
 } from '/assets/lib/workbench-kit/index.js';
 import {
@@ -1615,3 +1617,34 @@ async function boot() {
 }
 
 boot();
+
+
+/* ---------------- First-run guided onboarding ---------------- */
+async function solveGuidedScenario(scenarioId) {
+  const findScenarioBtn = () => document.querySelector(`.ce-scenario-btn[data-scenario="${scenarioId}"]`);
+  if (!findScenarioBtn()) throw new Error(`Scenario button ${scenarioId} was not rendered.`);
+  findScenarioBtn().click();
+  await waitForCondition(() => findScenarioBtn()?.classList.contains('is-active') && (document.getElementById('status-badge')?.textContent || '').trim() === 'READY' && !document.getElementById('btn-solve')?.disabled, { timeoutMs: 8000 });
+  document.getElementById('btn-solve')?.click();
+  await waitForCondition(() => {
+    const badge = (document.getElementById('status-badge')?.textContent || '').trim();
+    return !['READY', 'SOLVING', ''].includes(badge) && document.getElementById('btn-solve')?.disabled === false;
+  }, { timeoutMs: 45000 });
+  return (document.getElementById('status-badge')?.textContent || '').trim();
+}
+setupOnboarding({
+  key: 'constraint-engine',
+  onStart: async (ob) => {
+    const badge = await solveGuidedScenario('coffee-shop');
+    const txt = (id) => (document.getElementById(id)?.textContent || '—').replace(/\s+/g, ' ').trim();
+    ob.setStatus(`Solver finished locally with status ${badge}.`, 'ok');
+    ob.setResult(`<p><strong>What happened:</strong> the Z3 solver built a roster for the synthetic coffee-shop week. The status badge reads <strong>${badge}</strong>; independent validation reports <strong>${txt('validation-badge')}</strong>. The objective score is <strong>${txt('objective-total')}</strong> and the proof note says: ${txt('proof-note')}</p><p><strong>How to read it:</strong> every opening and closing shift requires two barista-qualified people and a supervisor. The timetable, coverage, hours and preference panels show how those hard rules and soft preferences were satisfied. <strong>Proven optimal</strong> means no better weighted score exists within your rules and time limit; <strong>feasible</strong> means valid but not proven best. Preference points are relative weights, not money, and the schedule is only as good as the rules you entered — this is not legal or labour-compliance advice.</p><p><strong>What to inspect next:</strong> check coverage rows for short-staffed shifts (none should appear), hours against min/max targets, and which soft preferences were satisfied or traded off.</p>`);
+  },
+  onVariant: async (ob) => {
+    const badge = await solveGuidedScenario('infeasible-friday');
+    const conflictText = Array.from(document.querySelectorAll('#conflict-list .ce-conflict-item')).map((el) => el.innerText.replace(/\s+/g, ' ').trim()).join(' · ');
+    const suggestions = Array.from(document.querySelectorAll('#suggestion-list li')).map((el) => el.textContent.trim());
+    ob.setVariantStatus('Impossible Friday solved; solver proved no valid roster exists.', 'ok');
+    ob.setVariantResult(`<p><strong>Result:</strong> status is <strong>${badge}</strong>. Closing requires <strong>three</strong> barista-qualified employees, but only <strong>two</strong> qualified people are available for that entire shift. No assignment can change that shortage, so Z3 returns a mathematical proof that no valid roster exists instead of quietly relaxing a hard rule.</p><p><strong>Conflict explanation:</strong> ${conflictText || 'See the Hard constraints conflict panel for the unsat-core explanation.'}</p><p><strong>Possible explicit edits:</strong> ${suggestions.map((s) => `<code>${s}</code>`).join(' · ') || 'Add availability or reduce the required headcount.'} Notice the distinction: “infeasible” is a proof about these rules, while a timeout would mean the solver could not decide in time.</p>`);
+  },
+});

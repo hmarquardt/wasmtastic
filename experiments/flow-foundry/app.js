@@ -5,6 +5,8 @@ import {
   downloadTextFile,
   exportJsonFile,
   parseJsonText,
+  setupOnboarding,
+  waitForCondition,
   readFileText,
 } from '/assets/lib/workbench-kit/index.js';
 import {
@@ -2061,3 +2063,57 @@ async function init() {
 }
 
 init();
+
+
+/* ---------------- First-run guided onboarding ---------------- */
+function flowWaitForStatus(target, timeoutMs = 45000) {
+  return waitForCondition(() => window.__flowFoundry?.state?.run?.status === target, { timeoutMs });
+}
+setupOnboarding({
+  key: 'flow-foundry',
+  onStart: async (ob) => {
+    let ff = window.__flowFoundry;
+    if (!ff) throw new Error('Flow Foundry is still starting.');
+    const binding = ff.state.inputs?.['input-docs'];
+    if (ff.state.workflow.id !== 'ap-reconciliation' || !binding || binding.files.length !== 5) {
+      await ff.loadTemplate('ap-reconciliation');
+      ff = window.__flowFoundry;
+    }
+    ob.setStatus('Running the workflow locally. It will pause at the human verification checkpoint…');
+    document.getElementById('btn-run')?.click();
+    await flowWaitForStatus('awaiting-approval', 30000);
+    ob.setStatus('Paused at human verification. The guided demo will approve the synthetic packet so the remaining stages can run.', 'warn');
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    const confirm = document.getElementById('ff-approval-confirm');
+    if (confirm && !confirm.checked) {
+      confirm.click();
+      confirm.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    document.getElementById('btn-approve-resume')?.click();
+    await flowWaitForStatus('succeeded', 45000);
+    const result = ff.getResult();
+    const receipt = result.receipt;
+    const recon = result.artifacts.get('reconcile')?.report;
+    const compare = result.artifacts.get('exceptions')?.report;
+    const sql = result.artifacts.get('sql')?.table;
+    const bundle = result.artifacts.get('export')?.bundle;
+    const gt = ff.state.lastGroundTruthCheck;
+    const counts = recon?.summary || {};
+    ob.setStatus('Workflow succeeded locally with human approval recorded.', 'ok');
+    ob.setResult(`<p><strong>What happened:</strong> the workflow ran ${receipt.nodes.length} typed stages across ${receipt.transfers.length} connections and finished with status <strong>${receipt.status}</strong>. Five synthetic documents entered the graph; Paper Signal extracted invoice/PO fields; execution paused at the amber <strong>Human approval</strong> node; once approved, AgentForge reconciled exact cents and split the results into exception-report and Local Audit Desk SQL branches; the export stage merged them into a consolidated bundle.</p><p><strong>What the outputs show:</strong> reconciliation processed <strong>${counts.processed ?? '—'}</strong> invoices with <strong>${counts.cntExact ?? '—'}</strong> exact matches, <strong>${counts.cntVarFlag ?? '—'}</strong> variance flags and <strong>${counts.cntUnmatched ?? '—'}</strong> unmatched; the exception branch found <strong>${compare?.count ?? 0}</strong> exception(s); the SQL branch returned <strong>${sql?.rowCount ?? 0}</strong> vendor row(s); export bundle files: <strong>${(bundle?.files || []).map((f) => f.name).join(', ')}</strong>. Independent synthetic ground truth: <strong>${gt?.overallOk ? 'PASS (' + (gt.checks?.length || 0) + ' checks)' : 'not passed'}</strong>.</p><p><strong>What the receipt proves:</strong> workflow data egress is <strong>${receipt.network.workflowDataEgressBytes} B</strong>, inference calls <strong>${receipt.inference.calls}</strong> (cost ${receipt.inference.costMicros} µUSD), and same-origin initialization assets are listed separately (${receipt.network.initializationAssetDownloads.length} item(s)). Passing ground truth means the pipeline followed its rules on fictional documents — not that a real invoice should be paid.</p>`);
+  },
+  onVariant: async (ob) => {
+    const ff = window.__flowFoundry;
+    ob.setStatus('Loading and running the TerraScope → Local Audit SQL template locally…');
+    await ff.loadTemplate('spatial-coverage-audit');
+    document.getElementById('btn-run')?.click();
+    await flowWaitForStatus('succeeded', 45000);
+    const result = ff.getResult();
+    const cls = result.artifacts.get('classify')?.table;
+    const sql = result.artifacts.get('audit-sql')?.table;
+    const gt = ff.state.lastGroundTruthCheck;
+    const rows = (sql?.rows || []).map((r) => `<code>${r.zone_name}: ${r.point_count} points / value ${r.total_value}</code>`).join(' · ');
+    ob.setVariantStatus('Spatial workflow succeeded with matching TerraScope and SQL ground truth.', 'ok');
+    ob.setVariantResult(`<p><strong>What changed:</strong> the same execution engine ran a completely different graph — 4 nodes with typed transfers <code>${result.receipt.transfers.map((t) => t.type).join(' → ')}</code>. TerraScope classified ${cls?.rows?.length ?? 0} points into four zones (${cls?.summary?.matchedCount ?? '—'} matched, ${cls?.summary?.unmatchedCount ?? '—'} unmatched), then Local Audit Desk SQL summarised the table into <strong>${sql?.rows?.length ?? 0}</strong> rows: ${rows}. Ground truth: <strong>${gt?.overallOk ? 'PASS' : 'not passed'}</strong>, data egress ${result.receipt.network.workflowDataEgressBytes} B. This is the ecosystem in miniature: separate labs, shared typed contracts.</p>`);
+  },
+});

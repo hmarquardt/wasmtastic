@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#1B2420" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Getting Started — WASMtastic</title>
+  <meta name="description" content="A plain-language guide to WASMtastic: what WebAssembly is, why browser-native computing matters, how local processing differs from cloud processing, what optional AI and BYOK mean, and which experiment to try first." />
+  <link rel="canonical" href="https://wasmtastic.elasticbanana.com/guide/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%231B2420%22%2F%3E%3Cpath%20d%3D%22M6%209h3.5l2.5%2010%203-8%203%208%202.5-10H24l-4.5%2015h-3.5l-2-5.5-2%205.5h-3.5z%22%20fill%3D%22%2391C99A%22%2F%3E%3C%2Fsvg%3E" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="WASM//TASTIC" />
+  <meta property="og:title" content="Getting Started — WASMtastic" />
+  <meta property="og:description" content="What WebAssembly is, why browser-native computing matters, what optional AI and BYOK mean, and how to try your first experiment." />
+  <meta property="og:url" content="https://wasmtastic.elasticbanana.com/guide/" />
+  <meta property="og:image" content="https://wasmtastic.elasticbanana.com/assets/og-wasmtastic.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WASM//TASTIC — Getting Started Guide" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Getting Started — WASMtastic" />
+  <meta name="twitter:description" content="What WebAssembly is, why browser-native computing matters, what optional AI and BYOK mean, and how to try your first experiment." />
+  <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-wasmtastic.png" />
+  <meta name="twitter:image:alt" content="WASM//TASTIC — Getting Started Guide" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="shell header-bar">
+      <a class="brand" href="/" aria-label="WASM//TASTIC home">
+        <svg class="brand-bars" viewBox="0 0 46 34" width="46" height="34" aria-hidden="true">
+          <rect x="0" y="0" width="5" height="34" fill="#91C99A" />
+          <rect x="7" y="0" width="2" height="34" fill="#E8E5D9" />
+          <rect x="11" y="0" width="7" height="34" fill="#91C99A" />
+          <rect x="20" y="0" width="2" height="34" fill="#E8E5D9" />
+          <rect x="24" y="0" width="5" height="34" fill="#C77957" />
+          <rect x="31" y="0" width="2" height="34" fill="#E8E5D9" />
+          <rect x="35" y="0" width="11" height="34" fill="#D4A366" />
+        </svg>
+        <span class="brand-wordmark">WASM<span class="brand-slash">//</span>TASTIC</span>
+      </a>
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/guide/" aria-current="page">Getting Started</a>
+        <a href="/#catalog">Experiments</a>
+        <a href="/vision/">Vision</a>
+        <a href="/docs/">Docs</a>
+        <a href="/reference/">Reference</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="doc-page">
+    <div class="shell doc-shell">
+      <header class="doc-hero">
+        <p class="doc-kicker mono">LEVEL 1 · GETTING STARTED · PLAIN LANGUAGE</p>
+        <h1>Getting started with WASMtastic</h1>
+        <p class="doc-lead">
+          This guide assumes no background in WebAssembly, programming or AI workflow automation.
+          By the end you will know what happens inside these experiments, what stays on your device,
+          when AI is involved (and when it is not), and how to complete a meaningful first experiment.
+        </p>
+        <p class="doc-meta mono">Reading time: about 10 minutes · No account or key needed to try anything</p>
+      </header>
+
+      <nav class="doc-toc" aria-label="On this page">
+        <p class="mono">ON THIS PAGE</p>
+        <ol>
+          <li><a href="#wasm">What WebAssembly is &mdash; without jargon</a></li>
+          <li><a href="#why-browser">Why browser-native computing matters</a></li>
+          <li><a href="#local-cloud">Local processing versus cloud processing</a></li>
+          <li><a href="#ai-byok">What optional AI does, and what BYOK means</a></li>
+          <li><a href="#workflows">How saved workflows and recipes work</a></li>
+          <li><a href="#privacy">Privacy boundaries and software downloads</a></li>
+          <li><a href="#pick">Which experiment should I try?</a></li>
+          <li><a href="#first-run">Complete your first experiment</a></li>
+          <li><a href="#results">How to interpret results honestly</a></li>
+          <li><a href="#ecosystem">How the experiments fit together</a></li>
+        </ol>
+      </nav>
+
+      <section id="wasm" class="article-section" aria-labelledby="wasm-title">
+        <h2 id="wasm-title">1. What WebAssembly is &mdash; without jargon</h2>
+        <p>
+          Every page in your browser has a built-in engine that can run small programs. <strong>JavaScript</strong>
+          is the language that engine normally reads, and it also draws the buttons and tables you see here.
+          <strong>WebAssembly</strong> (WASM) is a second format the same engine understands: a compact,
+          pre-compiled set of instructions that a program written in another language can be translated into.
+        </p>
+        <div class="callout">
+          <p><strong>Everyday analogy:</strong> JavaScript is like a recipe written in a language the kitchen already reads. WebAssembly is like a vacuum-packed meal made from a more elaborate recipe elsewhere &mdash; the kitchen can reheat it quickly and safely, without needing the original chef&rsquo;s tools in the room.</p>
+        </div>
+        <p>
+          WASMtastic uses WebAssembly when it lets us bring an existing, well-tested engine into the browser
+          &mdash; a SQL database (DuckDB), a staff-scheduling solver (Z3), an image filter library (Photon),
+          a document-reading model runner (ONNX Runtime), or a tiny reconciliation kernel. Plain JavaScript
+          remains the right choice for most of the interface and many calculations.
+        </p>
+        <div class="table-wrap">
+          <table class="compare-table">
+            <caption>How the main technologies differ</caption>
+            <thead>
+              <tr><th scope="col">Technique</th><th scope="col">Plain-language meaning</th><th scope="col">Typical use here</th><th scope="col">What it does <em>not</em> automatically mean</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">JavaScript</th><td>The browser&rsquo;s native language for pages, interactions and general-purpose logic.</td><td>All interfaces, file reading, chart drawing and glue code; also some complete engines such as the JSON export tools.</td><td>Not necessarily slow &mdash; for some tasks it beats WASM.</td></tr>
+              <tr><th scope="row">WebAssembly</th><td>A compact compiled format the browser runs inside a restricted sandbox.</td><td>Reused engines: DuckDB SQL, Z3 solver, Photon image filters, ONNX model runtime, small WASM cores.</td><td>Not automatically faster, safer or offline-capable. Speed is measured; privacy depends on where data and files go.</td></tr>
+              <tr><th scope="row">WebGPU</th><td>A browser interface for using the graphics chip for parallel tasks.</td><td>Optional acceleration in Paper Signal&rsquo;s document model; falls back to WASM when unavailable.</td><td>Not available on every device and not automatically better for small, sequential tasks.</td></tr>
+              <tr><th scope="row">Optional AI</th><td>A remote language model that helps write a draft when you explicitly ask it to.</td><td>Drafting a rule parameter, image recipe, SQL query, schedule request or workflow description.</td><td>Not part of local calculations. It can be wrong, is not free when you call a provider, and is never quietly invoked on replay.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small-note">A browser tab is a real computing environment: it has protected memory, workers (background threads that keep the page responsive), canvas drawing and storage. WASMtastic is exploring how much useful work that environment can do well.</p>
+      </section>
+
+      <section id="why-browser" class="article-section" aria-labelledby="why-browser-title">
+        <h2 id="why-browser-title">2. Why browser-native computing matters</h2>
+        <p>
+          Cloud software is convenient, but every upload is a copy of your data somewhere else, every
+          analysis depends on someone else&rsquo;s server, and every AI-powered feature can carry a per-use fee.
+          Desktop software avoids those issues but can be hard to install, update and share.
+        </p>
+        <p>A browser-native tool sits in a useful middle ground:</p>
+        <ul class="doc-list">
+          <li><strong>You already have the runtime.</strong> No installer or account is needed to run the built-in demonstrations.</li>
+          <li><strong>Files can stay on your device.</strong> When a task runs locally, the data you open does not need to be uploaded.</li>
+          <li><strong>Results are repeatable.</strong> A recipe or workflow can be inspected, saved as a file, and replayed later on new data.</li>
+          <li><strong>The math is measurable.</strong> We can time initialization, computation and rendering in the same browser you are using.</li>
+        </ul>
+        <p>
+          This does not mean browsers are the right place for everything. Large training jobs, massive datasets
+          and work that needs specialised hardware still belong elsewhere. Each experiment documents its limits.
+        </p>
+      </section>
+
+      <section id="local-cloud" class="article-section" aria-labelledby="local-cloud-title">
+        <h2 id="local-cloud-title">3. Local processing versus cloud processing</h2>
+        <div class="table-wrap">
+          <table class="compare-table">
+            <caption>What happens to your data in each model</caption>
+            <thead><tr><th scope="col">Question</th><th scope="col">Local browser processing</th><th scope="col">Typical cloud service</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Where does the calculation run?</th><td>In your browser tab, often inside an isolated background worker.</td><td>On a remote server; results are sent back over the internet.</td></tr>
+              <tr><th scope="row">Does my file need to be uploaded?</th><td>No for the deterministic tools here. You open a file; it is read in the tab.</td><td>Usually yes.</td></tr>
+              <tr><th scope="row">What is downloaded?</th><td>Self-hosted code, fonts, demo fixtures and engine assets (for example a SQL engine or model weights). The lab states the sizes and when they load.</td><td>Usually a web interface; data travels in both directions.</td></tr>
+              <tr><th scope="row">What about optional AI?</th><td>Only the text request (and, if you opt in, metadata such as column names) is sent to the AI provider you configured. Row data and file bytes are not sent by default.</td><td>Often the whole document or dataset is sent to the model provider.</td></tr>
+              <tr><th scope="row">What if the service disappears?</th><td>The downloaded page/code can be re-hosted; saved recipes and workflows are plain files you keep.</td><td>The workflow may live inside the vendor&rsquo;s account and disappear with it.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <p><strong>&ldquo;Local&rdquo; is a boundary, not a magic word.</strong> A local tool can still load assets from a website and can still make an optional network request when you ask for AI drafting. The reliable way to understand a lab is to read its visible network boundary and receipt.</p>
+        </div>
+      </section>
+
+      <section id="ai-byok" class="article-section" aria-labelledby="ai-byok-title">
+        <h2 id="ai-byok-title">4. What optional AI does &mdash; and what BYOK means</h2>
+        <p>
+          <strong>BYOK</strong> means &ldquo;bring your own key&rdquo;. Several experiments include an optional
+          panel where you can paste an OpenRouter API key into the current browser session. If you do, the
+          experiment can ask a model you choose to draft a structured plan &mdash; for example a SQL query,
+          a photo-processing recipe, or a set of workflow nodes.
+        </p>
+        <ul class="doc-list">
+          <li><strong>Never required.</strong> Every built-in synthetic demonstration, local calculation, export and replay works without a key. Manual controls are always available.</li>
+          <li><strong>Session-only by default.</strong> The key stays in this browser tab&rsquo;s session storage and memory; sign-out clears it. Never paste a shared or production credential into a public demo.</li>
+          <li><strong>You pay the provider directly.</strong> The public alpha makes no paid inference calls on your behalf. Any cost is shown in the interface using the provider&rsquo;s reported usage where available, or an explicit estimate.</li>
+          <li><strong>Drafting only.</strong> AI output is treated as untrusted text. It must pass strict local validation, is shown for review, and requires an explicit Apply click. It is never executed automatically, and replay never calls the model.</li>
+          <li><strong>Experimental status.</strong> Authenticated OpenRouter drafting is labelled experimental and is not live-verified in the public alpha. Verification uses intercepted mock responses; the deterministic paths are the verified ones.</li>
+        </ul>
+        <p>
+          If a task can be done with a button or a manual parameter, prefer that. AI is most useful when you
+          want to translate a messy plain-language request into a first draft faster than typing it by hand.
+        </p>
+      </section>
+
+      <section id="workflows" class="article-section" aria-labelledby="workflows-title">
+        <h2 id="workflows-title">5. How saved workflows and recipes work</h2>
+        <p>
+          A <strong>recipe</strong> is a short file describing what to do to a document, image or dataset:
+          which operation, in what order, with what settings. A <strong>workflow</strong> (in Flow Foundry)
+          connects several larger capabilities together, such as extracting fields from invoices, pausing for
+          human approval, reconciling amounts and exporting reports.
+        </p>
+        <div class="flow-steps" aria-label="Lifecycle of a recipe or workflow">
+          <div><span class="mono">01</span><strong>Describe or choose</strong><p>A declarative JSON plan: operations, parameters, inputs and limits.</p></div>
+          <div><span class="mono">02</span><strong>Inspect</strong><p>Readable text, not hidden code. You can edit parameters or export the plan.</p></div>
+          <div><span class="mono">03</span><strong>Run locally</strong><p>The browser executes the plan with the same deterministic engines each time.</p></div>
+          <div><span class="mono">04</span><strong>Reuse</strong><p>Save, export, import, or replay on fresh files without AI inference.</p></div>
+        </div>
+        <p>
+          Recipes contain no customer records, document text, image bytes or executable code. That is why
+          they are safe to export and keep in version control. The input data stays separate; you choose
+          which files to open when you replay.
+        </p>
+      </section>
+
+      <section id="privacy" class="article-section" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">6. Privacy boundaries and initial software downloads</h2>
+        <p>Two different things travel over the network, and it helps to keep them separate:</p>
+        <div class="two-col-doc">
+          <article class="doc-card">
+            <h3>Software &amp; assets downloaded to you</h3>
+            <p>When you open an experiment, the browser fetches its HTML, styles, fonts, scripts and demo fixtures from this website. Some labs lazily fetch larger engines only when first needed &mdash; for example, TerraScope downloads its SQL spatial engine when you run the first spatial operation, and Paper Signal downloads OCR model weights only when you press Initialize.</p>
+            <p>These are same-origin downloads. They are listed in the lab&rsquo;s telemetry and are separate from any data you process.</p>
+          </article>
+          <article class="doc-card">
+            <h3>Data sent from you</h3>
+            <p>For deterministic operations, workflow data egress is <strong>0 B</strong>: your CSV, images, documents, locations and feature records stay in the browser tab. Analytics, where enabled on the production site, records only a cookieless page view and optional UTM campaign parameters &mdash; never document text, prompts, keys or workflow rows.</p>
+            <p>The one deliberate exception is optional AI drafting: only when you press the AI button, the request text and (if enabled) metadata you can see described in the panel are sent to the provider you configured.</p>
+          </article>
+        </div>
+        <p class="small-note">Always check the lab&rsquo;s own status line and receipts. They show exactly what ran, what was downloaded and what left the page.</p>
+      </section>
+
+      <section id="pick" class="article-section" aria-labelledby="pick-title">
+        <h2 id="pick-title">7. Which experiment should I try?</h2>
+        <p>Choose by the outcome you want. Every link opens a page with a &ldquo;Try it in one minute&rdquo; panel at the top.</p>
+        <div class="pick-grid">
+          <article class="pick-card">
+            <p class="mono">WT-001 · PRACTICAL AUTOMATION</p>
+            <h3><a href="/experiments/agentforge/">Reconcile // Ledger (AgentForge)</a></h3>
+            <p><strong>What you can do:</strong> Match invoices to purchase orders and get a clear exception list.</p>
+            <p><strong>Try it if:</strong> you handle bills, bookkeeping or accounts-payable checks.</p>
+            <p><strong>First experiment:</strong> reconcile the synthetic Q1 batch and see which invoices need attention.</p>
+            <p class="pick-link"><a href="/experiments/agentforge/#first-run">One-minute walkthrough &rarr;</a></p>
+          </article>
+          <article class="pick-card">
+            <p class="mono">WT-002 · PRACTICAL AUTOMATION</p>
+            <h3><a href="/experiments/local-audit-desk/">Local Audit Desk</a></h3>
+            <p><strong>What you can do:</strong> Ask business questions of sales or ledger data using SQL, with no upload.</p>
+            <p><strong>Try it if:</strong> you use spreadsheets and want repeatable answers from exports.</p>
+            <p><strong>First experiment:</strong> run a monthly gross-margin question and read the grouped result.</p>
+            <p class="pick-link"><a href="/experiments/local-audit-desk/#first-run">One-minute walkthrough &rarr;</a></p>
+          </article>
+          <article class="pick-card">
+            <p class="mono">WT-003 · PRACTICAL AUTOMATION</p>
+            <h3><a href="/experiments/pixel-foundry/">Pixel Foundry</a></h3>
+            <p><strong>What you can do:</strong> Resize, compress and tone batches of photos with a reusable recipe.</p>
+            <p><strong>Try it if:</strong> you prepare product photos, web images or social media crops.</p>
+            <p><strong>First experiment:</strong> process the demo photo batch and compare original size and appearance.</p>
+            <p class="pick-link"><a href="/experiments/pixel-foundry/#first-run">One-minute walkthrough &rarr;</a></p>
+          </article>
+          <article class="pick-card">
+            <p class="mono">WT-004 · AUTOMATION &amp; CURIOSITY</p>
+            <h3><a href="/experiments/constraint-engine/">Constraint Engine</a></h3>
+            <p><strong>What you can do:</strong> Build a staff rota from rules and availability &mdash; or discover why no rota can fit.</p>
+            <p><strong>Try it if:</strong> you schedule people, shifts or limited resources.</p>
+            <p><strong>First experiment:</strong> solve the coffee-shop week, then try an impossible Friday.</p>
+            <p class="pick-link"><a href="/experiments/constraint-engine/#first-run">One-minute walkthrough &rarr;</a></p>
+          </article>
+          <article class="pick-card">
+            <p class="mono">WT-005 · CURIOSITY &amp; SCIENCE</p>
+            <h3><a href="/experiments/emergence-lab/">Emergence Lab</a></h3>
+            <p><strong>What you can do:</strong> Watch a small artificial ecosystem evolve and compare what changes when conditions change.</p>
+            <p><strong>Try it if:</strong> you enjoy biology, simulation or exploring how simple rules create complex patterns.</p>
+            <p><strong>First experiment:</strong> observe a drought and compare it with a typical garden run.</p>
+            <p class="pick-link"><a href="/experiments/emergence-lab/#first-run">One-minute walkthrough &rarr;</a></p>
+          </article>
+          <article class="pick-card">
+            <p class="mono">WT-006 · PRACTICAL AUTOMATION</p>
+            <h3><a href="/experiments/papersignal/">Paper Signal</a></h3>
+            <p><strong>What you can do:</strong> Read an invoice or scan locally, inspect extracted fields and export a safe redaction.</p>
+            <p><strong>Try it if:</strong> you deal with receipts, invoices or documents containing personal details.</p>
+            <p><strong>First experiment:</strong> open a synthetic invoice, review a field, correct a value and export.</p>
+            <p class="pick-link"><a href="/experiments/papersignal/#first-run">One-minute walkthrough &rarr;</a></p>
+          </article>
+          <article class="pick-card">
+            <p class="mono">WT-007 · PRACTICAL AUTOMATION</p>
+            <h3><a href="/experiments/flow-foundry/">Flow Foundry</a></h3>
+            <p><strong>What you can do:</strong> Run a complete multi-step workflow with human approval and inspect every stage.</p>
+            <p><strong>Try it if:</strong> you want to see how the individual labs compose into a repeatable process.</p>
+            <p><strong>First experiment:</strong> run the accounts-payable example and approve the review gate.</p>
+            <p class="pick-link"><a href="/experiments/flow-foundry/#first-run">One-minute walkthrough &rarr;</a></p>
+          </article>
+          <article class="pick-card">
+            <p class="mono">WT-008 · CURIOSITY &amp; SCIENCE</p>
+            <h3><a href="/experiments/terrascope/">TerraScope</a></h3>
+            <p><strong>What you can do:</strong> Load local geographic data and run spatial analysis on an offline map canvas.</p>
+            <p><strong>Try it if:</strong> you work with locations, service areas, field observations or maps.</p>
+            <p><strong>First experiment:</strong> classify synthetic customers into territories and read the zone totals.</p>
+            <p class="pick-link"><a href="/experiments/terrascope/#first-run">One-minute walkthrough &rarr;</a></p>
+          </article>
+        </div>
+      </section>
+
+      <section id="first-run" class="article-section" aria-labelledby="first-run-title">
+        <h2 id="first-run-title">8. Complete your first experiment</h2>
+        <p>You do not need to understand the engine to get value from a first run. Use this loop in any experiment:</p>
+        <ol class="doc-steps">
+          <li><strong>Read &ldquo;What this does&rdquo; and &ldquo;Why you might use it&rdquo;</strong> at the top of the experiment. It is written in ordinary language.</li>
+          <li><strong>Press the &ldquo;Try it now&rdquo; button.</strong> It loads a bundled synthetic demonstration &mdash; no account, user file or API key needed.</li>
+          <li><strong>Read &ldquo;What just happened?&rdquo;</strong> The panel explains the actual result in plain terms, not just a status code.</li>
+          <li><strong>Press &ldquo;Try something different&rdquo;.</strong> It changes one meaningful input so you can see the effect of that change.</li>
+          <li><strong>Open the user guide</strong> on the same page for inputs, outputs, limits and troubleshooting, or open <a href="/docs/">Documentation</a> for the full map of guides.</li>
+        </ol>
+        <div class="callout">
+          <p><strong>Prefer to explore on your own?</strong> Use the <strong>Hide guidance</strong> button in any onboarding panel. The full workbench remains available underneath; guidance is never mandatory.</p>
+        </div>
+      </section>
+
+      <section id="results" class="article-section" aria-labelledby="results-title">
+        <h2 id="results-title">9. How to interpret results honestly</h2>
+        <p>A number on screen is not automatically a conclusion. Across WASMtastic, keep these distinctions in mind:</p>
+        <dl class="interpret-list">
+          <div><dt>Model confidence &ne; demonstrated accuracy</dt><dd>A classifier or OCR model can be confidently wrong. Confidence describes how strongly the model favoured a label; accuracy is measured against known ground truth. Synthetic corpus tests validate the pipeline, not real-world documents.</dd></div>
+          <div><dt>Solver feasibility &ne; proven optimality</dt><dd>&ldquo;Feasible&rdquo; means all hard rules are satisfied. &ldquo;Proven optimal&rdquo; means no better- scoring roster exists within the stated rules and time limit. A manually edited roster can be feasible without retaining an optimality proof.</dd></div>
+          <div><dt>Synthetic benchmark &ne; real-world evidence</dt><dd>Timings on generated data show how an implementation behaves in this browser and data shape. They do not predict your hardware, your files or your business outcomes.</dd></div>
+          <div><dt>Local execution &ne; no network at all</dt><dd>Deterministic calculations run locally and workflow data egress is 0 B, but code and engine assets are downloaded from this site. Optional AI drafting is a separate, user-triggered network request.</dd></div>
+          <div><dt>Successful computation &ne; business correctness</dt><dd>A script can finish without error while your rule, tolerance or input was wrong. Review assumptions and exceptions; these tools assist judgment, they do not take responsibility for it.</dd></div>
+        </dl>
+      </section>
+
+      <section id="ecosystem" class="article-section" aria-labelledby="ecosystem-title">
+        <h2 id="ecosystem-title">10. How the experiments fit together</h2>
+        <p>
+          Each experiment is independently useful and owns its own visual language &mdash; like different
+          records on the same independent label. What they share is a way of working: a plain-language purpose,
+          a runnable synthetic demonstration, transparent inputs/outputs, portable recipes and honest limits.
+        </p>
+        <ul class="doc-list">
+          <li><strong>Inputs and preparation:</strong> Paper Signal reads documents; Pixel Foundry prepares images; Local Audit Desk and AgentForge work with tabular records; TerraScope handles locations.</li>
+          <li><strong>Reasoning and computation:</strong> AgentForge reconciles money in exact cents; Constraint Engine solves rule-based rosters; TerraScope runs spatial operations; Emergence Lab runs artificial-life simulations.</li>
+          <li><strong>Composition:</strong> <a href="/experiments/flow-foundry/">Flow Foundry</a> connects several labs into a typed, inspectable workflow. Its accounts-payable template uses Paper Signal &rarr; human approval &rarr; AgentForge &rarr; Local Audit Desk SQL &rarr; consolidated export. A spatial template connects TerraScope classification &rarr; Local Audit SQL &rarr; analysis export.</li>
+        </ul>
+        <p>
+          Curious about the research direction and engineering choices? Read the <a href="/vision/">Vision &amp; Architecture</a> page.
+          Looking for a specific task guide? Use the <a href="/docs/">Documentation Hub</a>. For engine provenance, schemas and security boundaries, see the <a href="/reference/">Technical Reference</a>.
+        </p>
+      </section>
+
+      <footer class="doc-next">
+        <a class="btn btn-acid" href="/#catalog">Browse experiments</a>
+        <a class="btn btn-wire" href="/docs/">Documentation hub</a>
+        <a class="btn btn-wire" href="/vision/">Vision &amp; architecture</a>
+      </footer>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-grid">
+      <div>
+        <p class="footer-brand">WASM<span class="brand-slash">//</span>TASTIC</p>
+        <p class="footer-copy">An experimental computing laboratory under <strong>Elastic Banana</strong>. Currently in public alpha.</p>
+      </div>
+      <div class="footer-meta">
+        <a href="/">Home</a>
+        <a href="/docs/">Documentation Hub</a>
+        <a href="/reference/">Technical Reference</a>
+        <a href="/vision/">Vision &amp; Architecture</a>
+        <a href="/runtime/ai-config/">AI Runtime Config</a>
+        <a href="/version.json">Build Version</a>
+        <span>Preview environment &middot; noindex &middot; Zero analytics</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

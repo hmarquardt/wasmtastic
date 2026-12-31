@@ -21,5 +21,13 @@
   },
   "identity": {
     "themeSummary": "Modular electronic patchbay meets industrial process-control diagram: deep navy (#07131F / #0F2235) and warm gray (#D8D4CA) with restrained category colors (steel blue input, patina teal extract, amber review, sand normalize, warm red reconcile, cyan analysis, sage image, pale violet export); Barlow Condensed display, IBM Plex Sans body, Space Mono data"
-  }
+  },
+  "plainPurpose": "Connect existing browser labs into a step-by-step workflow you can inspect, approve and replay.",
+  "whoItHelps": "Operators and builders who want repeatable multi-step processes without paying for AI on every execution.",
+  "youWillLearn": "How typed inputs and outputs, human approval gates, branches, receipts and portable workflow definitions fit together.",
+  "useCases": [
+    "Run an accounts-payable flow from document extraction through human approval to reconciliation and SQL reporting.",
+    "Replay the same approval-gated workflow on a fresh set of documents without AI inference.",
+    "Compose spatial classification with a local SQL summary and export the results."
+  ]
 }

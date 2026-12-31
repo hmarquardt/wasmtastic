@@ -21,5 +21,13 @@
   },
   "identity": {
     "themeSummary": "Direction B1 broadsheet financial instrument (#FBFAF5 newsprint, #1B4D2E forest ledger)"
-  }
+  },
+  "plainPurpose": "Match vendor invoices to purchase orders and list exactly what does not line up.",
+  "whoItHelps": "Small-business owners, bookkeepers and finance teams checking a monthly invoice batch.",
+  "youWillLearn": "How a fixed four-stage reconciliation checks exact cents, flags duplicates, variances and unmatched invoices, and produces an exception list you can review.",
+  "useCases": [
+    "Review a monthly accounts-payable batch before paying it.",
+    "Check invoices against purchase orders with an explicit variance tolerance and date window.",
+    "Save a portable .aflow.json rule set and replay it on next month's CSV exports."
+  ]
 }

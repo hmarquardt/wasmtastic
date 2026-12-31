@@ -22,8 +22,17 @@ export function validateManifest(manifest, sourceLabel) {
     'slug', 'catalogNo', 'title', 'tagline', 'lane', 'status',
     'path', 'sideA', 'sideB', 'capabilities', 'privacy', 'identity',
   ];
-  for (const field of required) {
+  const uxRequired = ['plainPurpose', 'whoItHelps', 'youWillLearn', 'useCases'];
+  for (const field of [...required, ...uxRequired]) {
     if (!(field in manifest)) errors.push(`${sourceLabel}: missing required field "${field}"`);
+  }
+  for (const field of ['plainPurpose', 'whoItHelps', 'youWillLearn']) {
+    if (typeof manifest[field] !== 'string' || manifest[field].trim().length < 16) {
+      errors.push(`${sourceLabel}: ${field} must be a plain-language sentence (at least 16 characters)`);
+    }
+  }
+  if (!Array.isArray(manifest.useCases) || manifest.useCases.length < 2 || manifest.useCases.length > 4 || manifest.useCases.some((u) => typeof u !== 'string' || u.trim().length < 12)) {
+    errors.push(`${sourceLabel}: useCases must contain 2-4 concrete plain-language use cases`);
   }
   if (typeof manifest.slug !== 'string' || !SLUG_RE.test(manifest.slug)) {
     errors.push(`${sourceLabel}: invalid slug "${manifest.slug}"`);

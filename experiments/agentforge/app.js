@@ -1,5 +1,6 @@
 import '/assets/lib/shell-bar.js';
 import { defineWtAiConfig, formatMicrosUsd } from '/assets/lib/ai-runtime/index.js';
+import { setupOnboarding, waitForCondition } from '/assets/lib/workbench-kit/index.js';
 import { Q1_INVOICES_CSV, Q1_POS_CSV, Q2_INVOICES_CSV, Q2_POS_CSV } from './src/datasets.js';
 import { formatCents, parseCsv } from './src/csv.js';
 import {
@@ -383,3 +384,40 @@ try {
 }
 if (!currentWorkflow) buildFromControls();
 else renderManifest(currentWorkflow);
+
+
+/* ---------------- First-run guided onboarding ---------------- */
+setupOnboarding({
+  key: 'agentforge',
+  onStart: async (ob) => {
+    const tol = document.getElementById('tol-usd');
+    if (tol) tol.value = '2.00';
+    document.getElementById('btn-load-q1')?.click();
+    document.getElementById('btn-approve-run')?.click();
+    await waitForCondition(() => {
+      const proof = document.getElementById('proof-banner')?.textContent || '';
+      const exec = document.getElementById('exec-status')?.textContent || '';
+      return proof.includes('PASS') && exec.includes('Completed locally') && document.querySelectorAll('#results-body tr').length > 1;
+    }, { timeoutMs: 15000 });
+    const txt = (id) => (document.getElementById(id)?.textContent || '—').trim();
+    const rows = Array.from(document.querySelectorAll('#results-body tr')).map((tr) => tr.innerText.replace(/\s+/g, ' ').trim());
+    const exceptions = rows.filter((r) => /VAR_FLAG|DUPLICATE|UNMATCHED|DATE_FLAG/.test(r));
+    ob.setStatus('Reconciliation completed locally. The result is explained below.', 'ok');
+    ob.setResult(`<p><strong>What happened:</strong> ${rows.length} synthetic invoice rows were compared with the purchase orders. Exact matches: <strong>${txt('cnt-exact')}</strong>; within-tolerance variances: <strong>${txt('cnt-var-ok')}</strong>; flagged variances: <strong>${txt('cnt-var-flag')}</strong>; split-PO shipments: <strong>${txt('cnt-split')}</strong>; duplicates: <strong>${txt('cnt-dup')}</strong>; unmatched: <strong>${txt('cnt-unmatched')}</strong>; date flags: <strong>${txt('cnt-date-flag')}</strong>.</p><p><strong>What needs human review:</strong> ${exceptions.length ? exceptions.map((r) => `<code>${r}</code>`).join(' · ') : 'No exception rows.'}</p><p><strong>How to read the totals:</strong> invoices total <strong>${txt('kpi-inv-total')}</strong>, matched purchase-order value is <strong>${txt('kpi-po-total')}</strong>, and net variance is <strong>${txt('kpi-variance')}</strong>. Proof status: <strong>${txt('proof-banner')}</strong>. That proof checks internal arithmetic identities and a content checksum; it does not prove an invoice is genuine or should be paid.</p><p><strong>For your own work:</strong> treat the exception list as a review queue, not an automatic payment decision. Everything above ran in this browser tab.</p>`);
+  },
+  onVariant: async (ob) => {
+    const tol = document.getElementById('tol-usd');
+    if (tol) tol.value = '1.00';
+    document.getElementById('btn-load-q1')?.click();
+    document.getElementById('btn-approve-run')?.click();
+    await waitForCondition(() => {
+      const exec = document.getElementById('exec-status')?.textContent || '';
+      const flag = document.getElementById('cnt-var-flag')?.textContent || '';
+      return exec.includes('Completed locally') && flag.trim() === '2';
+    }, { timeoutMs: 15000 });
+    const flag = document.getElementById('cnt-var-flag')?.textContent || '—';
+    const within = document.getElementById('cnt-var-ok')?.textContent || '—';
+    ob.setVariantStatus('Variation complete with a $1.00 tolerance.', 'ok');
+    ob.setVariantResult(`<p>With the tolerance lowered to <strong>$1.00</strong>, flagged variances are now <strong>${flag}</strong> and within-tolerance variances are <strong>${within}</strong>. Northwind Freight's $1.50 difference moved from accepted to flagged. The invoices did not change — only the rule did, which is why tolerance should be an explicit business decision.</p>`);
+  },
+});

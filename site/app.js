@@ -136,13 +136,13 @@ function renderCatalog() {
           <span class="cat-status">${escapeHtml(e.status.replace(/-/g, ' '))}</span>
         </div>
         <h3>${escapeHtml(e.title)}</h3>
-        <p>${escapeHtml(e.tagline)}</p>
-        <div class="cat-sides">
-          <div><strong>Side A &middot; Engine</strong><span>${escapeHtml(e.sideA)}</span></div>
-          <div><strong>Side B &middot; AI authoring</strong><span>${escapeHtml(e.sideB)}</span></div>
-          <div><strong>Egress</strong><span>${escapeHtml(e.privacy?.executionEgress || 'unspecified')}</span></div>
-        </div>
-        ${e.status !== 'planned' ? `<a class="filter-btn cat-open-link" href="${escapeHtml(e.path)}">Open lab &rarr;</a>` : ''}
+        <p class="cat-purpose">${escapeHtml(e.plainPurpose || e.tagline)}</p>
+        <dl class="cat-outcomes">
+          <div><dt>Who it is for</dt><dd>${escapeHtml(e.whoItHelps || '')}</dd></div>
+          <div><dt>What you will learn</dt><dd>${escapeHtml(e.youWillLearn || '')}</dd></div>
+        </dl>
+        <p class="cat-usecase"><strong>Example:</strong> ${escapeHtml((e.useCases || [])[0] || '')}</p>
+        ${e.status !== 'planned' ? `<div class="cat-actions"><a class="filter-btn cat-open-link" href="${escapeHtml(e.path)}">Open lab &rarr;</a><a class="cat-walkthrough-link" href="${escapeHtml(e.path)}#first-run">One-minute walkthrough</a></div>` : ''}
       </article>`,
     )
     .join('');

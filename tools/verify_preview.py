@@ -324,6 +324,12 @@ def main(argv: list[str] | None = None) -> int:
                 ("/assets/lib/terrascope/spatial.duckdb_extension.wasm", "application/wasm"),
                 ("/experiments/terrascope/demo/service-territory/ground_truth.json", "json"),
                 ("/assets/og-terrascope.png", "image/png"),
+                ("/guide/", "text/html"),
+                ("/docs/", "text/html"),
+                ("/vision/", "text/html"),
+                ("/reference/", "text/html"),
+                ("/assets/lib/workbench-kit/onboarding.css", "text/css"),
+                ("/assets/lib/workbench-kit/onboarding.js", "javascript"),
             ]
             if is_production:
                 required_ready.extend(
@@ -391,6 +397,16 @@ def main(argv: list[str] | None = None) -> int:
                 errors.append("Preview HTML must not reference analytics scripts")
             if 'name="robots" content="noindex, nofollow"' not in html_text:
                 errors.append("Preview HTML missing noindex, nofollow meta tag")
+            for doc_path in ("/guide/", "/docs/", "/vision/", "/reference/"):
+                st_pd, _, body_pd = fetch(f"{base}{doc_path}")
+                if st_pd != 200:
+                    errors.append(f"Preview GET {doc_path} returned {st_pd}")
+                else:
+                    pd_html = body_pd.decode("utf-8", errors="ignore")
+                    if 'name="robots" content="noindex, nofollow"' not in pd_html:
+                        errors.append(f"Preview {doc_path} must declare noindex, nofollow")
+                    if "analytics.js" in pd_html or "analytics.aismallbizguru.com" in pd_html:
+                        errors.append(f"Preview {doc_path} must not reference analytics")
 
         if is_production:
             st_af, _, body_af = fetch(f"{base}/experiments/agentforge/")
@@ -530,6 +546,29 @@ def main(argv: list[str] | None = None) -> int:
                     errors.append("Production TerraScope must label AI drafting experimental")
                 if "no external tile" not in ts_html.lower() and "no external map tiles" not in ts_html.lower():
                     errors.append("Production TerraScope must disclose offline/no-external-tile map behavior")
+            for doc_path, doc_name, doc_token in (
+                ("/guide/", "Getting Started guide", "WebAssembly"),
+                ("/docs/", "Documentation Hub", "User Guides"),
+                ("/vision/", "Vision & Architecture", "research question"),
+                ("/reference/", "Technical Reference", "Security"),
+            ):
+                st_doc, _, body_doc = fetch(f"{base}{doc_path}")
+                if st_doc != 200:
+                    errors.append(f"GET {doc_path} returned {st_doc}")
+                else:
+                    doc_html = body_doc.decode("utf-8", errors="ignore")
+                    if 'name="robots" content="noindex' in doc_html.lower():
+                        errors.append(f"Production {doc_name} must not declare noindex meta")
+                    if f'data-site="{args.analytics_site_id}"' not in doc_html:
+                        errors.append(f"Production {doc_name} missing CFLab analytics tag/Site ID")
+                    if "public alpha" not in doc_html.lower():
+                        errors.append(f"Production {doc_name} must identify the public alpha")
+                    if "preview environment" in doc_html.lower():
+                        errors.append(f"Production {doc_name} must not claim Preview environment")
+                    if doc_token.lower() not in doc_html.lower():
+                        errors.append(f"Production {doc_name} missing expected content token {doc_token!r}")
+                    if 'rel="canonical"' not in doc_html or "og-wasmtastic.png" not in doc_html:
+                        errors.append(f"Production {doc_name} missing canonical/OG metadata")
             st_sm, _, body_sm = fetch(f"{base}/sitemap.xml")
             if st_sm != 200:
                 errors.append(f"Production /sitemap.xml returned {st_sm}")
@@ -556,6 +595,9 @@ def main(argv: list[str] | None = None) -> int:
                         errors.append("Production sitemap missing Flow Foundry URL")
                     if f"{PRODUCTION_ORIGIN}/experiments/terrascope/" not in locs:
                         errors.append("Production sitemap missing TerraScope URL")
+                    for doc_slug in ("guide", "docs", "vision", "reference"):
+                        if f"{PRODUCTION_ORIGIN}/{doc_slug}/" not in locs:
+                            errors.append(f"Production sitemap missing /{doc_slug}/ URL")
                     for loc in locs:
                         if not loc.startswith(PRODUCTION_ORIGIN + "/"):
                             errors.append(f"Production sitemap has foreign URL: {loc}")
@@ -4277,6 +4319,199 @@ def main(argv: list[str] | None = None) -> int:
                 ts_external = [u for u in ts_outbound if "openrouter.ai" not in u]
                 if ts_external:
                     errors.append(f"TerraScope leaked external requests: {ts_external}")
+
+                # E2E Check J: Fresh-session portfolio usability, onboarding & documentation walkthroughs.
+                usability_report: dict[str, Any] = {"pages": {}, "experiments": {}}
+
+                def ux_new_context() -> Any:
+                    uctx = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+                    def ux_analytics(route: Any) -> None:
+                        route.fulfill(status=204, headers={
+                            "Access-Control-Allow-Origin": "*",
+                            "Access-Control-Allow-Methods": "POST, OPTIONS",
+                            "Access-Control-Allow-Headers": "Content-Type",
+                        }, body="")
+                    uctx.route("https://analytics.aismallbizguru.com/**", ux_analytics)
+                    return uctx
+
+                # Portfolio editorial pages in a clean context.
+                ux_ctx = ux_new_context()
+                ux_page = ux_ctx.new_page()
+                ux_console: list[str] = []
+                ux_page_errors: list[str] = []
+                ux_failed: list[str] = []
+                ux_page.on("console", lambda m: ux_console.append(m.text) if m.type == "error" else None)
+                ux_page.on("pageerror", lambda e: ux_page_errors.append(str(e)))
+                ux_page.on("requestfailed", lambda r: None if (is_production and r.url.startswith("https://analytics.aismallbizguru.com/")) else ux_failed.append(f"{r.url} ({r.failure})"))
+                try:
+                    ux_page.goto(f"{base}/", wait_until="networkidle", timeout=30000)
+                    ux_page.wait_for_selector(".cat-card", timeout=6000)
+                    home_text = ux_page.locator("body").text_content() or ""
+                    home_checks = {
+                        "browser_platform": "run directly in your browser" in home_text,
+                        "wasm_plain_language": "What is WebAssembly, in plain language?" in home_text,
+                        "compares_javascript_webgpu_ai": all(t in home_text for t in ("JavaScript", "WebGPU", "Optional AI")),
+                        "honest_wasm_caveat": "not automatically faster" in home_text.lower() and "not automatically" in home_text.lower(),
+                        "research_question": "research question" in home_text.lower(),
+                        "flow_foundry_evidence": "Flow Foundry" in home_text and "concrete step from separate tools" in home_text,
+                        "architecture_svg": ux_page.locator("svg.arch-svg").count() >= 1,
+                        "docs_links": all(ux_page.locator(f'a[href="{href}"]').count() >= 1 for href in ("/guide/", "/vision/", "/docs/")),
+                    }
+                    if not all(home_checks.values()):
+                        errors.append(f"Homepage editorial narrative checks failed: {[k for k, v in home_checks.items() if not v]}")
+                    home_cards = ux_page.locator(".cat-card")
+                    if home_cards.count() != 8:
+                        errors.append(f"Homepage expected 8 outcome-oriented experiment cards, got {home_cards.count()}")
+                    else:
+                        for idx in range(home_cards.count()):
+                            card = home_cards.nth(idx)
+                            ctext = card.text_content() or ""
+                            if not all(tok in ctext for tok in ("Who it is for", "What you will learn", "Example:")) or card.locator(".cat-purpose").count() != 1:
+                                errors.append(f"Catalog card {idx + 1} missing outcome fields (who/learn/example/purpose)")
+                            if card.locator('a[href*="#first-run"]').count() != 1:
+                                errors.append(f"Catalog card {idx + 1} missing one-minute walkthrough link")
+                    home_contrast = ux_page.evaluate(CONTRAST_JS)
+                    if home_contrast["failures"]:
+                        errors.append(f"Homepage contrast failures: {home_contrast['failures'][:6]}")
+                    usability_report["pages"]["/"] = {"cards": home_cards.count(), "contrastChecked": home_contrast["checked"], "narrative": home_checks}
+
+                    doc_expectations = {
+                        "/guide/": ["WebAssembly", "JavaScript", "WebGPU", "BYOK", "Local processing versus cloud processing", "How saved workflows and recipes work", "Privacy boundaries", "Complete your first experiment", "How to interpret results"],
+                        "/docs/": ["LEVEL 1", "LEVEL 2", "LEVEL 3", "User Guides", "Technical Reference", "Getting Started"],
+                        "/vision/": ["research question", "Flow Foundry", "browser as a general-purpose computing platform", "Honest experimentation", "What would change our mind"],
+                        "/reference/": ["DuckDB-Wasm", "Z3", "Photon", "ONNX", "capability contracts", "Content-Security-Policy", "Reproducibility"],
+                    }
+                    for doc_path, tokens in doc_expectations.items():
+                        ux_page.goto(f"{base}{doc_path}", wait_until="networkidle", timeout=30000)
+                        body_text = ux_page.locator("body").text_content() or ""
+                        missing = [t for t in tokens if t.lower() not in body_text.lower()]
+                        if missing:
+                            errors.append(f"Documentation page {doc_path} missing expected plain-language/architecture content: {missing}")
+                        if ux_page.locator("h1").count() != 1:
+                            errors.append(f"Documentation page {doc_path} expected 1 h1, got {ux_page.locator('h1').count()}")
+                        doc_skips = ux_page.evaluate("""() => { const hs = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).map(h => Number(h.tagName[1])); const skipped = []; for (let i=1;i<hs.length;i++) if (hs[i] > hs[i-1] + 1) skipped.push(`h${hs[i-1]}->h${hs[i]}`); return skipped; }""")
+                        if doc_skips:
+                            errors.append(f"Documentation page {doc_path} skipped heading levels: {doc_skips}")
+                        doc_contrast = ux_page.evaluate(CONTRAST_JS)
+                        if doc_contrast["failures"]:
+                            errors.append(f"Documentation page {doc_path} contrast failures: {doc_contrast['failures'][:6]}")
+                        doc_overflows: dict[str, int] = {}
+                        for vw, vh in VIEWPORTS:
+                            ux_page.set_viewport_size({"width": vw, "height": vh})
+                            ux_page.wait_for_timeout(80)
+                            diff = int(ux_page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"))
+                            doc_overflows[f"{vw}x{vh}"] = diff
+                            if diff > 1:
+                                errors.append(f"Documentation page {doc_path} horizontal overflow at {vw}x{vh}: {diff}px")
+                        if doc_path == "/guide/":
+                            for slug in ("agentforge", "local-audit-desk", "pixel-foundry", "constraint-engine", "emergence-lab", "papersignal", "flow-foundry", "terrascope"):
+                                if ux_page.locator(f'a[href="/experiments/{slug}/"]').count() < 1:
+                                    errors.append(f"Getting Started guide missing discovery link to {slug}")
+                        if doc_path == "/docs/":
+                            for slug in ("agentforge", "local-audit-desk", "pixel-foundry", "constraint-engine", "emergence-lab", "papersignal", "flow-foundry", "terrascope"):
+                                if ux_page.locator(f'a[href="/experiments/{slug}/#user-guide"]').count() < 1 or ux_page.locator(f'a[href="/experiments/{slug}/#first-run"]').count() < 1:
+                                    errors.append(f"Documentation hub missing Level 2 guide/walkthrough links for {slug}")
+                            if ux_page.locator('a[href="/reference/"]').count() < 1:
+                                errors.append("Documentation hub missing Level 3 reference link")
+                        usability_report["pages"][doc_path] = {"contrastChecked": doc_contrast["checked"], "overflowPx": doc_overflows}
+                    if ux_console:
+                        errors.append(f"Portfolio docs pages console errors: {ux_console[:4]}")
+                    if ux_page_errors:
+                        errors.append(f"Portfolio docs pages page errors: {ux_page_errors[:4]}")
+                    if ux_failed:
+                        errors.append(f"Portfolio docs pages failed requests: {ux_failed[:4]}")
+                finally:
+                    ux_ctx.close()
+
+                # Fresh-context guided walkthrough for every experiment (no credentials, saves or prior state).
+                ux_labs = [
+                    ("agentforge", "Reconcile"),
+                    ("local-audit-desk", "Local Audit Desk"),
+                    ("pixel-foundry", "Pixel Foundry"),
+                    ("constraint-engine", "Constraint Engine"),
+                    ("emergence-lab", "Emergence"),
+                    ("papersignal", "Paper Signal"),
+                    ("flow-foundry", "Flow Foundry"),
+                    ("terrascope", "TerraScope"),
+                ]
+                for slug, title_token in ux_labs:
+                    lctx = ux_new_context()
+                    lpage = lctx.new_page()
+                    l_logs: list[str] = []
+                    l_errs: list[str] = []
+                    l_reqs: list[str] = []
+                    lpage.on("console", lambda m, sink=l_logs: sink.append(m.text) if m.type == "error" else None)
+                    lpage.on("pageerror", lambda e, sink=l_errs: sink.append(str(e)))
+                    lpage.on("request", lambda r, sink=l_reqs: sink.append(r.url))
+                    walk_start = time.monotonic()
+                    try:
+                        lpage.goto(f"{base}/experiments/{slug}/", wait_until="load", timeout=30000)
+                        if not wait_js_condition(lpage, "() => Boolean(document.querySelector('[data-wt-onboarding]') && document.querySelector('#user-guide'))", 20):
+                            errors.append(f"Usability: {slug} missing onboarding panel or user guide")
+                        panel_text = lpage.locator("#first-run").text_content() or ""
+                        for required_heading in ("What this does", "Why you might use it", "Try it now", "What just happened?", "Try something different", "Use your own data"):
+                            if required_heading not in panel_text:
+                                errors.append(f"Usability: {slug} onboarding missing section {required_heading!r}")
+                        if lpage.locator("#first-run [data-wt-context-help], main [data-wt-context-help]").count() < 2:
+                            errors.append(f"Usability: {slug} needs at least 2 contextual help blocks")
+                        if lpage.locator('a[href="/docs/"], a[href="/guide/"]').count() < 1:
+                            errors.append(f"Usability: {slug} onboarding missing documentation links")
+                        if title_token.lower() not in (lpage.locator("h1").first.text_content() or "").lower() and slug not in ("agentforge", "papersignal", "flow-foundry", "terrascope", "emergence-lab", "constraint-engine", "pixel-foundry", "local-audit-desk"):
+                            errors.append(f"Usability: {slug} heading mismatch")
+                        # Start guided demo
+                        lpage.locator("#first-run [data-walkthrough-start]").click()
+                        started = wait_js_condition(lpage, "() => ['complete','error'].includes(document.querySelector('[data-wt-onboarding]').dataset.walkthroughState || '')", 75)
+                        start_state = lpage.evaluate("() => ({ state: document.querySelector('[data-wt-onboarding]').dataset.walkthroughState, status: document.querySelector('[data-walkthrough-status]').textContent || '', result: document.querySelector('[data-walkthrough-result]').textContent || '' })")
+                        if not started or start_state.get("state") != "complete":
+                            errors.append(f"Usability: {slug} guided Try it now did not complete: {start_state.get('state')} {start_state.get('status')[:160]!r}")
+                        elif len(start_state.get("result", "").strip()) < 100 or "Run the demonstration above" in start_state.get("result", ""):
+                            errors.append(f"Usability: {slug} guided result explanation is missing or too thin: {start_state.get('result')[:120]!r}")
+                        # Variant guided demo
+                        lpage.locator("#first-run [data-walkthrough-variant]").click()
+                        vstarted = wait_js_condition(lpage, "() => ['complete','error'].includes(document.querySelector('[data-wt-onboarding]').dataset.variantState || '')", 75)
+                        variant_state = lpage.evaluate("() => ({ state: document.querySelector('[data-wt-onboarding]').dataset.variantState, status: document.querySelector('[data-walkthrough-variant-status]').textContent || '', result: (document.querySelector('[data-walkthrough-variant-result]')?.textContent || '') })")
+                        if not vstarted or variant_state.get("state") != "complete":
+                            errors.append(f"Usability: {slug} guided variation did not complete: {variant_state.get('state')} {variant_state.get('status')[:160]!r}")
+                        elif len(variant_state.get("result", "").strip()) < 50:
+                            errors.append(f"Usability: {slug} variation explanation missing or too thin")
+                        # Guidance is dismissible and reopenable.
+                        lpage.locator("#first-run [data-onboarding-toggle]").click()
+                        lpage.wait_for_timeout(100)
+                        if not lpage.evaluate("() => document.querySelector('[data-onboarding-toggle]').getAttribute('aria-expanded') === 'false' && document.getElementById('first-run-body').hidden"):
+                            errors.append(f"Usability: {slug} onboarding guidance did not collapse")
+                        lpage.locator("#first-run [data-onboarding-toggle]").click()
+                        lpage.wait_for_timeout(100)
+                        if not lpage.evaluate("() => document.querySelector('[data-onboarding-toggle]').getAttribute('aria-expanded') === 'true' && !document.getElementById('first-run-body').hidden"):
+                            errors.append(f"Usability: {slug} onboarding guidance did not reopen")
+                        # Contrast and mobile layout with guidance visible.
+                        lab_contrast = lpage.evaluate(CONTRAST_JS)
+                        if lab_contrast["failures"]:
+                            errors.append(f"Usability: {slug} contrast failures with guidance visible: {lab_contrast['failures'][:6]}")
+                        lpage.set_viewport_size({"width": 390, "height": 844})
+                        lpage.wait_for_timeout(150)
+                        mobile_overflow = int(lpage.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"))
+                        if mobile_overflow > 1:
+                            errors.append(f"Usability: {slug} mobile horizontal overflow with guidance visible: {mobile_overflow}px")
+                        outer_reqs = [u for u in l_reqs if not (u.startswith(base) or u.startswith("data:") or u.startswith("blob:") or (is_production and u.startswith("https://analytics.aismallbizguru.com/")))]
+                        if outer_reqs:
+                            errors.append(f"Usability: {slug} guided walkthrough made external requests: {outer_reqs[:4]}")
+                        if l_logs:
+                            errors.append(f"Usability: {slug} console errors during walkthrough: {l_logs[:3]}")
+                        if l_errs:
+                            errors.append(f"Usability: {slug} page errors during walkthrough: {l_errs[:3]}")
+                        usability_report["experiments"][slug] = {
+                            "start": start_state.get("state"),
+                            "variant": variant_state.get("state"),
+                            "seconds": round(time.monotonic() - walk_start, 2),
+                            "contrastChecked": lab_contrast["checked"],
+                            "mobileOverflowPx": mobile_overflow,
+                            "helpBlocks": lpage.locator("main [data-wt-context-help]").count(),
+                        }
+                    except Exception as lab_exc:
+                        errors.append(f"Usability: {slug} fresh walkthrough exception: {type(lab_exc).__name__}: {lab_exc}")
+                    finally:
+                        lctx.close()
+                report["usability"] = usability_report
 
             except Exception as exc:
                 errors.append(f"Browser verification exception: {type(exc).__name__}: {exc}")

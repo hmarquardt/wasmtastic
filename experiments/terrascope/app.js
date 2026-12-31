@@ -8,6 +8,8 @@ import {
   exportJsonFile,
   parseJsonText,
   readFileText,
+  setupOnboarding,
+  waitForCondition,
 } from '/assets/lib/workbench-kit/index.js';
 import * as geo from './src/geo.js';
 import { TerraScopeEngine } from './src/spatial-engine.js';
@@ -2271,3 +2273,52 @@ async function init() {
 }
 
 init();
+
+
+/* ---------------- First-run guided onboarding ---------------- */
+async function terraWaitResult(op, timeoutMs = 45000) {
+  await waitForCondition(() => {
+    const s = window.__terraScope?.state;
+    const t = document.getElementById('ts-analysis-status')?.textContent || '';
+    return Boolean(s) && !s.analysis.running && ((s.analysis.result && s.analysis.result.op === op) || /failed|rejected|Select a valid/.test(t));
+  }, { timeoutMs });
+  const status = document.getElementById('ts-analysis-status')?.textContent || '';
+  if (/failed|rejected|Select a valid/.test(status)) throw new Error(status);
+}
+setupOnboarding({
+  key: 'terrascope',
+  onStart: async (ob) => {
+    await waitForCondition(() => window.__terraScope?.state?.activeFixtureId === 'service-territory' && window.__terraScope.state.layers.length === 2, { timeoutMs: 25000 });
+    const sel = document.getElementById('ts-op-select');
+    sel.value = 'classify-points';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    await waitForCondition(() => Boolean(document.getElementById('ts-op-points')?.value && document.getElementById('ts-op-zones')?.value), { timeoutMs: 5000 });
+    document.getElementById('btn-run-op')?.click();
+    await terraWaitResult('classify-points');
+    const s = window.__terraScope.state;
+    const o = s.analysis.result;
+    const sum = o.summary;
+    const layer = s.layers.find((l) => l.id === o.resultLayerId);
+    const gt = s.lastGroundTruthCheck;
+    const zones = (sum.zoneTotals || []).map((z) => `<code>${z.zone_name}: ${z.point_count} customers / value ${z.total_value}</code>`).join(' · ');
+    ob.setStatus('Spatial classification finished locally with independent ground truth checked.', 'ok');
+    ob.setResult(`<p><strong>What happened:</strong> TerraScope drew the four synthetic service territories and classified 26 customer points against them with DuckDB Spatial <code>ST_Intersects</code>. <strong>${sum.matchedCount}</strong> points fell inside a territory; <strong>${sum.unmatchedCount}</strong> (${(sum.unmatchedIds || []).join(', ')}) fell outside every polygon. Per-zone totals: ${zones}.</p><p><strong>What the map now reveals:</strong> a new result layer <strong>${layer?.name || 'classified-points'}</strong> adds the assigned zone name and value to every customer point, colours can be switched by attribute, and unmatched points remain visible so gaps in coverage can be investigated. Click any point or table row to inspect its attributes. Independent ground truth check: <strong>${gt?.overallOk ? 'PASS (' + gt.checks.length + ' checks)' : 'not passed'}</strong>.</p><p><strong>How to read it honestly:</strong> classification uses WGS84 planar geometry and a point on a boundary counts as inside; overlapping territories would be resolved to the first matching layer feature and flagged in overlap counts. The values and places are fictional test data, so the numbers validate the spatial workflow, not a real service territory. Engine: DuckDB ${s.engineInfo?.duckdbVersion || '—'}, spatial extension SHA-256 verified, workflow data egress 0 B.</p>`);
+  },
+  onVariant: async (ob) => {
+    await window.__terraScope.loadScenario('waterway-proximity');
+    await waitForCondition(() => window.__terraScope.state.activeFixtureId === 'waterway-proximity' && !window.__terraScope.state.scenarioLoading && window.__terraScope.state.layers.length === 2, { timeoutMs: 25000 });
+    const sel = document.getElementById('ts-op-select');
+    sel.value = 'nearest';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    await waitForCondition(() => Boolean(document.getElementById('ts-op-points')?.value && document.getElementById('ts-op-targets')?.value), { timeoutMs: 5000 });
+    document.getElementById('btn-run-op')?.click();
+    await terraWaitResult('nearest');
+    const s = window.__terraScope.state;
+    const sum = s.analysis.result.summary;
+    const gt = s.lastGroundTruthCheck;
+    const checks = (gt?.checks || []).map((c) => `${c.label}: ${c.value}`).join(' · ');
+    const rows = Array.from(document.querySelectorAll('#ts-attr-body tr')).slice(0, 4).map((tr) => tr.innerText.replace(/\s+/g, ' ').trim());
+    ob.setVariantStatus('Nearest-waterway analysis finished with distance ground truth checked.', 'ok');
+    ob.setVariantResult(`<p><strong>What changed:</strong> the scenario switched to 3 synthetic streams and 12 observation points. The <strong>Nearest feature &amp; distance</strong> operation projected geometries into local metres around the dataset centre, computed DuckDB <code>ST_Distance</code> for every point–stream pair, and attached the closest waterway and distance: <strong>${sum.matchedCount}/${sum.sourceCount}</strong> points have a nearest stream, mean distance ${sum.meanNearestDistanceMeters != null ? (sum.meanNearestDistanceMeters / 1000).toFixed(2) + ' km' : '—'}, range ${sum.minDistanceMeters != null ? (sum.minDistanceMeters / 1000).toFixed(2) : '—'}–${sum.maxNearestDistanceMeters != null ? (sum.maxNearestDistanceMeters / 1000).toFixed(2) : '—'} km. Because this is an explicit local metric projection (not degrees-as-metres), distances are meaningful for this small synthetic region.</p><p><strong>Ground truth:</strong> ${checks || 'check ground truth panel'}.</p><p><strong>What it shows in the table/map:</strong> a result layer adds <code>nearest_id</code>, <code>nearest_name</code>, <code>nearest_distance_m</code> and status to each observation. Sample rows: ${rows.map((r) => `<code>${r.slice(0, 110)}</code>`).join(' · ')}. These are synthetic streams and observations — useful for learning proximity analysis, not hydrological evidence.</p>`);
+  },
+});

@@ -27,6 +27,8 @@
   <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-terrascope.png" />
   <meta name="twitter:image:alt" content="WASM//TASTIC — TerraScope spatial intelligence field atlas" />
 
+  <link rel="stylesheet" href="/assets/lib/workbench-kit/onboarding.css" />
+
   <link rel="stylesheet" href="/experiments/terrascope/styles.css" />
 </head>
 <body>
@@ -61,6 +63,62 @@
   </header>
 
   <main id="main" class="ts-wrap">
+    <section class="wt-onboarding" id="first-run" data-wt-onboarding data-onboarding-key="terrascope" aria-labelledby="first-run-title">
+      <div class="wt-ob-head">
+        <div>
+          <p class="wt-ob-kicker mono">FIRST TIME HERE? · NO ACCOUNT, KEY OR UPLOAD REQUIRED</p>
+          <h2 id="first-run-title">Try TerraScope in one minute</h2>
+          <p class="wt-ob-lead">Load a synthetic geographic dataset, classify customers into service territories and read what the resulting map and totals reveal.</p>
+        </div>
+        <button type="button" class="wt-ob-toggle" data-onboarding-toggle aria-expanded="true" aria-controls="first-run-body">Hide guidance</button>
+      </div>
+      <div class="wt-ob-body" id="first-run-body" data-onboarding-body>
+        <div class="wt-ob-grid">
+          <article class="wt-ob-card">
+            <h3>What this does</h3>
+            <p>TerraScope reads local GeoJSON, CSV lat/lon, WKT, KML and Shapefiles, draws them on an offline vector map, and runs spatial analysis with a verified DuckDB Spatial WebAssembly engine — classification, joins, meter buffers, nearest distances, overlays, aggregation and filters.</p>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Why you might use it</h3>
+            <ul><li>Assign customers or observations to service areas, habitats or zones and total values per zone.</li><li>Measure how far points are from the nearest road, waterway or facility.</li><li>Explore, filter and export local map layers without sending coordinates to an online map service.</li></ul>
+          </article>
+          <article class="wt-ob-card wt-ob-action">
+            <h3>Try it now</h3>
+            <p>Classify 26 synthetic customers into four service territories. The engine marks 24 as matched and 2 as outside all territories, then totals monthly value per zone; the map and attribute table update with a new result layer.</p>
+            <button type="button" class="wt-ob-primary" data-walkthrough-start>Classify synthetic customers into service territories</button>
+            <p class="wt-ob-status" data-walkthrough-status role="status" aria-live="polite">Ready. Uses bundled synthetic map fixtures — no external tiles, account or upload needed.</p>
+          </article>
+        </div>
+        <div class="wt-ob-followup" data-walkthrough-followup>
+          <article class="wt-ob-card">
+            <h3>What just happened?</h3>
+            <div class="wt-ob-result" data-walkthrough-result>Run the demonstration above to see the territory assignment, unmatched customers and per-zone totals explained here.</div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Try something different</h3>
+            <p>Load the <strong>Waterway proximity</strong> scenario from the scenario selector and run <strong>Nearest feature &amp; distance</strong>. Every observation gets the nearest synthetic stream and its distance in metres; the ground-truth panel compares IDs and distances against independent expected values.</p>
+            <button type="button" class="wt-ob-secondary" data-walkthrough-variant>Run the waterway proximity scenario</button>
+            <p class="wt-ob-variant-status" data-walkthrough-variant-status role="status" aria-live="polite">Run the main demonstration first, then try this variation.</p>
+            <div class="wt-ob-variant-out" data-walkthrough-variant-out hidden><div class="wt-ob-variant-result" data-walkthrough-variant-result></div></div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Use your own data</h3>
+            <p>Accepted inputs are GeoJSON (WGS84 or WebKit Mercator EPSG:3857, reprojected), CSV with longitude/latitude or WKT geometry, WKT text, KML or a Shapefile set (.shp, .shx, .dbf, optional .prj/.cpg), up to 20 MiB per file and bounded layer/feature limits. Use <strong>Add local files</strong> or paste layers through the file picker; select layers and operations in the analysis workbench. Outputs are result layers on the map, summaries/zone totals/unmatched lists, CSV and GeoJSON exports, analysis receipt JSON and a downloadable map PNG. Unsupported CRS or invalid geometries are rejected/flagged explicitly.</p>
+          </article>
+        </div>
+        <details class="wt-ob-guide" id="user-guide">
+          <summary>User guide: inputs, outputs, reading results, limits &amp; troubleshooting</summary>
+          
+    <p><strong>The map and layers:</strong> pan by dragging, zoom with the wheel or buttons, fit layers to view. The left legend explains the active layer; the layer cards let you toggle visibility, change colour, colour by an attribute, switch points to heatmap or clusters, and fit/remove a layer. Click a feature on the map or a row in the attribute table to inspect its geometry, bounds, length/area and attributes. Measurement tools use great-circle distance and spherical area — never raw degrees as metres.</p>
+    <p><strong>Step by step:</strong> choose a synthetic scenario or add your own files; pick an operation in section 02; fill required layers/fields; press <strong>Run spatial operation</strong>. Read the summary tiles and expand zone totals/unmatched lists; a result layer is added to the map and table. Export the result as GeoJSON/CSV or save the operation receipt. Section 03 contains declarative recipes you can map to layers and replay; section 04 shows engine provenance, benchmarks and limits.</p>
+    <p><strong>Reading results honestly:</strong> a point on a polygon boundary counts as intersecting; overlapping zones resolve to the first zone in layer order and report overlap counts. Metric buffers and nearest distances use an explicit local equirectangular projection around the dataset centre — accurate for small extents, not a global map projection. Polygon areas use a spherical formula. Ground-truth PASS checks that the demo matches independent synthetic expectations; it does not validate real-world geography or business rules. Synthetic wildlife/waterway data is illustrative, not ecological evidence.</p>
+    <p><strong>Limits and troubleshooting:</strong> unsupported CRS is rejected; invalid/out-of-range coordinates are counted and excluded with reasons. Limits: 20 MiB/file, 25,000 features/layer, 60,000 total, 14 layers. The SQL spatial engine downloads (~30.8 MB same-origin) on first use and verifies its SHA-256 before loading; exact worker WASM linear memory is not exposed by DuckDB-Wasm (benchmark JSON states this). If a run fails, check layer geometry types, selected fields, radius/max-distance bounds and the status message; cancellation terminates the worker and the next operation re-initializes it.</p>
+  
+        </details>
+        <p class="wt-ob-docs"><a href="/guide/">Getting Started guide</a> · <a href="/docs/">All documentation</a> · <a href="/reference/">Technical reference</a> · <a href="/vision/">Why WASMtastic</a></p>
+      </div>
+    </section>
+
     <!-- 01 Map & layers -->
     <section class="ts-sheet" aria-labelledby="map-title">
       <div class="ts-sheet-head">
@@ -135,6 +193,7 @@
               <span class="ts-badge mono" id="ts-layer-count">0 layers</span>
             </div>
             <div id="ts-layers-list" class="ts-layers-list"></div>
+            <p class="wt-context-help" data-wt-context-help><strong>Layers:</strong> use the eye checkbox to show/hide a layer, the colour swatch to change it, the attribute selector to colour by value or category, and the render mode to switch points between normal, heatmap and clusters. Clicking the map or a table row links selection to the inspector. Local map files stay in this tab; optional AI recipe drafting never receives coordinates or feature records unless you explicitly include only schema metadata (names/types).</p>
           </div>
           <div class="ts-panel">
             <div class="ts-panel-head">
@@ -186,8 +245,9 @@
           </div>
           <p class="ts-status" id="ts-analysis-status" role="status" aria-live="polite">Choose compatible layers and an operation, then run it locally in the DuckDB Spatial worker.</p>
           <p class="ts-card-note" id="ts-engine-gate">Engine assets are self-hosted and lazy-loaded on the first spatial operation or Shapefile read: ~30.6 MB raw same-origin (DuckDB core gzip 7.03 MB + spatial extension 22.81 MB + worker/module).</p>
+          <details class="wt-help-box" data-wt-context-help><summary>How to choose and read a spatial operation</summary><p><strong>Points</strong> layers classify into <strong>polygon zones</strong>; boundary points count as intersecting. Buffers and nearest distances use an explicit local metric projection around the dataset centre, so distances are metres rather than degrees (accurate for small extents). Intersection/union report spherical area. Summary tiles and zone totals describe the result layer; unmatched lists name features outside all zones. Export buttons stay disabled until a result layer exists. Ground-truth PASS validates synthetic demo expectations, not real-world geography.</p></details>
         </div>
-        <div class="ts-panel">
+          <div class="ts-panel">
           <div class="ts-panel-head">
             <h3>Analysis results</h3>
             <span class="ts-badge mono" id="ts-results-badge">no result</span>

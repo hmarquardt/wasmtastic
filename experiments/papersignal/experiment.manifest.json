@@ -21,5 +21,13 @@
   },
   "identity": {
     "themeSummary": "Parchment, stone, deep indigo and vermilion archival document studio: warm parchment (#F1E7D6) and paper (#FBF5E9) with stone rules, deep indigo (#1A2A4A), vermilion (#B23A2B) stamps and muted gold (#C7943D); Source Serif 4 display, Libre Franklin body, Space Mono data"
-  }
+  },
+  "plainPurpose": "Read PDFs and scans in your browser, extract invoice fields with source evidence and export safe redactions.",
+  "whoItHelps": "Small businesses, administrators and researchers handling invoices, receipts or sensitive documents.",
+  "youWillLearn": "How local OCR and rule-based extraction work, why model confidence is not demonstrated accuracy, how to review fields, and how flattened redaction differs from drawing a black box.",
+  "useCases": [
+    "Pull vendor, invoice number, date and totals from a PDF invoice.",
+    "Review and correct extracted values before exporting them.",
+    "Redact personal or payment details into a flattened image-only PDF."
+  ]
 }

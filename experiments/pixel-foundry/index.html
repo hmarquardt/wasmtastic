@@ -27,6 +27,8 @@
   <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-pixelfoundry.png" />
   <meta name="twitter:image:alt" content="WASM//TASTIC — Pixel Foundry batch image studio" />
 
+  <link rel="stylesheet" href="/assets/lib/workbench-kit/onboarding.css" />
+
   <link rel="stylesheet" href="/experiments/pixel-foundry/styles.css" />
 </head>
 <body>
@@ -55,6 +57,62 @@
   </header>
 
   <main id="main" class="pf-wrap">
+    <section class="wt-onboarding" id="first-run" data-wt-onboarding data-onboarding-key="pixel-foundry" aria-labelledby="first-run-title">
+      <div class="wt-ob-head">
+        <div>
+          <p class="wt-ob-kicker mono">FIRST TIME HERE? · NO ACCOUNT, KEY OR UPLOAD REQUIRED</p>
+          <h2 id="first-run-title">Try Pixel Foundry in one minute</h2>
+          <p class="wt-ob-lead">Process a sample batch of synthetic photographs and compare original size, appearance and finished output.</p>
+        </div>
+        <button type="button" class="wt-ob-toggle" data-onboarding-toggle aria-expanded="true" aria-controls="first-run-body">Hide guidance</button>
+      </div>
+      <div class="wt-ob-body" id="first-run-body" data-onboarding-body>
+        <div class="wt-ob-grid">
+          <article class="wt-ob-card">
+            <h3>What this does</h3>
+            <p>Pixel Foundry applies a reusable image recipe — orientation, resize, crop, tone, sharpen, padding, watermark, output format and metadata removal — to images in isolated browser workers. Originals are never modified.</p>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Why you might use it</h3>
+            <ul><li>Prepare consistent square product photos for an online shop.</li><li>Shrink and convert blog or gallery images to WebP without uploading them.</li><li>Strip location and camera metadata from photos before sharing.</li></ul>
+          </article>
+          <article class="wt-ob-card wt-ob-action">
+            <h3>Try it now</h3>
+            <p>Use the bundled demo photo batch and the default “E-commerce ready” recipe to process all five synthetic images locally. Watch the preview and then compare original and output sizes.</p>
+            <button type="button" class="wt-ob-primary" data-walkthrough-start>Process the demo photo batch</button>
+            <p class="wt-ob-status" data-walkthrough-status role="status" aria-live="polite">Ready. Uses bundled synthetic demo photographs — no upload or account needed.</p>
+          </article>
+        </div>
+        <div class="wt-ob-followup" data-walkthrough-followup>
+          <article class="wt-ob-card">
+            <h3>What just happened?</h3>
+            <div class="wt-ob-result" data-walkthrough-result>Run the demonstration above to see the actual input vs output sizes, formats and processing timings explained here.</div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Try something different</h3>
+            <p>Try the <strong>Social publishing</strong> recipe instead: it crops to a 4:5 shape, pads to 1080×1350 with a dark background, adds a text watermark and exports JPEG. Compare how its output size and crop differ from the e-commerce WebP recipe.</p>
+            <button type="button" class="wt-ob-secondary" data-walkthrough-variant>Switch to the Social publishing recipe</button>
+            <p class="wt-ob-variant-status" data-walkthrough-variant-status role="status" aria-live="polite">Run the main demonstration first, then try this variation.</p>
+            <div class="wt-ob-variant-out" data-walkthrough-variant-out hidden><div class="wt-ob-variant-result" data-walkthrough-variant-result></div></div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Use your own data</h3>
+            <p>Accepted inputs are JPEG, PNG and WebP images up to 300 files, 40 MiB and 40 megapixels per image, within a bounded batch budget. Choose or build a recipe from operations like resize, crop, rotate, canvas pad, format and quality, tone, sharpen, watermark and metadata strip. Outputs are previews, processed files and a ZIP download containing processed outputs plus untouched originals. Nothing is uploaded; only self-hosted Photon WASM assets are fetched.</p>
+          </article>
+        </div>
+        <details class="wt-ob-guide" id="user-guide">
+          <summary>User guide: inputs, outputs, reading results, limits &amp; troubleshooting</summary>
+          
+    <p><strong>Step by step:</strong> add your own images or load the demo batch; pick an example recipe or add operations in section 02; edit operation parameters and wait for the live preview; press <strong>Process batch</strong>; inspect per-image outputs and download the ZIP. Save a recipe in this browser or export the declarative JSON to reuse on a future batch.</p>
+    <p><strong>How to read the preview:</strong> “Original” is the decoded source (orientation normalized); “Output” is what the current recipe produces. <strong>File size</strong> shows the real byte change, <strong>Change</strong> shows the percentage, and <strong>Engines used</strong> tells you whether an operation used native Canvas or Photon WASM. A negative percentage means the output is smaller. Resizing smaller, changing format to WebP, and lowering JPEG/WebP quality usually reduce size; padding and raising quality increase it.</p>
+    <p><strong>Limits and honest boundaries:</strong> preview and batch run in isolated workers; metadata is stripped from output; compression is lossy when choosing JPEG/WebP. Nothing here judges aesthetic quality or ensures a marketplace accepts the image. WASM linear memory is not exposed by the browser, so memory telemetry reports JS heap where available; Photon timings include JS↔WASM copy overhead.</p>
+    <p><strong>Troubleshooting:</strong> <strong>Process batch</strong> stays disabled until images are loaded and at least one operation is enabled. Unsupported/corrupt files show an explicit error per item and do not stop other items. Warnings in the recipe panel flag destructive operations such as crop, cover-fit, sharpening or baked-in watermarks. If a recipe is rejected, check operation parameter bounds and order; unknown or executable fields are not allowed.</p>
+  
+        </details>
+        <p class="wt-ob-docs"><a href="/guide/">Getting Started guide</a> · <a href="/docs/">All documentation</a> · <a href="/reference/">Technical reference</a> · <a href="/vision/">Why WASMtastic</a></p>
+      </div>
+    </section>
+
     <p class="pf-engine-status mono" id="engine-status" role="status" aria-live="polite">Preparing Photon WASM and studio workers…</p>
 
     <!-- 01 Batch & contact sheet -->
@@ -123,6 +181,7 @@
             <button type="button" class="pf-btn" id="btn-add-op">Add operation</button>
           </div>
           <div id="recipe-ops" class="pf-ops-list"></div>
+          <p class="wt-context-help" data-wt-context-help><strong>How a recipe works:</strong> operations run from top to bottom. Resize and crop change geometry; tone and sharpen change pixels; format chooses output compression; metadata removes embedded camera/location tags. Toggle an operation off to keep it in the recipe without running it. <strong>Process batch</strong> stays disabled until images are loaded and at least one operation is enabled; queued outputs only appear after the batch finishes.</p>
           <p class="pf-status" id="recipe-status" role="status" aria-live="polite"></p>
           <div class="pf-warning-box" id="recipe-warnings" aria-live="polite"></div>
         </div>
@@ -156,6 +215,7 @@
             <div><span>Preview time</span><strong id="stat-time">—</strong></div>
             <div><span>Engines used</span><strong id="stat-engines">—</strong></div>
           </div>
+          <p class="wt-context-help" data-wt-context-help><strong>Reading the preview stats:</strong> Original and Output dimensions/sizes describe the selected image before and after the recipe. Change is output minus input in bytes and percent (negative means smaller). Preview time excludes batch processing; the Engine used note separates native Canvas geometry/encode work from Photon WASM tone filters. Warnings flag destructive operations such as crop and baked-in watermarks.</p>
           <div class="pf-warning-box" id="preview-warnings" aria-live="polite"></div>
         </div>
       </div>

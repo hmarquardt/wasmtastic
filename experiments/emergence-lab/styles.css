@@ -418,3 +418,7 @@ wt-ai-config {
   .em-energy-line, .em-trait-line { grid-template-columns: 84px 1fr 48px; }
   .em-energy-line { grid-template-columns: 54px 1fr 64px; }
 }
+
+
+/* First-run onboarding pattern — naturalist paper palette */
+.wt-onboarding { --wt-ob-bg:#fbf7ee; --wt-ob-panel:#fffdf8; --wt-ob-ink:#1c2625; --wt-ob-soft:#32413e; --wt-ob-accent:#0c7466; --wt-ob-accent-ink:#fffdf8; --wt-ob-rule:#c9bca5; --wt-ob-ok:#2d6048; --wt-ob-err:#8b241b; --wt-ob-warn-bg:#f4e3bd; --wt-ob-warn-ink:#5f3e0b; }

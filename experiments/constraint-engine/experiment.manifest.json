@@ -21,5 +21,13 @@
   },
   "identity": {
     "themeSummary": "Vintage railway dispatch board and operations-research chart: warm ivory (#F3ECDC), muted industrial slate (#2D3A40), oxblood (#782C25), signal amber (#D28A1F); Barlow Condensed + Archivo + Space Mono"
-  }
+  },
+  "plainPurpose": "Turn staffing rules and availability into a roster — or learn exactly why no roster can satisfy every rule.",
+  "whoItHelps": "Shop managers, schedulers and operations leads balancing coverage, skills, availability and fairness.",
+  "youWillLearn": "How hard constraints differ from soft preferences, what proven optimal versus infeasible means, and how to read a conflict explanation.",
+  "useCases": [
+    "Build a weekly rota that covers every shift with qualified staff.",
+    "Check whether a new requirement makes the current roster impossible.",
+    "Test how a preference or availability change affects the schedule."
+  ]
 }

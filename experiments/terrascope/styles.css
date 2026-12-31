@@ -302,3 +302,7 @@ input[type="file"] { min-height: 44px; padding: 8px; border: 1px dashed var(--ts
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+
+/* First-run onboarding pattern — field atlas paper palette */
+.wt-onboarding { --wt-ob-bg:#fbf6ea; --wt-ob-panel:#fffdf8; --wt-ob-ink:#1d2a27; --wt-ob-soft:#33413b; --wt-ob-accent:#1f3b31; --wt-ob-accent-ink:#fffaf0; --wt-ob-rule:#c7b99f; --wt-ob-ok:#2d5b43; --wt-ob-err:#84281e; --wt-ob-warn-bg:#f4e4bf; --wt-ob-warn-ink:#5a3c0c; }

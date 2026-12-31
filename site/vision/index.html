@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#1B2420" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Vision &amp; Architecture — WASMtastic</title>
+  <meta name="description" content="The research agenda and engineering philosophy behind WASMtastic: browser-native computing, AI-assisted authoring versus repeated inference, portable ownership, composable verifiable capabilities, honest benchmarking and the longer-term vision." />
+  <link rel="canonical" href="https://wasmtastic.elasticbanana.com/vision/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%231B2420%22%2F%3E%3Cpath%20d%3D%22M6%209h3.5l2.5%2010%203-8%203%208%202.5-10H24l-4.5%2015h-3.5l-2-5.5-2%205.5h-3.5z%22%20fill%3D%22%2391C99A%22%2F%3E%3C%2Fsvg%3E" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="WASM//TASTIC" />
+  <meta property="og:title" content="Vision &amp; Architecture — WASMtastic" />
+  <meta property="og:description" content="Why WASMtastic exists: browser-native software, AI-assisted authoring without per-run inference, portable ownership, composable verifiable capabilities and honest experimentation." />
+  <meta property="og:url" content="https://wasmtastic.elasticbanana.com/vision/" />
+  <meta property="og:image" content="https://wasmtastic.elasticbanana.com/assets/og-wasmtastic.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WASM//TASTIC — Vision and Architecture" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Vision &amp; Architecture — WASMtastic" />
+  <meta name="twitter:description" content="The research agenda and engineering philosophy behind WASMtastic." />
+  <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-wasmtastic.png" />
+  <meta name="twitter:image:alt" content="WASM//TASTIC — Vision and Architecture" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="shell header-bar">
+      <a class="brand" href="/" aria-label="WASM//TASTIC home">
+        <svg class="brand-bars" viewBox="0 0 46 34" width="46" height="34" aria-hidden="true">
+          <rect x="0" y="0" width="5" height="34" fill="#91C99A" />
+          <rect x="7" y="0" width="2" height="34" fill="#E8E5D9" />
+          <rect x="11" y="0" width="7" height="34" fill="#91C99A" />
+          <rect x="20" y="0" width="2" height="34" fill="#E8E5D9" />
+          <rect x="24" y="0" width="5" height="34" fill="#C77957" />
+          <rect x="31" y="0" width="2" height="34" fill="#E8E5D9" />
+          <rect x="35" y="0" width="11" height="34" fill="#D4A366" />
+        </svg>
+        <span class="brand-wordmark">WASM<span class="brand-slash">//</span>TASTIC</span>
+      </a>
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/guide/">Getting Started</a>
+        <a href="/#catalog">Experiments</a>
+        <a href="/vision/" aria-current="page">Vision</a>
+        <a href="/docs/">Docs</a>
+        <a href="/reference/">Reference</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="doc-page">
+    <div class="shell doc-shell">
+      <header class="doc-hero">
+        <p class="doc-kicker mono">VISION &amp; ARCHITECTURE · RESEARCH AGENDA</p>
+        <h1>An evolving laboratory for software you can own</h1>
+        <p class="doc-lead">
+          WASMtastic is not a company pitch or a finished product. It is a public, working inquiry into a
+          concrete engineering question: <strong>how much useful software can be authored with AI, expressed
+          as an inspectable plan, and then executed repeatedly and portably inside a browser?</strong>
+        </p>
+        <p class="doc-meta mono">Public alpha · eight working experiments · measurements included</p>
+      </header>
+
+      <nav class="doc-toc" aria-label="On this page">
+        <p class="mono">ON THIS PAGE</p>
+        <ol>
+          <li><a href="#question">The central research question</a></li>
+          <li><a href="#pillars">Six ideas that shape the work</a></li>
+          <li><a href="#architecture">Architecture &amp; technical direction</a></li>
+          <li><a href="#ecosystem">From separate experiments to composable workflows</a></li>
+          <li><a href="#evidence">Current accomplishments and measured evidence</a></li>
+          <li><a href="#decisions">Engineering decisions &amp; trade-offs</a></li>
+          <li><a href="#ambitions">Longer-term ambitions</a></li>
+          <li><a href="#limits">What would change our mind</a></li>
+        </ol>
+      </nav>
+
+      <section id="question" class="article-section" aria-labelledby="question-title">
+        <h2 id="question-title">The central research question</h2>
+        <p>
+          Most AI automation today is rented on every use. A language model reads your data and performs a
+          task in a stochastic, opaque and recurringly billed process. That is sometimes appropriate, but much
+          recurring work &mdash; reconciling a monthly invoice batch, resizing product photos, checking a
+          staffing rota against rules, answering the same business question from new exports &mdash; is
+          deterministic in nature. It does not need a model to improvise each time.
+        </p>
+        <p>
+          The thesis under test is a shift in time: use AI where it is genuinely helpful, at the moment a
+          person is <em>authoring</em> a policy or workflow, then compile that intent into a declarative,
+          inspectable artifact. Execution moves to deterministic browser-native software. The artifact can be
+          read, diffed, exported, archived and replayed on fresh data without an inference call.
+        </p>
+        <div class="callout">
+          <p><strong>The project&rsquo;s first principle:</strong> WebAssembly is a tool, not dogma. We use plain JavaScript, WebGPU or WebAssembly wherever they are the better fit for a specific job. The unifying idea is not a single engine; it is <em>computational independence through inspectable plans and local execution</em>.</p>
+        </div>
+        <p>
+          Because this is a research laboratory, negative and mixed results are part of the record. A small
+          WASM reconciliation core can be slower than an optimised JavaScript hash-map implementation on larger
+          batches. A model can be confident and wrong. A benchmark on synthetic data does not prove real-world
+          accuracy. We treat those facts as findings, not embarrassments.
+        </p>
+      </section>
+
+      <section id="pillars" class="article-section" aria-labelledby="pillars-title">
+        <h2 id="pillars-title">Six ideas that shape the work</h2>
+        <ol class="pillar-list">
+          <li>
+            <h3><span class="mono">01</span> The browser as a general-purpose computing platform</h3>
+            <p>The browser is already installed, sandboxed and present on nearly every device. With workers, WebAssembly, WebGPU, canvas, file access and storage it can host serious tools &mdash; not just web forms. WASMtastic tests where that platform is genuinely good enough and where it is not.</p>
+          </li>
+          <li>
+            <h3><span class="mono">02</span> AI-assisted authoring versus repeated AI inference</h3>
+            <p>AI is useful for turning intent into a first draft, challenging assumptions and presenting alternatives. It is a poor fit for repeating an unchanged deterministic procedure. Our optional drafting helpers stay on the authoring side; runtime execution never calls a model, and tests intercept optional AI requests.</p>
+          </li>
+          <li>
+            <h3><span class="mono">03</span> Ownership, portability and computational independence</h3>
+            <p>Saved recipes, workflows and models are plain declarative files. You can inspect them, export them, keep them when a service changes, and run them later on your own data. Portability is both a user right and an engineering discipline: a plan must declare its schemas, parameters, limits and integrity references.</p>
+          </li>
+          <li>
+            <h3><span class="mono">04</span> Composable, verifiable execution capabilities</h3>
+            <p>Individual experiments become building blocks when their inputs and outputs are typed, versioned and bounded. Flow Foundry is the laboratory&rsquo;s proof of concept: a validated acyclic graph of narrow adapters around existing labs, with human approval pauses, failure propagation, artifact hashes and per-stage receipts.</p>
+          </li>
+          <li>
+            <h3><span class="mono">05</span> Honest experimentation and comparative benchmarking</h3>
+            <p>We publish the cost of our choices: initialization time, query time, rendering time, downloaded bytes, memory limits and where a simpler technology wins. Synthetic ground truth checks that a pipeline implements its rules consistently; it is never presented as evidence of real-world correctness.</p>
+          </li>
+          <li>
+            <h3><span class="mono">06</span> Practical automation and open-ended scientific curiosity</h3>
+            <p>Two lanes share one laboratory. Small-business tools explore local-first alternatives to rented software. Curiosity-driven projects &mdash; artificial ecologies, spatial field atlases, constraint solvers &mdash; explore computational questions for their own sake, without inventing business justifications for them.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="architecture" class="article-section" aria-labelledby="arch-title">
+        <h2 id="arch-title">Architecture &amp; technical direction</h2>
+        <p>
+          The architecture is deliberately narrow. Every capability is a small, replaceable part, not part
+          of a monolithic framework. The canonical flow is:
+        </p>
+        <figure class="arch-figure">
+          <svg viewBox="0 0 1060 330" role="img" aria-labelledby="vision-arch-title vision-arch-desc" class="arch-svg">
+            <title id="vision-arch-title">Layered view of WASMtastic</title>
+            <desc id="vision-arch-desc">Optional AI authoring produces validated declarative plans. A flow engine executes typed capabilities in isolated browser workers with local data and engines. Human review pauses execution where needed; outputs, receipts and portable files are reusable.</desc>
+            <defs>
+              <marker id="v-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#D4A366" />
+              </marker>
+            </defs>
+            <rect x="10" y="10" width="1040" height="310" fill="#18211d" stroke="#3d4b40" stroke-width="2" />
+            <text x="30" y="40" fill="#91C99A" font-family="Space Mono, monospace" font-size="13">AUTHORING (OPTIONAL)</text>
+            <text x="30" y="132" fill="#D4A366" font-family="Space Mono, monospace" font-size="13">DECLARATIVE ARTIFACT</text>
+            <text x="30" y="222" fill="#91C99A" font-family="Space Mono, monospace" font-size="13">BROWSER EXECUTION</text>
+            <text x="700" y="40" fill="#C77957" font-family="Space Mono, monospace" font-size="13">HUMAN &amp; OUTPUT BOUNDARY</text>
+
+            <rect x="30" y="54" width="270" height="54" fill="#28352c" stroke="#D4A366" stroke-width="2" />
+            <text x="46" y="78" fill="#E8E5D9" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600">BYOK agent / drafting UI</text>
+            <text x="46" y="96" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Only when the user asks; sends minimal text</text>
+
+            <rect x="360" y="54" width="320" height="54" fill="#28352c" stroke="#91C99A" stroke-width="2" />
+            <text x="376" y="78" fill="#E8E5D9" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600">Recipe / workflow / model JSON</text>
+            <text x="376" y="96" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Versioned · schema-validated · no embedded code</text>
+
+            <rect x="30" y="146" width="500" height="64" fill="#28352c" stroke="#3d4b40" stroke-width="2" />
+            <text x="46" y="170" fill="#E8E5D9" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600">Typed capabilities &amp; contract registry</text>
+            <text x="46" y="188" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Schemas, params, limits, network boundaries, SHA-256 integrity digests</text>
+            <text x="46" y="203" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Flow Foundry · Local Audit Desk · AgentForge · Paper Signal · Pixel Foundry · TerraScope</text>
+
+            <rect x="30" y="236" width="500" height="62" fill="#28352c" stroke="#91C99A" stroke-width="2" />
+            <text x="46" y="260" fill="#E8E5D9" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600">Isolated workers + local engines</text>
+            <text x="46" y="278" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">DuckDB · Z3 · Photon · ONNX Runtime · custom WASM + JavaScript</text>
+            <text x="46" y="292" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Self-hosted assets, route-scoped isolation where required</text>
+
+            <rect x="700" y="98" width="320" height="62" fill="#28352c" stroke="#C77957" stroke-width="2" />
+            <text x="716" y="122" fill="#E8E5D9" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600">Human review / approval gate</text>
+            <text x="716" y="140" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Bounded wait · edit, approve, reject or cancel</text>
+
+            <rect x="700" y="204" width="320" height="88" fill="#28352c" stroke="#91C99A" stroke-width="2" />
+            <text x="716" y="228" fill="#E8E5D9" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600">Outputs, receipts &amp; reusable files</text>
+            <text x="716" y="246" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">CSV/JSON/GeoJSON/PNG · portable workflows · timings</text>
+            <text x="716" y="262" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Network boundary · replay signature · 0 B workflow egress</text>
+            <text x="716" y="278" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Outputs downloaded only on explicit user action</text>
+
+            <path d="M 300 81 L 356 81" stroke="#D4A366" stroke-width="2.5" marker-end="url(#v-arrow)" />
+            <path d="M 520 108 L 520 142" stroke="#D4A366" stroke-width="2.5" marker-end="url(#v-arrow)" />
+            <path d="M 280 210 L 280 232" stroke="#D4A366" stroke-width="2.5" marker-end="url(#v-arrow)" />
+            <path d="M 530 178 L 640 178 L 640 130 L 696 130" stroke="#D4A366" stroke-width="2.5" marker-end="url(#v-arrow)" />
+            <path d="M 860 160 L 860 200" stroke="#91C99A" stroke-width="2.5" marker-end="url(#v-arrow)" />
+            <path d="M 530 267 L 650 267 L 650 248 L 696 248" stroke="#91C99A" stroke-width="2.5" marker-end="url(#v-arrow)" />
+          </svg>
+          <figcaption>Architecture layers. The browser is the execution substrate; declared capabilities and contracts keep execution bounded and inspectable; human approval and reusable files sit at the boundary where judgment and ownership matter.</figcaption>
+        </figure>
+
+        <h3>Where WebAssembly fits &mdash; and where it does not</h3>
+        <p>
+          WASM is used when bringing an existing, mature engine into a self-contained browser tool avoids
+          reimplementing a complicated domain. DuckDB Spatial gives SQL joins and geometry predicates; Z3 gives
+          a real SMT solver with unsat cores; Photon provides Rust image filters; ONNX Runtime Web runs local
+          models; small custom cores demonstrate exact integer reconciliation and deterministic simulation.
+        </p>
+        <p>
+          It is not treated as an automatic performance upgrade. The dashboard of each lab reports where the
+          work actually runs. AgentForge&rsquo;s own benchmark explains why its JavaScript baseline can beat a
+          linear-scan WASM core. TerraScope measures initialization, query and Canvas rendering separately.
+          Constraint Engine requires cross-origin isolation only on its route because the Z3 pthread build needs
+          <code>SharedArrayBuffer</code>; other labs stay unaffected. These are engineering choices with
+          consequences, not slogans.
+        </p>
+        <p class="section-link"><a href="/reference/">Read the Technical Reference for engines, schemas and security boundaries &rarr;</a></p>
+      </section>
+
+      <section id="ecosystem" class="article-section" aria-labelledby="ecosystem-title">
+        <h2 id="ecosystem-title">From separate experiments to composable workflows</h2>
+        <p>
+          The eight public-alpha labs began as independent investigations. Each owns a different visual language
+          and a distinct computing problem: exact-cent reconciliation, SQL analysis, batch image processing,
+          constraint solving, individual-based simulation, local document extraction, spatial analysis and
+          orchestration.
+        </p>
+        <p>
+          <strong>Flow Foundry is the concrete evidence that they form an ecosystem rather than a list of
+          utilities.</strong> Its accounts-payable workflow assembles four existing labs behind narrow typed
+          adapters: Paper Signal extracts fields from synthetic invoices; a human verification checkpoint pauses
+          for review; AgentForge reconciles approved records in exact integer cents; Local Audit Desk runs a
+          read-only SQL summary; and a deterministic export bundles the outputs. Flow Foundry did not rewrite
+          those labs. It declared their contracts, pinned their artifact digests and orchestrated them as a
+          bounded DAG with failure propagation and a replayable receipt.
+        </p>
+        <p>
+          A later spatial template applies the same pattern to TerraScope classification followed by Local
+          Audit Desk SQL summarisation and an analysis export. The point is not the number of nodes; it is that
+          composition happens through inspectable contracts and local execution rather than opaque API chains.
+        </p>
+      </section>
+
+      <section id="evidence" class="article-section" aria-labelledby="evidence-title">
+        <h2 id="evidence-title">Current accomplishments and measured evidence</h2>
+        <p>Claims in this laboratory are anchored to working demonstrations and repeatable checks:</p>
+        <ul class="doc-list">
+          <li><strong>Eight working experiments</strong> in the public alpha, each with synthetic demonstrations, independent ground truth or self-checking invariants, browser verification and unit tests.</li>
+          <li><strong>Browser-native engines:</strong> DuckDB-Wasm with a pinned SHA-256-verified spatial extension; Z3 5.5.0 WASM with route-scoped cross-origin isolation; ONNX Runtime Web with self-hosted PP-OCRv5 models and a project-trained classifier; Photon WASM; custom AgentForge and Emergence cores.</li>
+          <li><strong>Measured performance, not promises:</strong> TerraScope reports ~0.9&ndash;1.0 s local lazy engine initialization and 6&ndash;14 ms point-in-polygon queries at 250&ndash;4,000 features, with Canvas rendering measured separately; AgentForge compares WASM and JavaScript honestly; Paper Signal evaluates OCR and extraction on a synthetic 11-document corpus with CER/WER against known ground truth.</li>
+          <li><strong>Portable artifacts:</strong> SQL workflows, image recipes, document extraction recipes, scheduling models, simulation protocols, spatial recipes and typed Flow Foundry workflows export as JSON and replay without AI.</li>
+          <li><strong>Human review is real:</strong> Paper Signal field approvals and Flow Foundry approval gates block downstream steps until a person confirms; rejection propagates as failure.</li>
+          <li><strong>Transparent boundaries:</strong> every lab reports execution location, downloaded assets, network egress, memory caveats and known limitations. Production analytics is first-party, cookieless and page-view only.</li>
+        </ul>
+      </section>
+
+      <section id="decisions" class="article-section" aria-labelledby="decisions-title">
+        <h2 id="decisions-title">Engineering decisions &amp; trade-offs</h2>
+        <dl class="interpret-list">
+          <div><dt>Federated identity over one design system</dt><dd>Each experiment owns its typography, colour and interaction model. The shared contract is accessibility, transparency, interoperability and a link home &mdash; not visual uniformity.</dd></div>
+          <div><dt>Narrow adapters over shared monoliths</dt><dd>Flow Foundry imports existing lab modules and workers rather than forking or iframing interfaces. This keeps labs independently usable but creates coupling to internal module boundaries; artifact digests detect drift.</dd></div>
+          <div><dt>Declarative plans over generated code</dt><dd>Recipes and workflows are data, not scripts. That limits expressiveness deliberately: no arbitrary code execution, no loops or unbounded agents, explicit parameter schemas and resource limits.</dd></div>
+          <div><dt>Zero-egress deterministic execution over cloud convenience</dt><dd>Local workers make file privacy and repeatability easier to verify, but shift memory and CPU limits onto the user&rsquo;s device. Large inputs and first-use asset downloads are real costs we surface.</dd></div>
+          <div><dt>Honest static hosting over opaque infrastructure</dt><dd>The site is a static build with a minimal Worker and strict Content-Security-Policy. All runtime assets are self-hosted and Cloudflare&rsquo;s 25 MiB per-asset limit shapes engine choices (for example, choosing DuckDB Spatial over GDAL-WASM).</dd></div>
+        </dl>
+      </section>
+
+      <section id="ambitions" class="article-section" aria-labelledby="ambitions-title">
+        <h2 id="ambitions-title">Longer-term ambitions</h2>
+        <p>These are directions, not announced products. WT-009 is intentionally not started; the laboratory adds a new experiment only when a real question and runnable implementation exist.</p>
+        <ul class="doc-list">
+          <li><strong>A richer composition layer:</strong> more typed capabilities and better workflow authoring while keeping execution deterministic, bounded and inspectable.</li>
+          <li><strong>Stronger reproducibility:</strong> cross-run receipts, provenance hashes and clear separation between deterministic replay and timestamped external state.</li>
+          <li><strong>More honest local engines:</strong> evaluate additional browser-native tools as the platform evolves &mdash; including where WebGPU genuinely outperforms WASM or JavaScript, and where it does not.</li>
+          <li><strong>Better bridges to real work:</strong> export formats and user guides that connect local prototypes to existing bookkeeping, operations and research practice without pretending a demo is a production compliance system.</li>
+          <li><strong>Open-ended exploration:</strong> continue both practical automation and curiosity-driven computing (simulation, scientific visuals, spatial and field tools) under the same standards of evidence and accessibility.</li>
+        </ul>
+      </section>
+
+      <section id="limits" class="article-section" aria-labelledby="limits-title">
+        <h2 id="limits-title">What would change our mind</h2>
+        <p>
+          A thesis is only useful if evidence can challenge it. We would revise the approach if browser-native
+          deterministic tools consistently proved slower, harder to maintain or less trustworthy than simpler
+          alternatives; if optional AI drafting could not be kept safely separate from execution; if portable
+          declarative artifacts became so complex that users could not meaningfully inspect them; or if real
+          users found the local-first trade-offs (downloads, device limits, manual file handling) worse than the
+          cloud conveniences they replace. Measurements and user experience &mdash; not attachment to
+          WebAssembly &mdash; decide.
+        </p>
+        <div class="doc-next">
+          <a class="btn btn-acid" href="/guide/">Start with the Getting Started guide</a>
+          <a class="btn btn-wire" href="/#catalog">Try an experiment</a>
+          <a class="btn btn-wire" href="/reference/">Technical Reference</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-grid">
+      <div>
+        <p class="footer-brand">WASM<span class="brand-slash">//</span>TASTIC</p>
+        <p class="footer-copy">An experimental computing laboratory under <strong>Elastic Banana</strong>. Currently in public alpha.</p>
+      </div>
+      <div class="footer-meta">
+        <a href="/">Home</a>
+        <a href="/guide/">Getting Started</a>
+        <a href="/docs/">Documentation Hub</a>
+        <a href="/reference/">Technical Reference</a>
+        <a href="https://github.com/hmarquardt/wasmtastic" rel="noopener">GitHub Repository</a>
+        <span>Preview environment &middot; noindex &middot; Zero analytics</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

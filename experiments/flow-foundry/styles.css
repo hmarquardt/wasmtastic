@@ -420,3 +420,8 @@ textarea { font-family: var(--ff-mono); font-size: 12.5px; line-height: 1.45; re
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+
+/* First-run onboarding pattern — patchbay palette */
+.wt-onboarding { --wt-ob-bg:#0b1c2c; --wt-ob-panel:#10263b; --wt-ob-ink:#eef2f4; --wt-ob-soft:#d3dbe1; --wt-ob-accent:#e7b45d; --wt-ob-accent-ink:#1a1203; --wt-ob-rule:#2b4862; --wt-ob-ok:#8ed3b4; --wt-ob-err:#ffb3a3; --wt-ob-warn-bg:#3a2e16; --wt-ob-warn-ink:#ffe2a8; }
+.wt-onboarding .wt-ob-docs a { color: #f1c374; }

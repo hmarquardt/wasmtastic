@@ -24,7 +24,15 @@
       },
       "identity": {
         "themeSummary": "Direction B1 broadsheet financial instrument (#FBFAF5 newsprint, #1B4D2E forest ledger)"
-      }
+      },
+      "plainPurpose": "Match vendor invoices to purchase orders and list exactly what does not line up.",
+      "whoItHelps": "Small-business owners, bookkeepers and finance teams checking a monthly invoice batch.",
+      "youWillLearn": "How a fixed four-stage reconciliation checks exact cents, flags duplicates, variances and unmatched invoices, and produces an exception list you can review.",
+      "useCases": [
+        "Review a monthly accounts-payable batch before paying it.",
+        "Check invoices against purchase orders with an explicit variance tolerance and date window.",
+        "Save a portable .aflow.json rule set and replay it on next month's CSV exports."
+      ]
     },
     {
       "slug": "local-audit-desk",
@@ -49,7 +57,15 @@
       },
       "identity": {
         "themeSummary": "Direction D midnight-blue analytical terminal (#07111A midnight, #7ECBD8 desaturated cyan, #E6B45E warm amber)"
-      }
+      },
+      "plainPurpose": "Ask business questions of spreadsheet exports with SQL, privately in your browser.",
+      "whoItHelps": "Analysts, operations managers and owners who need quick answers from CSV, JSON or Parquet data without uploading it.",
+      "youWillLearn": "How to inspect a dataset, run a business query, explain grouped totals and save a repeatable SQL workflow.",
+      "useCases": [
+        "Find monthly gross margin by region from sales orders.",
+        "Spot duplicate or unusual ledger transactions.",
+        "Check inventory count discrepancies and reorder signals."
+      ]
     },
     {
       "slug": "pixel-foundry",
@@ -74,7 +90,15 @@
       },
       "identity": {
         "themeSummary": "Analog darkroom and industrial print studio: warm photographic black (#1A1714), cream contact-sheet paper (#F1E9DA), oxide red (#A33B2A), muted brass (#B08D57), Playfair Display + Archivo + Space Mono"
-      }
+      },
+      "plainPurpose": "Resize, compress and tone a batch of photographs with a repeatable recipe — without uploading them.",
+      "whoItHelps": "Online sellers, marketers, creators and web publishers preparing product or article photos.",
+      "youWillLearn": "How batch image processing works, how file size, appearance and quality trade off, and how to reuse a recipe on new batches.",
+      "useCases": [
+        "Prepare square, compressed product photos for an online shop.",
+        "Shrink and strip metadata from a folder of web images.",
+        "Compare a recipe preview before processing the full batch."
+      ]
     },
     {
       "slug": "constraint-engine",
@@ -99,7 +123,15 @@
       },
       "identity": {
         "themeSummary": "Vintage railway dispatch board and operations-research chart: warm ivory (#F3ECDC), muted industrial slate (#2D3A40), oxblood (#782C25), signal amber (#D28A1F); Barlow Condensed + Archivo + Space Mono"
-      }
+      },
+      "plainPurpose": "Turn staffing rules and availability into a roster — or learn exactly why no roster can satisfy every rule.",
+      "whoItHelps": "Shop managers, schedulers and operations leads balancing coverage, skills, availability and fairness.",
+      "youWillLearn": "How hard constraints differ from soft preferences, what proven optimal versus infeasible means, and how to read a conflict explanation.",
+      "useCases": [
+        "Build a weekly rota that covers every shift with qualified staff.",
+        "Check whether a new requirement makes the current roster impossible.",
+        "Test how a preference or availability change affects the schedule."
+      ]
     },
     {
       "slug": "emergence-lab",
@@ -124,7 +156,15 @@
       },
       "identity": {
         "themeSummary": "Naturalist field notebook meets fluorescence microscopy and scientific publishing: warm paper (#F2EAD9) and deep charcoal (#0C1314) with bioluminescent teal (#2FE0C2), violet (#A78BFA), amber (#F4B860) and coral (#FF7A6B); Cormorant Garamond + IBM Plex Sans + Space Mono"
-      }
+      },
+      "plainPurpose": "Watch a small artificial ecosystem evolve as organisms compete for food and inherit traits.",
+      "whoItHelps": "Curious learners, teachers and simulation enthusiasts exploring how simple rules create complex outcomes.",
+      "youWillLearn": "How population, resources and inherited traits interact, how to run controlled comparisons, and why one run is not proof of a general rule.",
+      "useCases": [
+        "Observe how a drought changes population and trait distributions.",
+        "Compare two seeded runs that differ in one environmental setting.",
+        "Ask a research question and test it with a reproducible protocol."
+      ]
     },
     {
       "slug": "papersignal",
@@ -149,7 +189,15 @@
       },
       "identity": {
         "themeSummary": "Parchment, stone, deep indigo and vermilion archival document studio: warm parchment (#F1E7D6) and paper (#FBF5E9) with stone rules, deep indigo (#1A2A4A), vermilion (#B23A2B) stamps and muted gold (#C7943D); Source Serif 4 display, Libre Franklin body, Space Mono data"
-      }
+      },
+      "plainPurpose": "Read PDFs and scans in your browser, extract invoice fields with source evidence and export safe redactions.",
+      "whoItHelps": "Small businesses, administrators and researchers handling invoices, receipts or sensitive documents.",
+      "youWillLearn": "How local OCR and rule-based extraction work, why model confidence is not demonstrated accuracy, how to review fields, and how flattened redaction differs from drawing a black box.",
+      "useCases": [
+        "Pull vendor, invoice number, date and totals from a PDF invoice.",
+        "Review and correct extracted values before exporting them.",
+        "Redact personal or payment details into a flattened image-only PDF."
+      ]
     },
     {
       "slug": "flow-foundry",
@@ -174,7 +222,15 @@
       },
       "identity": {
         "themeSummary": "Modular electronic patchbay meets industrial process-control diagram: deep navy (#07131F / #0F2235) and warm gray (#D8D4CA) with restrained category colors (steel blue input, patina teal extract, amber review, sand normalize, warm red reconcile, cyan analysis, sage image, pale violet export); Barlow Condensed display, IBM Plex Sans body, Space Mono data"
-      }
+      },
+      "plainPurpose": "Connect existing browser labs into a step-by-step workflow you can inspect, approve and replay.",
+      "whoItHelps": "Operators and builders who want repeatable multi-step processes without paying for AI on every execution.",
+      "youWillLearn": "How typed inputs and outputs, human approval gates, branches, receipts and portable workflow definitions fit together.",
+      "useCases": [
+        "Run an accounts-payable flow from document extraction through human approval to reconciliation and SQL reporting.",
+        "Replay the same approval-gated workflow on a fresh set of documents without AI inference.",
+        "Compose spatial classification with a local SQL summary and export the results."
+      ]
     },
     {
       "slug": "terrascope",
@@ -200,7 +256,15 @@
       },
       "identity": {
         "themeSummary": "Vintage survey maps, scientific atlases and field notebooks: warm cartographic paper (#F4ECD9 / #FBF6EA) and deep forest green (#1F3B31), petrol blue (#204B58) graticules, ochre (#C58A3C) and rust (#A95335) stamps; Playfair Display editorial display, IBM Plex Sans body, Space Mono data"
-      }
+      },
+      "plainPurpose": "Explore local map data and run spatial analysis — classification, buffers, joins, distances and overlays — without an online map service.",
+      "whoItHelps": "Planners, analysts, educators and field researchers working with locations, service areas or observations.",
+      "youWillLearn": "How to inspect map layers and attributes, how point-in-polygon and distance analysis work, and why projection and measurement choices matter.",
+      "useCases": [
+        "Assign synthetic customers to service territories and total value by zone.",
+        "Measure how far observation points are from the nearest waterway.",
+        "Filter features by area and attributes, then export a result map or GeoJSON."
+      ]
     }
   ]
 }

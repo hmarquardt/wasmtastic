@@ -7,6 +7,8 @@ import {
   downloadTextFile,
   exportJsonFile,
   parseJsonText,
+  setupOnboarding,
+  waitForCondition,
   readFileText,
 } from '/assets/lib/workbench-kit/index.js';
 import {
@@ -2291,3 +2293,51 @@ async function init() {
 }
 
 init();
+
+
+/* ---------------- First-run guided onboarding ---------------- */
+function paperSignalWaitDone(timeoutMs = 20000) {
+  return waitForCondition(() => {
+    const api = window.__paperSignal;
+    const doc = api?.getCurrentDoc?.() || api?.state?.docs?.[0];
+    return Boolean(api?.state?.groundTruth && doc && doc.status === 'done' && document.getElementById('field-vendor'));
+  }, { timeoutMs });
+}
+setupOnboarding({
+  key: 'papersignal',
+  onStart: async (ob) => {
+    await paperSignalWaitDone();
+    const doc = window.__paperSignal.getCurrentDoc();
+    if (!doc || doc.id !== 'clean-invoice') {
+      await window.__paperSignal.loadCorpusDocument('clean-invoice');
+    }
+    const vendorInput = document.getElementById('field-vendor');
+    if (!vendorInput) throw new Error('Vendor field input was not rendered.');
+    vendorInput.value = 'NORTHWIND PAPER CO. (reviewed)';
+    vendorInput.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('[data-approve="vendor"]')?.click();
+    await waitForCondition(() => document.querySelector('[data-field-row="vendor"]')?.classList.contains('is-approved'), { timeoutMs: 5000 });
+    window.__paperSignal.state.lastExport = null;
+    document.getElementById('btn-export-json')?.click();
+    await waitForCondition(() => Boolean(window.__paperSignal.state.lastExport?.document?.name), { timeoutMs: 8000 });
+    const current = window.__paperSignal.getCurrentDoc();
+    const f = current.fields || {};
+    const exportDoc = window.__paperSignal.state.lastExport;
+    const approvalCount = (exportDoc?.approvals?.approvedFields || []).length;
+    const detected = current.sensitiveRegions?.length || 0;
+    ob.setStatus('Invoice reviewed, field corrected and approved, JSON export prepared.', 'ok');
+    ob.setResult(`<p><strong>What happened:</strong> the synthetic invoice was read from its native PDF text layer — no OCR model needed. The vendor field originally extracted <strong>NORTHWIND PAPER CO.</strong>, was corrected to <strong>${f.vendor?.inputValue || ''}</strong>, and approved. The export includes fields vendor <strong>${f.vendor?.inputValue || ''}</strong>, invoice <strong>${f.invoice_number?.inputValue || '—'}</strong>, date <strong>${f.document_date?.inputValue || '—'}</strong>, subtotal <strong>${f.subtotal?.inputValue || '—'}</strong>, tax <strong>${f.tax?.inputValue || '—'}</strong>, total <strong>${f.total?.inputValue || '—'}</strong> ${f.currency?.inputValue || ''}, with <strong>${approvalCount}</strong> approved field(s).</p><p><strong>How to read it:</strong> each field shows its source line/box evidence and status. A <code>candidate</code> is extracted but unapproved; editing marks it unapproved until you approve it. Confidence is not accuracy — the classifier panel shows rule cues and (only after local model initialization) an ONNX model distribution; synthetic corpus tests measure errors against known ground truth. The total check verifies subtotal + tax = total arithmetic, not whether the invoice is legitimate.</p><p><strong>Local boundary:</strong> native extraction and export ran in this tab; no document bytes left the browser and no model weights were downloaded. The invoice also contains <strong>${detected}</strong> detected sensitive spans (synthetic email/tax ID) that can be flattened into a redacted PDF/PNG export; inspect any export before sharing it.</p>`);
+  },
+  onVariant: async (ob) => {
+    await paperSignalWaitDone();
+    if (!document.querySelector('[data-field-row="total"]')?.classList.contains('is-approved')) {
+      document.querySelector('[data-approve="total"]')?.click();
+      await waitForCondition(() => document.querySelector('[data-field-row="total"]')?.classList.contains('is-approved'), { timeoutMs: 5000 });
+    }
+    const doc = window.__paperSignal.getCurrentDoc();
+    const approved = doc.validation?.approvedFields?.length || 0;
+    const redactionReady = document.getElementById('btn-export-pdf')?.disabled === false && document.getElementById('btn-export-png')?.disabled === false;
+    ob.setVariantStatus('Total approved; redaction export is ready to try.', 'ok');
+    ob.setVariantResult(`<p>Approving the total as well brings the approved field count to <strong>${approved} of ${window.__paperSignal.state.recipe.fields.length}</strong>. The validation panel reports conflicts/missing warnings for the reviewed fields. In redaction studio, the selected sensitive spans are ready for flattened PNG/PDF export (${redactionReady ? 'export buttons are enabled' : 'process the page first'}). Unlike an ordinary black rectangle drawn over a PDF, the export rasterises the page without the underlying text layer, fonts or metadata — but you should still inspect the output before sending it.</p>`);
+  },
+});

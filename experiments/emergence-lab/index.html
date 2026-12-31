@@ -27,6 +27,8 @@
   <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-emergencelab.png" />
   <meta name="twitter:image:alt" content="WASM//TASTIC — Emergence Lab artificial-life field notebook" />
 
+  <link rel="stylesheet" href="/assets/lib/workbench-kit/onboarding.css" />
+
   <link rel="stylesheet" href="/experiments/emergence-lab/styles.css" />
 </head>
 <body>
@@ -59,6 +61,63 @@
   </header>
 
   <main id="main" class="em-wrap">
+    <section class="wt-onboarding" id="first-run" data-wt-onboarding data-onboarding-key="emergence-lab" aria-labelledby="first-run-title">
+      <div class="wt-ob-head">
+        <div>
+          <p class="wt-ob-kicker mono">FIRST TIME HERE? · NO ACCOUNT, KEY OR UPLOAD REQUIRED</p>
+          <h2 id="first-run-title">Try Emergence Lab in one minute</h2>
+          <p class="wt-ob-lead">Watch a small artificial ecosystem live, then change one environmental condition and compare what happens.</p>
+        </div>
+        <button type="button" class="wt-ob-toggle" data-onboarding-toggle aria-expanded="true" aria-controls="first-run-body">Hide guidance</button>
+      </div>
+      <div class="wt-ob-body" id="first-run-body" data-onboarding-body>
+        <div class="wt-ob-grid">
+          <article class="wt-ob-card">
+            <h3>What this does</h3>
+            <p>Emergence Lab runs a fixed-step individual-based artificial-life simulation in a browser worker. Organisms move, spend energy, seek food using a sensing range, reproduce and inherit mutable traits (speed, sense, metabolism, reproductive investment); resources regenerate and environmental events can shock the habitat.</p>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Why you might use it</h3>
+            <ul><li>Explore how population booms, crashes and trait distributions respond to environmental pressure.</li><li>Run a controlled experiment: change one setting, keep the seed, and compare outcomes.</li><li>Learn why random variation and a single run never prove a general biological rule.</li></ul>
+          </article>
+          <article class="wt-ob-card wt-ob-action">
+            <h3>Try it now</h3>
+            <p>Observe the “Garden of Plenty” baseline for a few seconds, then switch to “The Drought” preset. Watch the population, resource line and trait distributions as regeneration declines.</p>
+            <button type="button" class="wt-ob-primary" data-walkthrough-start>Run the Garden of Plenty baseline and read the field</button>
+            <p class="wt-ob-status" data-walkthrough-status role="status" aria-live="polite">Ready. The seeded simulation runs locally in a browser worker — no upload or account needed.</p>
+          </article>
+        </div>
+        <div class="wt-ob-followup" data-walkthrough-followup>
+          <article class="wt-ob-card">
+            <h3>What just happened?</h3>
+            <div class="wt-ob-result" data-walkthrough-result>Run the demonstration above to see what the organisms, resources and charts are showing explained in plain language.</div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Try something different</h3>
+            <p>Try <strong>The Drought</strong>: regeneration gradually falls to 12% between steps 160 and 1400. Compare its population trend with the baseline, then capture both runs to compare final populations and traits side by side.</p>
+            <button type="button" class="wt-ob-secondary" data-walkthrough-variant>Run The Drought and compare</button>
+            <p class="wt-ob-variant-status" data-walkthrough-variant-status role="status" aria-live="polite">Run the main demonstration first, then try this variation.</p>
+            <div class="wt-ob-variant-out" data-walkthrough-variant-out hidden><div class="wt-ob-variant-result" data-walkthrough-variant-result></div></div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Use your own data</h3>
+            <p>No files are required: choose a preset, adjust protocol controls (habitat, population, resources, mutation, initial trait means/spreads, regeneration ramp, resource shocks) or import a scenario JSON. Use <strong>Apply &amp; restart</strong> to start a fresh seeded run. Outputs include the live field, population/resource and trait charts, time-series CSV, saved run captures and a reproducible scenario protocol. Simulation data stays local; optional AI drafting sends only your request and opt-in scenario parameters.</p>
+          </article>
+        </div>
+        <details class="wt-ob-guide" id="user-guide">
+          <summary>User guide: inputs, outputs, reading results, limits &amp; troubleshooting</summary>
+          
+    <p><strong>What you are looking at:</strong> each glowing dot is one organism. Its color depends on the <strong>Color by</strong> selector (lineage, energy, speed, sensing, metabolism or reproduction). Brighter glowing patches are food; the seed and fixed timestep make a run reproducible. The population/resource chart shows how many organisms and how much food exist over time; the trait chart shows the distribution of inherited traits among living organisms. Use pause, step, speed and zoom to inspect; click an organism for its energy, age, generation and traits.</p>
+    <p><strong>Reading an experiment:</strong> a drop in population can follow a food shortage, a shock event, or accumulated traits that no longer suit the habitat. Traits are not “trying” to improve — variation exists, and some variants leave more offspring in the current environment. A single run is one sample from a stochastic process. Use the same seed to compare one changed control, capture runs, and look for repeated patterns before drawing conclusions.</p>
+    <p><strong>Step by step:</strong> choose a preset; press Pause at any time; inspect charts and an organism; change a protocol field or add a resource shock; press <strong>Apply &amp; restart</strong>; capture the run for comparison. <strong>Verify seeded replay</strong> runs the same protocol in two independent workers and compares hashes. Export the scenario JSON to reproduce the protocol later.</p>
+    <p><strong>Limits and honest boundaries:</strong> this is a deliberately simplified artificial-life model, not a validated ecological forecast or real biological data. Fixed-step simulation means speed controls change wall-clock pacing, not the discrete trajectory. Browser WASM linear memory is not directly exposed; telemetry reports what the browser makes available. Benchmark comparisons on synthetic runs do not guarantee performance on another device.</p>
+    <p><strong>Troubleshooting:</strong> <strong>Apply &amp; restart</strong> is enabled only while the protocol is valid and differs from the running one. Invalid values explain the range in the status line. If a simulation shows extinction, that is a legitimate outcome — restart or lower variability/shock severity. A paused state can be resumed with Pause/Resume or stepped one tick at a time.</p>
+  
+        </details>
+        <p class="wt-ob-docs"><a href="/guide/">Getting Started guide</a> · <a href="/docs/">All documentation</a> · <a href="/reference/">Technical reference</a> · <a href="/vision/">Why WASMtastic</a></p>
+      </div>
+    </section>
+
     <!-- 01 Field observation -->
     <section class="em-sheet em-observation" aria-labelledby="observation-title">
       <div class="em-sheet-head">
@@ -68,6 +127,7 @@
       </div>
       <div class="em-presets" id="scenario-presets" role="group" aria-label="Demonstration scenarios"></div>
 
+      <details class="wt-help-box" data-wt-context-help><summary>How to read the field, colors and charts</summary><p>Each dot is one organism. Food appears as glowing patches; population and resources are sampled every 10 ticks in the charts below. Use <strong>Color by</strong> to encode lineage or an inherited trait (speed, sensing range, metabolism, reproductive investment) and <strong>Show all sensing radii</strong> to see how far organisms can detect food. Click an organism to inspect its energy, age and generation. Simulation speed changes only wall-clock pacing; the seeded trajectory at a given step is fixed.</p></details>
       <div class="em-lab-grid">
         <div class="em-stage-column">
           <div class="em-stage">
@@ -343,6 +403,7 @@
 
       <div class="em-kpi-grid" id="kpi-tiles" aria-live="polite"></div>
 
+      <p class="wt-context-help" data-wt-context-help><strong>Reading the charts:</strong> the left chart tracks population, available food and birth/death rates over simulation steps; the right chart shows trait distributions among currently living organisms. A bottleneck or shock appears as a sharp drop; trait shifts show which variants became more common after selection. One run is one random sample — change one protocol setting, keep other conditions comparable, and use the capture/compare table before drawing a general conclusion.</p>
       <div class="em-chart-grid">
         <div class="em-panel em-chart-panel">
           <div class="em-panel-head"><h3>Population, resources &amp; vital rates</h3><span class="em-count mono" id="chart-range">step 0</span></div>
