@@ -9,6 +9,7 @@ Cards:
   - site/assets/og-constraintengine.png (WT-004 — vintage railway dispatch board)
   - site/assets/og-emergencelab.png (WT-005 — naturalist notebook & fluorescence microscopy)
   - site/assets/og-papersignal.png (WT-006 — parchment/indigo/vermilion archival document studio)
+  - site/assets/og-flowfoundry.png (WT-007 — deep navy patchbay / industrial process-control diagram)
 """
 
 from __future__ import annotations
@@ -728,6 +729,94 @@ def generate_paper_signal_card() -> None:
 
 
 
+def generate_flow_foundry_card() -> None:
+    out = ASSETS / "og-flowfoundry.png"
+    navy = (7, 19, 31)
+    panel = (15, 34, 53)
+    panel2 = (18, 42, 64)
+    rule = (43, 72, 98)
+    ink = (238, 242, 244)
+    soft = (211, 219, 225)
+    muted = (174, 186, 198)
+    amber = (231, 180, 93)
+    amber_ink = (28, 19, 3)
+    teal = (100, 185, 168)
+    red = (221, 128, 104)
+    blue = (127, 169, 201)
+    violet = (184, 165, 214)
+    green = (143, 188, 124)
+
+    img = Image.new("RGB", (W, H), navy)
+    draw = ImageDraw.Draw(img)
+    for x in range(0, W, 40):
+        draw.line([(x, 0), (x, H)], fill=(14, 34, 52), width=1)
+    for y in range(0, H, 40):
+        draw.line([(0, y), (W, y)], fill=(14, 34, 52), width=1)
+    draw.rectangle([0, 0, W, 44], fill=(26, 42, 74))
+    draw.rectangle([0, 0, 12, 44], fill=amber)
+    draw.text((42, 14), "WASM//TASTIC  ·  PATCHBAY 07  ·  GENERALIZED AGENT FRAMEWORK", fill=ink, font=font(13, mono=True))
+    draw.text((W - 250, 14), "PUBLIC ALPHA  ·  WT-007", fill=amber, font=font(13, mono=True))
+    draw.rectangle([0, H - 12, W, H], fill=amber)
+
+    # Left editorial block
+    draw.text((48, 74), "WT-007  /  VISUAL WORKFLOW LABORATORY", fill=amber, font=font(15, mono=True))
+    draw.text((44, 102), "FLOW", fill=ink, font=font(82, bold=True))
+    draw.text((44, 180), "FOUNDRY", fill=amber, font=font(82, bold=True))
+    draw.line([(48, 286), (648, 286)], fill=rule, width=2)
+    draw.text((48, 308), "Compose typed capabilities.", fill=soft, font=font(25, bold=True))
+    draw.text((48, 342), "Execute a bounded deterministic DAG.", fill=soft, font=font(25, bold=True))
+    draw.text((48, 392), "Paper Signal extraction · AgentForge reconciliation", fill=muted, font=font(17, bold=False))
+    draw.text((48, 420), "Local Audit Desk SQL · Pixel Foundry image prep", fill=muted, font=font(17, bold=False))
+    draw.text((48, 454), "Human approval pause · portable JSON · receipts · zero data egress", fill=teal, font=font(15, bold=True))
+
+    chips = [("TYPED DAG", amber), ("HUMAN APPROVAL", teal), ("0 B DATA EGRESS", ink), ("10 CAPABILITIES", violet)]
+    x = 48
+    for label, color in chips:
+        tw = draw.textlength(label, font=font(11, mono=True))
+        draw.rectangle([x, 500, x + tw + 20, 530], fill=panel, outline=color)
+        draw.text((x + 10, 508), label, fill=color, font=font(11, mono=True))
+        x += tw + 28
+    draw.text((48, 562), "AI drafts or assists; deterministic capability code executes. No arbitrary generated code.", fill=muted, font=font(14, bold=False))
+    draw.text((48, 590), "ELASTIC BANANA  /  BROWSER-NATIVE COMPUTING LAB", fill=ink, font=font(13, mono=True))
+
+    # Right patchbay diagram
+    draw.rectangle([700, 68, 1158, 572], fill=(6, 16, 26), outline=rule, width=2)
+    draw.rectangle([700, 68, 1158, 104], fill=panel2)
+    draw.text((716, 80), "PATCHBAY  /  AP RECONCILIATION DAG", fill=amber, font=font(12, mono=True))
+    nodes = [
+        (722, 150, 116, 54, "INPUT", blue),
+        (858, 150, 126, 54, "EXTRACT", teal),
+        (1002, 150, 132, 54, "APPROVAL", amber),
+        (858, 258, 126, 54, "NORMALIZE", (199, 177, 132)),
+        (858, 366, 126, 54, "RECONCILE", red),
+        (1014, 330, 128, 54, "EXCEPTIONS", (119, 189, 216)),
+        (1014, 432, 128, 54, "SQL REPORT", (119, 189, 216)),
+        (716, 442, 116, 54, "EXPORT", violet),
+    ]
+    def center(n):
+        return (n[0] + n[2] // 2, n[1] + n[3] // 2)
+    edges = [(0, 1, blue), (1, 2, teal), (2, 3, amber), (3, 4, (199, 177, 132)), (4, 5, red), (4, 6, red), (5, 7, (119, 189, 216)), (6, 7, (119, 189, 216)), (4, 7, red)]
+    for a, b, col in edges:
+        x1, y1 = center(nodes[a]); x2, y2 = center(nodes[b])
+        if x1 > x2:
+            x1, x2 = x1, x2
+        mid = (x1 + x2) // 2
+        draw.line([(x1, y1), (mid, y1), (mid, y2), (x2, y2)], fill=col, width=2)
+        draw.ellipse([x2 - 4, y2 - 4, x2 + 4, y2 + 4], fill=col)
+    for x0, y0, w, h, label, col in nodes:
+        draw.rectangle([x0, y0, x0 + w, y0 + h], fill=panel, outline=col, width=2)
+        draw.rectangle([x0, y0, x0 + 5, y0 + h], fill=col)
+        draw.text((x0 + 13, y0 + 11), label, fill=ink, font=font(12, mono=True))
+        draw.text((x0 + 13, y0 + 29), "v1.0.0 · local", fill=muted, font=font(9, mono=True))
+        draw.ellipse([x0 + w - 16, y0 + 10, x0 + w - 8, y0 + 18], fill=green)
+    draw.text((720, 526), "WORKFLOW DATA EGRESS 0 B  ·  INFERENCE 0 µUSD  ·  HUMAN GATED", fill=teal, font=font(11, mono=True))
+    draw.rectangle([716, 74, 1144, 77], fill=amber)
+
+    img.save(out, format="PNG", optimize=True)
+    print(f"Wrote {out} ({img.size[0]}x{img.size[1]}, {out.stat().st_size // 1024} KB)")
+
+
+
 def main() -> None:
     generate_wasmtastic_card()
     generate_agentforge_card()
@@ -736,6 +825,7 @@ def main() -> None:
     generate_constraint_engine_card()
     generate_emergence_lab_card()
     generate_paper_signal_card()
+    generate_flow_foundry_card()
 
 
 if __name__ == "__main__":

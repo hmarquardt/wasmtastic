@@ -456,6 +456,10 @@ if (fs.existsSync(psSrc)) {
   // Models are served from /assets/lib/papersignal/models; avoid duplicate copies.
   fs.rmSync(path.join(outDir, 'experiments', 'papersignal', 'models'), { recursive: true, force: true });
 }
+const ffSrc = path.join(ROOT, 'experiments', 'flow-foundry');
+if (fs.existsSync(ffSrc)) {
+  copyDir(ffSrc, path.join(outDir, 'experiments', 'flow-foundry'));
+}
 
 // 5c. Environment-specific HTML, analytics, robots, sitemap
 const ANALYTICS_TAG = (siteId) =>
@@ -479,13 +483,14 @@ if (isProduction) {
     'experiments/constraint-engine/index.html',
     'experiments/emergence-lab/index.html',
     'experiments/papersignal/index.html',
+    'experiments/flow-foundry/index.html',
     'runtime/ai-config/index.html',
   ];
   for (const rel of htmlFiles) {
     const full = path.join(outDir, rel);
     if (!fs.existsSync(full)) continue;
     let html = fs.readFileSync(full, 'utf8');
-    const indexable = rel === 'index.html' || rel === 'experiments/agentforge/index.html' || rel === 'experiments/local-audit-desk/index.html' || rel === 'experiments/pixel-foundry/index.html' || rel === 'experiments/constraint-engine/index.html' || rel === 'experiments/emergence-lab/index.html' || rel === 'experiments/papersignal/index.html';
+    const indexable = rel === 'index.html' || rel === 'experiments/agentforge/index.html' || rel === 'experiments/local-audit-desk/index.html' || rel === 'experiments/pixel-foundry/index.html' || rel === 'experiments/constraint-engine/index.html' || rel === 'experiments/emergence-lab/index.html' || rel === 'experiments/papersignal/index.html' || rel === 'experiments/flow-foundry/index.html';
     if (indexable) {
       html = stripNoindexMeta(html);
       html = html.replace(
@@ -545,7 +550,7 @@ fs.writeFileSync(path.join(outDir, 'version.json'), JSON.stringify(version, null
 const FORBIDDEN_EXT = new Set(['.md', '.pdf', '.env', '.pem', '.key']);
 function isAllowedSyntheticCorpusPdf(full) {
   const rel = path.relative(outDir, full).split(path.sep).join('/');
-  return rel.startsWith('experiments/papersignal/corpus/') && rel.endsWith('.pdf');
+  return (rel.startsWith('experiments/papersignal/corpus/') || rel.startsWith('experiments/flow-foundry/demo/')) && rel.endsWith('.pdf');
 }
 function checkHygiene(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0a1828" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Flow Foundry — Visual Workflow Laboratory | WASM//TASTIC</title>
+  <meta name="description" content="Public alpha: browser-native visual workflow composition and deterministic execution patchbay. Compose typed capability graphs using Paper Signal, AgentForge, Local Audit Desk and Pixel Foundry adapters, pause for human approval, and export portable workflows and receipts with zero document egress." />
+  <link rel="canonical" href="https://wasmtastic.elasticbanana.com/experiments/flow-foundry/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%230a1828%22%2F%3E%3Cpath%20d%3D%22M6%2010h8M18%2010h8M6%2022h8M18%2022h8M14%2010v12M18%2010v12%22%20stroke%3D%22%23e0a23e%22%20stroke-width%3D%222%22%20fill%3D%22none%22%2F%3E%3Ccircle%20cx%3D%2214%22%20cy%3D%2210%22%20r%3D%223%22%20fill%3D%22%237fa9c9%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2222%22%20r%3D%223%22%20fill%3D%22%23dd8068%22%2F%3E%3C%2Fsvg%3E" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="WASM//TASTIC" />
+  <meta property="og:title" content="Flow Foundry — Visual Workflow Laboratory | WASM//TASTIC" />
+  <meta property="og:description" content="Public alpha: visual capability patchbay connecting Paper Signal, AgentForge, Local Audit Desk and Pixel Foundry. Deterministic DAG execution, human approvals, portable workflows and execution receipts. Zero document egress." />
+  <meta property="og:url" content="https://wasmtastic.elasticbanana.com/experiments/flow-foundry/" />
+  <meta property="og:image" content="https://wasmtastic.elasticbanana.com/assets/og-flowfoundry.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WASM//TASTIC — Flow Foundry visual workflow patchbay" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Flow Foundry — Visual Workflow Laboratory | WASM//TASTIC" />
+  <meta name="twitter:description" content="Public alpha: visual capability patchbay connecting four WASMtastic labs. Deterministic DAG execution, human approvals, portable workflows and receipts. Zero document egress." />
+  <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-flowfoundry.png" />
+  <meta name="twitter:image:alt" content="WASM//TASTIC — Flow Foundry visual workflow patchbay" />
+
+  <link rel="stylesheet" href="/experiments/flow-foundry/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <wt-shell-bar parent-href="/" lab="WT-007 · Flow Foundry" egress="EXECUTION: LOCAL DETERMINISTIC DAG"></wt-shell-bar>
+
+  <header class="ff-masthead">
+    <div class="ff-wrap ff-masthead-inner">
+      <div class="ff-headline">
+        <p class="ff-kicker mono">WASM//TASTIC &middot; PATCHBAY 07 &middot; GENERALIZED AGENT FRAMEWORK</p>
+        <h1><span class="ff-title-main">Flow</span> <em>Foundry</em></h1>
+        <p class="ff-subtitle">
+          A browser-native visual workflow laboratory. Compose typed capabilities from existing WASMtastic labs
+          into a deterministic patchbay, pause for human verification, and own the portable definition and its receipts.
+        </p>
+        <p class="ff-disclaimer">
+          Experimental public alpha. AI may assist in drafting a workflow, but execution is deterministic local capability code — no arbitrary generated code, no unbounded agent loops, no document uploads.
+        </p>
+      </div>
+      <div class="ff-specimen-stamp mono" aria-label="Workflow control plate">
+        <span>Plate</span><strong>WT-007 / workflow laboratory</strong>
+        <span>Runtime</span><strong>Typed DAG &middot; bounded execution</strong>
+        <span>Egress</span><strong id="stamp-egress">0 B workflow data</strong>
+        <span>Graph</span><strong id="stamp-nodes">0 nodes / 0 edges</strong>
+        <span>Status</span><strong id="stamp-run">IDLE</strong>
+      </div>
+    </div>
+    <div class="ff-wrap">
+      <p class="ff-engine-status mono" id="ff-engine-status" role="status" aria-live="polite">Preparing patchbay and loading synthetic AP packet…</p>
+    </div>
+  </header>
+
+  <main id="main" class="ff-wrap">
+    <!-- 01 Patchbay -->
+    <section class="ff-sheet" aria-labelledby="patchbay-title">
+      <div class="ff-sheet-head">
+        <span class="ff-step mono">01</span>
+        <h2 id="patchbay-title">Capability patchbay</h2>
+        <span class="ff-sheet-meta mono" id="ff-workflow-meta">—</span>
+      </div>
+
+      <div class="ff-toolbar" role="toolbar" aria-label="Workflow controls">
+        <label class="ff-inline-field" for="ff-template">Template
+          <select id="ff-template">
+            <option value="ap-reconciliation">Accounts Payable — flagship AP packet</option>
+            <option value="scan-prep-extract">Scan Prep — Pixel Foundry → Paper Signal OCR</option>
+          </select>
+        </label>
+        <label class="ff-inline-field ff-name-field" for="ff-workflow-name">Name
+          <input type="text" id="ff-workflow-name" value="" maxlength="120" autocomplete="off" />
+        </label>
+        <div class="ff-toolbar-actions">
+          <button type="button" class="ff-btn" id="btn-validate-wf">Validate graph</button>
+          <button type="button" class="ff-btn" id="btn-reset-wf">Reset template</button>
+          <button type="button" class="ff-btn" id="btn-export-wf">Export workflow</button>
+          <label class="ff-file-btn" for="ff-import-wf">Import workflow
+            <input type="file" id="ff-import-wf" accept=".json,application/json" />
+          </label>
+        </div>
+        <span class="ff-badge mono" id="ff-validation-badge">checking…</span>
+      </div>
+      <p class="ff-status" id="ff-status" role="status" aria-live="polite">Compose a graph or use a starter template.</p>
+
+      <div class="ff-palette-wrap">
+        <div class="ff-palette-head">
+          <h3>Capability rail</h3>
+          <span class="ff-card-note">Click to add a node. Use output → input port clicks/drags to connect compatible types; drag node headers to arrange.</span>
+        </div>
+        <div id="ff-palette" class="ff-palette" role="group" aria-label="Available capabilities"></div>
+      </div>
+
+      <div class="ff-canvas-wrap">
+        <div class="ff-canvas-legend" aria-label="Canvas legend">
+          <span class="mono">PATCHBAY / STAGE 1380 × 700</span>
+          <span class="ff-legend-item"><i class="ff-dot ff-dot-idle"></i>idle</span>
+          <span class="ff-legend-item"><i class="ff-dot ff-dot-running"></i>running</span>
+          <span class="ff-legend-item"><i class="ff-dot ff-dot-ok"></i>succeeded</span>
+          <span class="ff-legend-item"><i class="ff-dot ff-dot-review"></i>awaiting approval</span>
+          <span class="ff-legend-item"><i class="ff-dot ff-dot-error"></i>failed</span>
+          <span class="ff-legend-item"><i class="ff-dot ff-dot-blocked"></i>blocked / skipped</span>
+        </div>
+        <div class="ff-canvas-scroll" id="ff-canvas-scroll">
+          <div class="ff-stage" id="ff-stage" aria-label="Workflow graph canvas">
+            <svg class="ff-edges-svg" id="ff-edges-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+            <div class="ff-nodes-layer" id="ff-nodes"></div>
+          </div>
+        </div>
+        <p class="ff-canvas-status mono" id="ff-canvas-status" role="status" aria-live="polite">No node selected. Click a node to inspect parameters and contracts.</p>
+      </div>
+
+      <div class="ff-workspace-grid">
+        <div class="ff-panel ff-inspector-panel">
+          <div class="ff-panel-head">
+            <h3>Node inspector</h3>
+            <span class="ff-badge mono" id="ff-inspector-badge">no selection</span>
+          </div>
+          <div id="ff-inspector" class="ff-inspector-empty">Select a node to edit capability parameters and inspect runtime bounds. Connections are listed below.</div>
+          <div id="ff-validation-list" class="ff-validation-list" aria-live="polite"></div>
+          <details class="ff-details" id="ff-connections-details">
+            <summary>Connections <span class="mono" id="ff-connections-count">(0)</span></summary>
+            <div id="ff-connections" class="ff-connections"></div>
+          </details>
+        </div>
+
+        <div class="ff-panel ff-run-panel">
+          <div class="ff-panel-head">
+            <h3>Inputs &amp; bounded execution</h3>
+            <span class="ff-badge mono" id="ff-run-badge">idle</span>
+          </div>
+          <div class="ff-input-binding">
+            <label class="ff-inline-field" for="ff-input-node">Input node
+              <select id="ff-input-node"></select>
+            </label>
+            <p class="ff-card-note" id="ff-input-summary">No input binding yet.</p>
+            <div id="ff-input-files" class="ff-input-files"></div>
+            <div class="ff-input-actions">
+              <button type="button" class="ff-btn ff-btn-small" id="btn-load-ap">Load AP fixture (5 PDFs)</button>
+              <button type="button" class="ff-btn ff-btn-small" id="btn-load-fresh">Load fresh replay packet (2 PDFs)</button>
+              <button type="button" class="ff-btn ff-btn-small" id="btn-load-scan">Load scan fixture (PNG)</button>
+            </div>
+            <label class="ff-file-btn ff-file-btn-full" for="ff-file-upload">Replace with local files (PDF / PNG / JPEG / WebP, max 12, 20 MiB each)
+              <input type="file" id="ff-file-upload" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" multiple />
+            </label>
+            <p class="ff-status" id="ff-input-status" role="status" aria-live="polite">Synthetic fixtures load from this site; local files never leave the tab.</p>
+          </div>
+          <div class="ff-run-actions">
+            <button type="button" class="ff-btn ff-btn-run" id="btn-run">Run workflow</button>
+            <button type="button" class="ff-btn" id="btn-cancel" disabled>Cancel run</button>
+            <button type="button" class="ff-btn ff-btn-quiet" id="btn-reset-run">Reset status</button>
+          </div>
+          <p class="ff-status" id="ff-run-status" role="status" aria-live="polite">Idle. No inference calls are made to execute a workflow.</p>
+          <div class="ff-run-limits mono" id="ff-run-limits">—</div>
+
+          <div class="ff-approval-panel" id="ff-approval-panel" hidden>
+            <div class="ff-panel-head">
+              <h3>Human verification checkpoint</h3>
+              <span class="ff-badge ff-badge-review mono">PAUSED FOR REVIEW</span>
+            </div>
+            <p class="ff-approval-note" id="ff-approval-note"></p>
+            <p class="ff-status" id="ff-approval-status" role="status" aria-live="polite"></p>
+            <div id="ff-approval-body" class="ff-approval-body"></div>
+            <label class="ff-check-line" for="ff-approval-confirm">
+              <input type="checkbox" id="ff-approval-confirm" /> I reviewed these extracted values and approve them for downstream processing.
+            </label>
+            <div class="ff-approval-actions">
+              <button type="button" class="ff-btn ff-btn-primary" id="btn-approve-resume" disabled>Approve &amp; resume</button>
+              <button type="button" class="ff-btn ff-btn-danger" id="btn-approval-reject">Reject checkpoint</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 Transparency -->
+    <section class="ff-sheet" aria-labelledby="receipt-title">
+      <div class="ff-sheet-head">
+        <span class="ff-step mono">02</span>
+        <h2 id="receipt-title">Execution receipt &amp; transparency</h2>
+        <span class="ff-sheet-meta mono" id="ff-receipt-meta">no run yet</span>
+      </div>
+      <div class="ff-receipt-actions">
+        <button type="button" class="ff-btn ff-btn-small" id="btn-download-receipt" disabled>Download receipt JSON</button>
+        <span class="ff-card-note" id="ff-receipt-status">Run the workflow to populate per-stage telemetry, artifact transfers, approvals and provenance.</span>
+      </div>
+      <div id="ff-receipt-summary" class="ff-metric-grid"></div>
+
+      <div class="ff-receipt-grid">
+        <div class="ff-panel">
+          <div class="ff-panel-head"><h3>Stages executed</h3><span class="ff-badge mono" id="ff-stage-count">0 stages</span></div>
+          <div class="ff-table-wrap">
+            <table class="ff-stage-table">
+              <thead><tr><th scope="col">Stage</th><th scope="col">Capability / version</th><th scope="col">Status</th><th scope="col">Timing</th><th scope="col">Outputs</th><th scope="col">Telemetry</th></tr></thead>
+              <tbody id="ff-stage-table"><tr><td colspan="6">No execution yet.</td></tr></tbody>
+            </table>
+          </div>
+          <h4>Artifact transfers between stages</h4>
+          <div id="ff-transfers" class="ff-transfers">No artifact transfers yet.</div>
+          <h4>Downloads &amp; consolidated outputs</h4>
+          <div id="ff-artifacts" class="ff-artifacts">Run to generate export files.</div>
+        </div>
+
+        <aside class="ff-receipt-side">
+          <div class="ff-panel">
+            <div class="ff-panel-head"><h3>Ground truth check</h3><span class="ff-badge mono" id="ff-groundtruth-badge">—</span></div>
+            <div id="ff-groundtruth" class="ff-groundtruth">Independent synthetic ground truth appears here after a run with a bundled fixture.</div>
+          </div>
+          <div class="ff-panel">
+            <div class="ff-panel-head"><h3>Network &amp; inference boundary</h3></div>
+            <div id="ff-provenance" class="ff-provenance">No run yet.</div>
+            <div id="ff-assets-list" class="ff-assets-list"></div>
+            <div id="ff-inference" class="ff-inference"></div>
+          </div>
+          <div class="ff-panel">
+            <div class="ff-panel-head"><h3>Human approvals</h3></div>
+            <div id="ff-approvals" class="ff-approvals">No approval checkpoint executed yet.</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 03 Portable & AI -->
+    <section class="ff-sheet" aria-labelledby="portable-title">
+      <div class="ff-sheet-head">
+        <span class="ff-step mono">03</span>
+        <h2 id="portable-title">Portable definition &amp; optional AI drafting</h2>
+        <span class="ff-sheet-meta mono" id="ff-portable-meta">wasmtastic.flow-workflow/v0.1</span>
+      </div>
+      <div class="ff-portable-grid">
+        <div class="ff-panel">
+          <div class="ff-panel-head">
+            <h3>Portable workflow JSON</h3>
+            <button type="button" class="ff-btn ff-btn-small" id="btn-export-wf-2">Export portable JSON</button>
+          </div>
+          <p class="ff-card-note">Exports capability references with versions and integrity digests, parameters, typed connections, settings and required inputs. Document bytes, user filenames, OCR text and extracted values are never embedded; synthetic demo inputs are referenced only by fixture id.</p>
+          <details class="ff-details" id="ff-workflow-json-details" open>
+            <summary>Current workflow definition preview</summary>
+            <pre id="ff-workflow-json"></pre>
+          </details>
+          <p class="ff-status" id="ff-portable-status" role="status" aria-live="polite">Replay against fresh input files without any AI inference: import a workflow, bind different files, approve at the gate and run.</p>
+        </div>
+
+        <div class="ff-panel ff-ai-panel">
+          <div class="ff-panel-head">
+            <h3>Optional AI workflow drafting</h3>
+            <span class="ff-badge mono">BYOK &middot; manual</span>
+          </div>
+          <p class="ff-card-note">Experimental and never automatic. Bring your own OpenRouter key in session configuration. AI drafting sends only your typed workflow request and, if you opt in, the current graph topology without inputs or data. Candidate graphs are strictly validated locally and require explicit Apply; nothing runs automatically. Zero paid inference calls are made to execute workflows.</p>
+          <details class="ff-ai-config">
+            <summary>OpenRouter configuration (BYOK, session-only)</summary>
+            <wt-ai-config id="ff-ai-config" lab="flow-foundry"></wt-ai-config>
+          </details>
+          <label class="ff-field" for="ai-request">Workflow drafting request
+            <textarea id="ai-request" rows="4" placeholder="e.g. Build a receipt intake workflow using Paper Signal extraction, a human approval gate and an approved-records export."></textarea>
+          </label>
+          <label class="ff-check-line" for="ai-include-workflow">
+            <input type="checkbox" id="ai-include-workflow" /> Include current graph topology in prompt (nodes/edges/params only — no input files, fixture ids or document data)
+          </label>
+          <div class="ff-toolbar-actions">
+            <button type="button" class="ff-btn ff-btn-primary" id="btn-ai-generate">Generate workflow candidate</button>
+            <button type="button" class="ff-btn" id="btn-ai-apply" disabled>Apply validated workflow</button>
+            <button type="button" class="ff-btn ff-btn-quiet" id="btn-ai-reject" disabled>Reject</button>
+          </div>
+          <p class="ff-status" id="ai-status" role="status" aria-live="polite">Configure a session key only for optional AI drafting. Manual graphs and all capability execution work without AI.</p>
+          <div id="ai-output" class="ff-ai-output" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 Contracts -->
+    <section class="ff-sheet" aria-labelledby="contracts-title">
+      <div class="ff-sheet-head">
+        <span class="ff-step mono">04</span>
+        <h2 id="contracts-title">Capability contracts &amp; boundaries</h2>
+        <span class="ff-sheet-meta mono" id="ff-contracts-meta">—</span>
+      </div>
+      <div class="ff-contracts-grid">
+        <div class="ff-panel">
+          <div class="ff-panel-head"><h3>Versioned capability registry</h3><span class="ff-badge mono">typed ports · limits · digests</span></div>
+          <div class="ff-table-wrap">
+            <table class="ff-contracts-table">
+              <thead><tr><th scope="col">Capability</th><th scope="col">Source lab / adapter</th><th scope="col">Typed I/O</th><th scope="col">Limits</th><th scope="col">Network</th><th scope="col">Integrity</th></tr></thead>
+              <tbody id="ff-contracts-table"></tbody>
+            </table>
+          </div>
+        </div>
+        <aside class="ff-panel">
+          <h3>Engineering &amp; honesty boundaries</h3>
+          <ul class="ff-list" id="ff-boundaries">
+            <li>Existing labs remain independent: Flow Foundry imports narrow adapters and existing workers/WASM/engines rather than rewriting or iframing labs.</li>
+            <li>No arbitrary generated code, no unbounded agent loops, no cycles: workflows are validated DAGs with bounded node/edge/duration/resource limits.</li>
+            <li>Workflow data egress is 0 B. Same-origin runtime/model initialization downloads are listed separately from workflow data egress in every receipt.</li>
+            <li>Human approval pauses are real: no downstream capability runs until a reviewer confirms and resumes the checkpoint.</li>
+            <li>Portable exports omit document bytes, user filenames, OCR text and extracted values by default; synthetic fixtures are referenced by id only.</li>
+            <li>Synthetic fixtures are clearly labelled and paired with independent ground truth; they are demonstrations, not real accounting records or tax advice.</li>
+            <li>AI drafting is optional, experimental, strict-schema validated and manually applied; workflow execution makes zero AI inference calls.</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ff-foot">
+    <div class="ff-wrap ff-foot-inner">
+      <span><strong>Flow Foundry</strong> &middot; WT-007 &middot; Public alpha &middot; Deterministic browser workflow laboratory &middot; Synthetic fixtures</span>
+      <div class="ff-foot-links">
+        <a href="/">Return to WASM//TASTIC</a>
+        <a href="/experiments/flow-foundry/">Permalink</a>
+      </div>
+      <span>Preview environment &middot; noindex &middot; Zero analytics</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/experiments/flow-foundry/app.js"></script>
+</body>
+</html>

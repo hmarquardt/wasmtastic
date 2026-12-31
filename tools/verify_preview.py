@@ -301,6 +301,17 @@ def main(argv: list[str] | None = None) -> int:
                 ("/experiments/papersignal/corpus/ground_truth.json", "json"),
                 ("/experiments/papersignal/corpus/clean-invoice.pdf", "pdf"),
                 ("/assets/og-papersignal.png", "image/png"),
+                ("/experiments/flow-foundry/", "text/html"),
+                ("/experiments/flow-foundry/app.js", "javascript"),
+                ("/experiments/flow-foundry/styles.css", "text/css"),
+                ("/experiments/flow-foundry/src/engine.js", "javascript"),
+                ("/experiments/flow-foundry/src/contracts.js", "javascript"),
+                ("/experiments/flow-foundry/src/workflow.js", "javascript"),
+                ("/experiments/flow-foundry/src/artifact-digests.generated.js", "javascript"),
+                ("/experiments/flow-foundry/demo/ap-2026-q2/ground_truth.json", "json"),
+                ("/experiments/flow-foundry/demo/ap-2026-q2/po-0501.pdf", "pdf"),
+                ("/experiments/flow-foundry/demo/scan-invoice/scan-invoice.png", "image/png"),
+                ("/assets/og-flowfoundry.png", "image/png"),
             ]
             if is_production:
                 required_ready.extend(
@@ -471,6 +482,23 @@ def main(argv: list[str] | None = None) -> int:
                     errors.append("Production Paper Signal must not claim Preview environment")
                 if "not yet live-verified" not in ps_html.lower() and "experimental" not in ps_html.lower():
                     errors.append("Production Paper Signal must label optional AI drafting as experimental")
+            st_ff, _, body_ff = fetch(f"{base}/experiments/flow-foundry/")
+            if st_ff != 200:
+                errors.append(f"GET /experiments/flow-foundry/ returned {st_ff}")
+            else:
+                ff_html = body_ff.decode("utf-8", errors="ignore")
+                if 'name="robots" content="noindex' in ff_html.lower():
+                    errors.append("Production Flow Foundry must not declare noindex meta")
+                if f'data-site="{args.analytics_site_id}"' not in ff_html:
+                    errors.append("Production Flow Foundry missing CFLab analytics tag/Site ID")
+                if "og-flowfoundry.png" not in ff_html:
+                    errors.append("Production Flow Foundry missing og-flowfoundry.png social card")
+                if "public alpha" not in ff_html.lower():
+                    errors.append("Production Flow Foundry must identify the public alpha")
+                if "preview environment" in ff_html.lower():
+                    errors.append("Production Flow Foundry must not claim Preview environment")
+                if "experimental" not in ff_html.lower():
+                    errors.append("Production Flow Foundry must label AI drafting experimental")
             st_sm, _, body_sm = fetch(f"{base}/sitemap.xml")
             if st_sm != 200:
                 errors.append(f"Production /sitemap.xml returned {st_sm}")
@@ -493,6 +521,8 @@ def main(argv: list[str] | None = None) -> int:
                         errors.append("Production sitemap missing Emergence Lab URL")
                     if f"{PRODUCTION_ORIGIN}/experiments/papersignal/" not in locs:
                         errors.append("Production sitemap missing Paper Signal URL")
+                    if f"{PRODUCTION_ORIGIN}/experiments/flow-foundry/" not in locs:
+                        errors.append("Production sitemap missing Flow Foundry URL")
                     for loc in locs:
                         if not loc.startswith(PRODUCTION_ORIGIN + "/"):
                             errors.append(f"Production sitemap has foreign URL: {loc}")
@@ -549,6 +579,9 @@ def main(argv: list[str] | None = None) -> int:
                 st_ps_h, hdrs_ps, _ = fetch(f"{base}/experiments/papersignal/")
                 if st_ps_h == 200 and hdrs_ps.get("cross-origin-embedder-policy"):
                     errors.append("COEP must stay scoped to the Constraint Engine route and must not affect Paper Signal")
+                st_ff_h, hdrs_ff, _ = fetch(f"{base}/experiments/flow-foundry/")
+                if st_ff_h == 200 and hdrs_ff.get("cross-origin-embedder-policy"):
+                    errors.append("COEP must stay scoped to the Constraint Engine route and must not affect Flow Foundry")
                 if args.check_www:
                     host = "wasmtastic.elasticbanana.com"
                     st_w, hdrs_w, _ = fetch_no_redirect(f"https://www.{host}/")
@@ -593,6 +626,7 @@ def main(argv: list[str] | None = None) -> int:
             ("/assets/og-constraintengine.png", "ogConstraintEngineImage"),
             ("/assets/og-emergencelab.png", "ogEmergenceLabImage"),
             ("/assets/og-papersignal.png", "ogPaperSignalImage"),
+            ("/assets/og-flowfoundry.png", "ogFlowFoundryImage"),
         ):
             st_og, hdrs_og, body_og = fetch(f"{base}{card_path}")
             if st_og != 200 or not hdrs_og.get("content-type", "").startswith("image/png"):
@@ -742,6 +776,32 @@ def main(argv: list[str] | None = None) -> int:
                                 },
                                 "outputSchema": "wasmtastic.papersignal-extract/v0.1",
                                 "createdWith": {"mode": "ai-assisted", "model": "openai/gpt-4.1-mini"},
+                            },
+                        }
+                    elif "flow_foundry_workflow_candidate" in raw_post:
+                        ff_bad = "BAD_CANDIDATE" in raw_post
+                        ff_extra = {"id": "bad-node", "capability": "wt/does.not.exist@1.0.0", "params": {}, "position": {"x": 40, "y": 40}} if ff_bad else {"id": "export-ai", "capability": "wt/flow.export-records@1.0.0", "params": {"includeCsv": True}, "position": {"x": 760, "y": 200}}
+                        draft: dict[str, Any] = {
+                            "name": "AI receipt intake workflow draft",
+                            "description": "Paper Signal extraction, human approval and approved-records export for receipt intake.",
+                            "workflow": {
+                                "schema": "wasmtastic.flow-workflow/v0.1",
+                                "id": "ai-receipt-intake",
+                                "name": "AI receipt intake workflow",
+                                "description": "Extract receipts with Paper Signal, pause for human verification, export approved records.",
+                                "version": "1.0.0",
+                                "nodes": [
+                                    {"id": "input-docs-ai", "capability": "wt/flow.documents-input@1.0.0", "params": {}, "position": {"x": 40, "y": 200}, "label": "Import documents"},
+                                    {"id": "extract-ai", "capability": "wt/papersignal.extract-documents@1.0.0", "params": {"cleanup": "auto", "minConfidence": 0.35, "maxDocuments": 8}, "position": {"x": 280, "y": 200}},
+                                    {"id": "approval-ai", "capability": "wt/flow.human-approval@1.0.0", "params": {"note": "Verify extracted values before continuing.", "requireConfirmation": True, "maxWaitMs": 600000}, "position": {"x": 520, "y": 200}},
+                                    ff_extra,
+                                ],
+                                "edges": [
+                                    {"id": "e-ai-1", "from": {"node": "input-docs-ai", "port": "documents"}, "to": {"node": "extract-ai", "port": "documents"}},
+                                    {"id": "e-ai-2", "from": {"node": "extract-ai", "port": "documents"}, "to": {"node": "approval-ai", "port": "documents"}},
+                                    {"id": "e-ai-3", "from": {"node": "approval-ai", "port": "records"}, "to": {"node": "export-ai", "port": "records"}},
+                                ],
+                                "settings": {"maxDurationMs": 30000, "failurePolicy": "fail-fast"},
                             },
                         }
                     elif "pixel_foundry_recipe" in raw_post:
@@ -3107,6 +3167,387 @@ def main(argv: list[str] | None = None) -> int:
                     errors.append(f"Paper Signal leaked external requests: {ps_external}")
                 report["paperSignalExternalRequests"] = ps_external
                 report["paperSignalDocumentBoundaries"] = {"malformedErrors": len(upload_errors), "queueCap": 12, "rejectedOverLimit": 1}
+
+                # E2E Check H: Flow Foundry (WT-007)
+                ff_outbound: list[str] = []
+                ff_requests: list[str] = []
+
+                def ff_track_request(r: Any) -> None:
+                    url = r.url
+                    ff_requests.append(url)
+                    if url.startswith(base) or url.startswith("data:") or url.startswith("blob:"):
+                        return
+                    if is_production and url.startswith("https://analytics.aismallbizguru.com/"):
+                        return
+                    ff_outbound.append(url)
+
+                page.on("request", ff_track_request)
+                page.set_viewport_size({"width": 1440, "height": 900})
+                page.goto(f"{base}/experiments/flow-foundry/", wait_until="load", timeout=30000)
+                page.evaluate("() => document.fonts.ready")
+                if not wait_js_condition(page, "() => Boolean(window.__flowFoundry && window.__flowFoundry.state.workflow.id === 'ap-reconciliation' && window.__flowFoundry.state.workflow.nodes.length === 8 && window.__flowFoundry.state.inputs['input-docs'] && window.__flowFoundry.state.inputs['input-docs'].files.length === 5)", 20):
+                    errors.append(f"Flow Foundry did not load flagship AP workflow: {page.locator('#ff-engine-status').text_content()!r}")
+                if page.locator("h1").count() != 1 or "Flow Foundry" not in (page.locator("h1").text_content() or ""):
+                    errors.append(f"Flow Foundry <h1> unexpected: {page.locator('h1').text_content()!r}")
+                if page.locator(".ff-palette-btn").count() != 10 or page.locator("#ff-contracts-table tr").count() != 10:
+                    errors.append(f"Flow Foundry capability catalog counts unexpected: palette={page.locator('.ff-palette-btn').count()} contracts={page.locator('#ff-contracts-table tr').count()}")
+                if page.locator(".ff-node").count() != 8 or page.locator(".ff-edges-svg g.ff-edge").count() != 10:
+                    errors.append(f"Flow Foundry initial graph render unexpected: nodes={page.locator('.ff-node').count()} edges={page.locator('.ff-edges-svg g.ff-edge').count()}")
+                if "valid" not in (page.locator("#ff-validation-badge").text_content() or ""):
+                    errors.append(f"Flow Foundry flagship workflow did not validate: {page.locator('#ff-validation-badge').text_content()!r} {page.locator('#ff-validation-list').text_content()!r}")
+
+                # Portable export: dependency versions, digests, required inputs; no document contents/filenames.
+                with page.expect_download(timeout=15000) as dl_ff_wf:
+                    page.locator("#btn-export-wf").click()
+                ff_wf_path = pathlib.Path(dl_ff_wf.value.path())
+                ff_wf_text = ff_wf_path.read_text(encoding="utf-8")
+                ff_wf = json.loads(ff_wf_text)
+                if ff_wf.get("schema") != "wasmtastic.flow-workflow/v0.1" or len(ff_wf.get("capabilities", [])) != 8 or len(ff_wf.get("requiredInputs", [])) != 1:
+                    errors.append(f"Flow Foundry portable export metadata unexpected: schema={ff_wf.get('schema')} caps={len(ff_wf.get('capabilities', []))}")
+                if ff_wf.get("requiredInputs", [{}])[0].get("sampleFixtureId") != "ap-2026-q2":
+                    errors.append(f"Flow Foundry portable export missing synthetic fixture reference: {ff_wf.get('requiredInputs')}")
+                if not all(isinstance(c.get("integrity"), str) and c["integrity"].startswith("sha256-") for c in ff_wf.get("capabilities", [])):
+                    errors.append("Flow Foundry portable export missing capability integrity digests")
+                ff_leaks = [t for t in ("NORTHWIND", "HARBOR HARDWARE", "CASCADE COFFEE", "INV-2026", "PO-2026", "po-0501.pdf", "inv-1001.pdf", "%PDF") if t in ff_wf_text]
+                if ff_leaks:
+                    errors.append(f"Flow Foundry portable export leaked document content/filenames: {ff_leaks}")
+
+                # Graph editor: add nodes, reject incompatible connection and cycle via port clicks, delete nodes.
+                page.locator('[data-add-capability="wt/pixelfoundry.preprocess-images@1.0.0"]').click()
+                page.locator('[data-add-capability="wt/pixelfoundry.preprocess-images@1.0.0"]').click()
+                ff_nodes = page.evaluate("() => window.__flowFoundry.state.workflow.nodes.map(n => n.id)")
+                ff_n1, ff_n2 = ff_nodes[-2], ff_nodes[-1]
+                page.locator('[data-node-id="approval"][data-port-id="records"][data-port-direction="output"]').click()
+                page.locator(f'[data-node-id="{ff_n1}"][data-port-id="documents"][data-port-direction="input"]').click()
+                page.wait_for_timeout(150)
+                ff_bad_conn = page.locator("#ff-status").text_content() or ""
+                if "Incompatible port types" not in ff_bad_conn or page.evaluate("() => window.__flowFoundry.state.workflow.edges.length") != 10:
+                    errors.append(f"Flow Foundry incompatible connection was not rejected: {ff_bad_conn!r}")
+                page.locator(f'[data-node-id="{ff_n1}"][data-port-id="documents"][data-port-direction="output"]').click()
+                page.locator(f'[data-node-id="{ff_n2}"][data-port-id="documents"][data-port-direction="input"]').click()
+                page.wait_for_timeout(150)
+                if page.evaluate("() => window.__flowFoundry.state.workflow.edges.length") != 11:
+                    errors.append("Flow Foundry valid document-batch connection was not added")
+                page.locator(f'[data-node-id="{ff_n2}"][data-port-id="documents"][data-port-direction="output"]').click()
+                page.locator(f'[data-node-id="{ff_n1}"][data-port-id="documents"][data-port-direction="input"]').click()
+                page.wait_for_timeout(150)
+                ff_cycle_msg = page.locator("#ff-status").text_content() or ""
+                if "cycle" not in ff_cycle_msg.lower() or page.evaluate("() => window.__flowFoundry.state.workflow.edges.length") != 11:
+                    errors.append(f"Flow Foundry cycle connection was not rejected: {ff_cycle_msg!r}")
+                for nid in (ff_n2, ff_n1):
+                    page.evaluate("(id) => window.__flowFoundry.selectNode(id)", nid)
+                    page.wait_for_timeout(80)
+                    page.locator("[data-delete-node]").click()
+                    page.wait_for_timeout(80)
+                if page.evaluate("() => window.__flowFoundry.state.workflow.nodes.length") != 8 or page.evaluate("() => window.__flowFoundry.state.workflow.edges.length") != 10:
+                    errors.append("Flow Foundry node deletion did not restore flagship graph")
+
+                # Invalid parameter validation blocks execution.
+                page.locator('.ff-node[data-node-id="sql"]').click()
+                page.locator("#ff-param-sql").fill("DELETE FROM reconciliation")
+                page.locator("#ff-param-sql").press("Tab")
+                page.wait_for_timeout(150)
+                if "issue" not in (page.locator("#ff-validation-badge").text_content() or "") or "Only read-only" not in (page.locator("#ff-param-errors").text_content() or ""):
+                    errors.append(f"Flow Foundry invalid SQL parameter not rejected: {page.locator('#ff-validation-badge').text_content()!r} / {page.locator('#ff-param-errors').text_content()!r}")
+                page.locator("#btn-run").click()
+                page.wait_for_timeout(180)
+                if page.evaluate("() => window.__flowFoundry.state.run.status") != "idle" or "Cannot run invalid workflow" not in (page.locator("#ff-run-status").text_content() or ""):
+                    errors.append(f"Flow Foundry ran invalid workflow: {page.locator('#ff-run-status').text_content()!r}")
+                page.locator("#btn-reset-wf").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.workflow.id === 'ap-reconciliation' && window.__flowFoundry.state.workflow.edges.length === 10 && window.__flowFoundry.validate().ok", 10):
+                    errors.append("Flow Foundry template reset failed after invalid edit")
+
+                # Flagship AP run: real data through extraction -> human pause -> AgentForge -> branch -> DuckDB SQL -> export.
+                page.locator("#btn-run").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.run.status === 'awaiting-approval'", 30):
+                    errors.append(f"Flow Foundry flagship did not pause at human approval: {page.locator('#ff-run-status').text_content()!r}")
+                if not page.locator("#ff-approval-panel").is_visible() or page.locator(".ff-approval-doc").count() != 5:
+                    errors.append(f"Flow Foundry approval panel missing 5 synthetic documents: visible={page.locator('#ff-approval-panel').is_visible()} docs={page.locator('.ff-approval-doc').count()}")
+                if not page.locator("#btn-approve-resume").is_disabled():
+                    errors.append("Flow Foundry approval resume should require explicit confirmation checkbox")
+                ff_approval_fields = page.evaluate("() => Object.fromEntries([...document.querySelectorAll('[data-approval-doc][data-approval-field]')].map(e => [e.dataset.approvalDoc + '.' + e.dataset.approvalField, e.value]))")
+                if ff_approval_fields.get("doc-3.invoice_number") != "INV-2026-1001" or ff_approval_fields.get("doc-4.total") != "260.00" or ff_approval_fields.get("doc-5.po_number") != "":
+                    errors.append(f"Flow Foundry extracted values at approval unexpected: {ff_approval_fields}")
+                if page.evaluate("() => window.__flowFoundry.state.run.status") != "awaiting-approval":
+                    errors.append("Flow Foundry run did not remain paused while awaiting approval")
+                page.locator("#ff-approval-confirm").check()
+                if page.locator("#btn-approve-resume").is_disabled():
+                    errors.append("Flow Foundry approval confirmation did not enable resume")
+                page.locator("#btn-approve-resume").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.run.status === 'succeeded'", 45):
+                    errors.append(f"Flow Foundry flagship run did not succeed after approval: {page.locator('#ff-run-status').text_content()!r}")
+                with page.expect_download(timeout=15000) as dl_ff_rec:
+                    page.locator("#btn-download-receipt").click()
+                ff_receipt = json.loads(pathlib.Path(dl_ff_rec.value.path()).read_text(encoding="utf-8"))
+                if ff_receipt.get("schema") != "wasmtastic.flow-receipt/v0.1" or ff_receipt.get("engineVersion") != "wasmtastic-flow-foundry/0.1.0" or ff_receipt.get("status") != "succeeded":
+                    errors.append(f"Flow Foundry receipt envelope unexpected: {ff_receipt.get('schema')} {ff_receipt.get('engineVersion')} {ff_receipt.get('status')}")
+                if len(ff_receipt.get("nodes", [])) != 8 or any(n.get("status") != "succeeded" or n.get("capabilityVersion") != "1.0.0" or not str(n.get("integrity", "")).startswith("sha256-") for n in ff_receipt.get("nodes", [])):
+                    errors.append(f"Flow Foundry receipt stage records unexpected: {[(n.get('nodeId'), n.get('status'), n.get('capabilityVersion')) for n in ff_receipt.get('nodes', [])]}")
+                if len(ff_receipt.get("transfers", [])) != 10 or len(ff_receipt.get("approvals", [])) != 1 or ff_receipt.get("network", {}).get("workflowDataEgressBytes") != 0 or ff_receipt.get("network", {}).get("externalRequests"):
+                    errors.append(f"Flow Foundry receipt transfers/approvals/network unexpected: transfers={len(ff_receipt.get('transfers', []))} approvals={len(ff_receipt.get('approvals', []))} network={ff_receipt.get('network')}")
+                if ff_receipt.get("inference", {}).get("calls") != 0 or ff_receipt.get("inference", {}).get("costMicros") != 0:
+                    errors.append(f"Flow Foundry deterministic run reported AI inference: {ff_receipt.get('inference')}")
+                ff_assets = ff_receipt.get("network", {}).get("initializationAssetDownloads", [])
+                ff_asset_caps = {a.get("capability") for a in ff_assets}
+                if not any("papersignal" in c for c in ff_asset_caps) or not any("agentforge" in c for c in ff_asset_caps) or not any("localaudit" in c for c in ff_asset_caps) or any(a.get("source") != "same-origin" for a in ff_assets):
+                    errors.append(f"Flow Foundry initialization asset accounting unexpected: {ff_assets}")
+                ff_sig1 = ff_receipt.get("provenance", {}).get("replaySignature")
+                if not isinstance(ff_sig1, str) or not ff_sig1.startswith("sha256-"):
+                    errors.append("Flow Foundry receipt missing replay signature")
+                if page.locator(".ff-node.is-succeeded").count() != 8:
+                    errors.append(f"Flow Foundry graph did not show 8 succeeded nodes: {page.locator('.ff-node.is-succeeded').count()}")
+                ff_gt = page.locator("#ff-groundtruth").text_content() or ""
+                for token in ("40/40", "3/3", "929.60", "2/2"):
+                    if token not in ff_gt:
+                        errors.append(f"Flow Foundry independent ground-truth check missing {token!r}: {ff_gt[:220]!r}")
+                if "PASS" not in (page.locator("#ff-groundtruth-badge").text_content() or ""):
+                    errors.append(f"Flow Foundry ground truth check not PASS: {page.locator('#ff-groundtruth-badge').text_content()!r}")
+                with page.expect_download(timeout=15000) as dl_ff_bundle:
+                    page.locator('[data-download-bundle="1"]').click()
+                ff_bundle = json.loads(pathlib.Path(dl_ff_bundle.value.path()).read_text(encoding="utf-8"))
+                if ff_bundle.get("schema") != "wasmtastic.flow-consolidated/v0.1" or len(ff_bundle.get("files", [])) != 5 or ff_bundle.get("reconciliation", {}).get("summary", {}).get("cntExact") != 1 or ff_bundle.get("reconciliation", {}).get("summary", {}).get("cntVarFlag") != 1 or ff_bundle.get("reconciliation", {}).get("summary", {}).get("cntUnmatched") != 1 or ff_bundle.get("exceptions", {}).get("count") != 2 or len(ff_bundle.get("analysis", {}).get("rows", [])) != 3:
+                    errors.append("Flow Foundry consolidated bundle contents unexpected")
+                with page.expect_download(timeout=15000) as dl_ff_csv:
+                    page.locator('[data-bundle-file="2"]').click()
+                ff_exc_csv = pathlib.Path(dl_ff_csv.value.path()).read_text(encoding="utf-8")
+                if "INV-2026-1002" not in ff_exc_csv or "INV-2026-1003" not in ff_exc_csv or "VARIANCE_FLAG" not in ff_exc_csv or "UNMATCHED" not in ff_exc_csv:
+                    errors.append(f"Flow Foundry exception CSV missing expected rows: {ff_exc_csv[:200]!r}")
+                report["flowFoundryFlagship"] = {
+                    "status": ff_receipt["status"],
+                    "stages": len(ff_receipt["nodes"]),
+                    "transfers": len(ff_receipt["transfers"]),
+                    "approvals": len(ff_receipt["approvals"]),
+                    "initAssetBytes": sum(int(a.get("bytes", 0)) for a in ff_assets),
+                    "dataEgressBytes": ff_receipt["network"]["workflowDataEgressBytes"],
+                    "inferenceMicros": ff_receipt["inference"]["costMicros"],
+                    "durationMs": ff_receipt["durationMs"],
+                    "activeDurationMs": ff_receipt["activeDurationMs"],
+                    "approvalWaitMs": ff_receipt["approvalWaitMs"],
+                    "replaySignature": ff_sig1[:24],
+                    "exceptions": ff_bundle["exceptions"]["count"],
+                    "sqlRows": len(ff_bundle["analysis"]["rows"]),
+                }
+
+                # Invalid import rejection and portable replay against fresh input files (no AI).
+                ff_bad_import = json.loads(ff_wf_text)
+                ff_bad_import["nodes"][0]["capability"] = "wt/unavailable.capability@9.9.9"
+                page.locator("#ff-import-wf").set_input_files([{"name": "bad.flow.json", "mimeType": "application/json", "buffer": json.dumps(ff_bad_import).encode("utf-8")}])
+                page.wait_for_timeout(300)
+                if "Import rejected" not in (page.locator("#ff-portable-status").text_content() or "") or page.evaluate("() => window.__flowFoundry.state.workflow.nodes.length") != 8:
+                    errors.append(f"Flow Foundry invalid workflow import was not rejected cleanly: {page.locator('#ff-portable-status').text_content()!r}")
+                page.locator("#btn-reset-run").click()
+                page.wait_for_timeout(120)
+                page.locator("#ff-import-wf").set_input_files(str(ff_wf_path))
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.workflow.id === 'ap-reconciliation' && window.__flowFoundry.state.inputs['input-docs'] && window.__flowFoundry.state.inputs['input-docs'].files.length === 5 && (document.getElementById('ff-portable-status').textContent || '').includes('Imported')", 12):
+                    errors.append(f"Flow Foundry portable workflow import failed: {page.locator('#ff-portable-status').text_content()!r}")
+                page.locator("#btn-run").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.run.status === 'awaiting-approval'", 30):
+                    errors.append("Flow Foundry imported workflow did not reach approval pause")
+                page.locator("#ff-approval-confirm").check()
+                page.locator("#btn-approve-resume").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.run.status === 'succeeded'", 45):
+                    errors.append("Flow Foundry imported workflow did not succeed")
+                ff_sig2 = page.evaluate("() => window.__flowFoundry.state.run.receipt && window.__flowFoundry.state.run.receipt.provenance.replaySignature")
+                if ff_sig2 != ff_sig1:
+                    errors.append(f"Flow Foundry deterministic replay signature mismatch across identical run: {ff_sig1} vs {ff_sig2}")
+                page.locator("#btn-load-fresh").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.inputs['input-docs'] && window.__flowFoundry.state.inputs['input-docs'].files.length === 2 && window.__flowFoundry.state.inputs['input-docs'].files.some(f => f.name === 'po-0601.pdf')", 12):
+                    errors.append("Flow Foundry fresh replay fixture did not replace input binding")
+                page.locator("#btn-run").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.run.status === 'awaiting-approval'", 30):
+                    errors.append("Flow Foundry fresh-input replay did not reach approval pause")
+                page.locator("#ff-approval-confirm").check()
+                page.locator("#btn-approve-resume").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.run.status === 'succeeded'", 45):
+                    errors.append("Flow Foundry fresh-input replay did not succeed")
+                ff_fresh = page.evaluate("() => { const r = window.__flowFoundry.state.run.receipt; const res = window.__flowFoundry.state.run.result; const rep = res.artifacts.get('reconcile').report; return { sig: r.provenance.replaySignature, rows: rep.rows.map(x => [x.invoice_number, x.status]), exceptions: rep.exceptions.length, gt: window.__flowFoundry.state.lastGroundTruthCheck }; }")
+                if ff_fresh["gt"] is None or ff_fresh["gt"].get("overallOk") is not True or ff_fresh["exceptions"] != 0 or ff_fresh["rows"] != [["INV-2026-3001", "MATCHED"]] or ff_fresh["sig"] == ff_sig1:
+                    errors.append(f"Flow Foundry fresh-input replay results unexpected: {ff_fresh}")
+                with page.expect_download(timeout=15000) as dl_ff_fresh_wf:
+                    page.locator("#btn-export-wf").click()
+                ff_fresh_wf_text = pathlib.Path(dl_ff_fresh_wf.value.path()).read_text(encoding="utf-8")
+                if any(t in ff_fresh_wf_text for t in ("OAKRIDGE", "INV-2026-3001", "po-0601.pdf", "inv-3001.pdf", "%PDF")):
+                    errors.append("Flow Foundry fresh workflow export leaked document content or filenames")
+                report["flowFoundryFreshReplay"] = {"rows": ff_fresh["rows"], "exceptions": ff_fresh["exceptions"], "groundTruth": ff_fresh["gt"].get("overallOk"), "signatureChanged": ff_fresh["sig"] != ff_sig1}
+
+                # Approval rejection and cancellation propagation.
+                page.locator("#btn-reset-wf").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.workflow.id === 'ap-reconciliation' && window.__flowFoundry.state.inputs['input-docs'] && window.__flowFoundry.state.inputs['input-docs'].files.length === 5", 12):
+                    errors.append("Flow Foundry flagship reset before rejection test failed")
+                page.locator("#btn-run").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.run.status === 'awaiting-approval'", 30):
+                    errors.append("Flow Foundry rejection test did not reach approval pause")
+                page.locator("#btn-approval-reject").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.run.status === 'failed'", 20):
+                    errors.append("Flow Foundry approval rejection did not fail the run")
+                ff_rej = page.evaluate("() => { const r = window.__flowFoundry.state.run.receipt; return { status: r.status, error: r.error, nodes: Object.fromEntries(r.nodes.map(n => [n.nodeId, n.status])) }; }")
+                if ff_rej["error"]["code"] != "APPROVAL_REJECTED" or ff_rej["nodes"].get("normalize") != "blocked" or ff_rej["nodes"].get("export") != "blocked":
+                    errors.append(f"Flow Foundry approval rejection propagation unexpected: {ff_rej}")
+                page.locator("#btn-reset-run").click()
+                page.wait_for_timeout(120)
+                page.locator("#btn-run").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.run.status === 'awaiting-approval'", 30):
+                    errors.append("Flow Foundry cancellation test did not reach approval pause")
+                page.locator("#btn-cancel").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.run.status === 'cancelled'", 20):
+                    errors.append(f"Flow Foundry cancel did not yield cancelled status: {page.locator('#ff-run-status').text_content()!r}")
+                ff_cancel = page.evaluate("() => { const r = window.__flowFoundry.state.run.receipt; return { status: r.status, error: r.error, nodes: Object.fromEntries(r.nodes.map(n => [n.nodeId, n.status])) }; }")
+                if ff_cancel["status"] != "cancelled" or ff_cancel["nodes"].get("normalize") != "skipped" or ff_cancel["nodes"].get("export") != "skipped":
+                    errors.append(f"Flow Foundry cancellation propagation unexpected: {ff_cancel}")
+                report["flowFoundryRejectionCancellation"] = {"rejectError": ff_rej["error"]["code"], "cancelStatus": ff_cancel["status"]}
+
+                # Failure propagation: run scan workflow with a PDF bound to Pixel Foundry -> preprocess fails, downstream blocked.
+                page.locator("#btn-reset-run").click()
+                page.locator("#ff-template").select_option("scan-prep-extract")
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.workflow.id === 'scan-prep-extract' && window.__flowFoundry.state.inputs['input-scan'] && window.__flowFoundry.state.inputs['input-scan'].files.length === 1", 15):
+                    errors.append("Flow Foundry scan template did not load")
+                ff_pdf_buf = pathlib.Path(ROOT / "experiments" / "flow-foundry" / "demo" / "fresh-2026-q3" / "po-0601.pdf").read_bytes()
+                page.locator("#ff-file-upload").set_input_files([{"name": "wrong.pdf", "mimeType": "application/pdf", "buffer": ff_pdf_buf}])
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.inputs['input-scan'] && window.__flowFoundry.state.inputs['input-scan'].files.length === 1 && window.__flowFoundry.state.inputs['input-scan'].files[0].name === 'wrong.pdf'", 10):
+                    errors.append("Flow Foundry local file replacement failed")
+                page.locator("#btn-run").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.run.status === 'failed'", 25):
+                    errors.append("Flow Foundry unsupported Pixel Foundry input did not fail")
+                ff_fail = page.evaluate("() => { const r = window.__flowFoundry.state.run.receipt; return { status: r.status, error: r.error, nodes: Object.fromEntries(r.nodes.map(n => [n.nodeId, n.status])) }; }")
+                if ff_fail["nodes"].get("preprocess") != "failed" or ff_fail["nodes"].get("extract") != "blocked" or ff_fail["nodes"].get("export-records") != "blocked" or ff_fail["error"]["code"] != "UNSUPPORTED_IMAGE":
+                    errors.append(f"Flow Foundry failure propagation unexpected: {ff_fail}")
+                report["flowFoundryFailurePropagation"] = {"error": ff_fail["error"]["code"], "blocked": ["extract", "approval", "export-records"]}
+
+                # Pixel Foundry + Paper Signal OCR scan workflow end-to-end.
+                page.locator("#btn-load-scan").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.inputs['input-scan'] && window.__flowFoundry.state.inputs['input-scan'].fixtureId === 'scan-invoice' && window.__flowFoundry.state.inputs['input-scan'].files.length === 1", 12):
+                    errors.append("Flow Foundry scan fixture bind failed")
+                page.locator("#btn-run").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.run.status === 'awaiting-approval' || window.__flowFoundry.state.run.status === 'failed'", 70):
+                    errors.append(f"Flow Foundry scan workflow did not settle: {page.locator('#ff-run-status').text_content()!r}")
+                if page.evaluate("() => window.__flowFoundry.state.run.status") != "awaiting-approval":
+                    errors.append(f"Flow Foundry scan workflow failed before approval: {page.evaluate('() => window.__flowFoundry.state.run.receipt && window.__flowFoundry.state.run.receipt.error')}")
+                else:
+                    ff_scan_fields = page.evaluate("() => Object.fromEntries([...document.querySelectorAll('[data-approval-doc][data-approval-field]')].map(e => [e.dataset.approvalField, e.value]))")
+                    if ff_scan_fields.get("vendor") != "ORCHARD TIN WORKS" or ff_scan_fields.get("total") != "108.00" or ff_scan_fields.get("po_number") != "PO-2026-0901":
+                        errors.append(f"Flow Foundry scan OCR approval values unexpected: {ff_scan_fields}")
+                    page.locator("#ff-approval-confirm").check()
+                    page.locator("#btn-approve-resume").click()
+                    if not wait_js_condition(page, "() => window.__flowFoundry.state.run.status === 'succeeded'", 30):
+                        errors.append(f"Flow Foundry scan workflow did not succeed after approval: {page.locator('#ff-run-status').text_content()!r}")
+                    ff_scan = page.evaluate("() => { const r = window.__flowFoundry.state.run.receipt; const res = window.__flowFoundry.state.run.result; const pre = res.artifacts.get('preprocess'); const ext = res.artifacts.get('extract'); return { status: r.status, nodes: Object.fromEntries(r.nodes.map(n => [n.nodeId, n.status])), assets: r.network.initializationAssetDownloads, egress: r.network.workflowDataEgressBytes, gt: window.__flowFoundry.state.lastGroundTruthCheck, photonAssets: r.network.initializationAssetDownloads.filter(a => a.kind === 'js' || a.path && a.path.includes('photon')).length, hasPre: Boolean(pre), extractTelemetry: r.nodes.find(n => n.nodeId === 'extract').telemetry, preTelemetry: r.nodes.find(n => n.nodeId === 'preprocess').telemetry }; }")
+                    if ff_scan["status"] != "succeeded" or ff_scan["nodes"].get("preprocess") != "succeeded" or ff_scan["nodes"].get("export-records") != "succeeded" or ff_scan["egress"] != 0 or not ff_scan["extractTelemetry"].get("ocrUsed") or ff_scan["preTelemetry"].get("photonInitMs") is None:
+                        errors.append(f"Flow Foundry scan workflow execution unexpected: {ff_scan}")
+                    if not ff_scan["gt"] or ff_scan["gt"].get("overallOk") is not True:
+                        errors.append(f"Flow Foundry scan ground truth failed: {ff_scan['gt']}")
+                    ff_scan_caps = {a.get("capability") for a in ff_scan["assets"]}
+                    if not any("pixelfoundry" in c for c in ff_scan_caps) or not any("papersignal" in c for c in ff_scan_caps) or any(a.get("source") != "same-origin" for a in ff_scan["assets"]):
+                        errors.append(f"Flow Foundry scan initialization asset accounting unexpected: {ff_scan['assets']}")
+                    report["flowFoundryScan"] = {"status": ff_scan["status"], "groundTruth": ff_scan["gt"].get("overallOk"), "ocrMs": ff_scan["extractTelemetry"].get("totalOcrMs"), "ocrBackend": ff_scan["extractTelemetry"].get("ocrBackend"), "photonInitMs": ff_scan["preTelemetry"].get("photonInitMs"), "initAssetBytes": sum(int(a.get("bytes", 0)) for a in ff_scan["assets"]), "dataEgressBytes": ff_scan["egress"]}
+
+                # Optional AI workflow drafting (intercepted BYOK): strict schema, local validation, no document data, review gate.
+                page.locator("#ff-template").select_option("ap-reconciliation")
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.workflow.id === 'ap-reconciliation' && window.__flowFoundry.state.inputs['input-docs'] && window.__flowFoundry.state.inputs['input-docs'].files.length === 5", 12):
+                    errors.append("Flow Foundry reset before AI test failed")
+                if page.locator(".ff-ai-config").get_attribute("open") is None:
+                    page.locator(".ff-ai-config summary").click()
+                page.locator("#ff-ai-config #key-input").fill("sk-or-v1-" + "flowtest0000")
+                page.locator("#ff-ai-config #save-btn").click()
+                page.wait_for_timeout(160)
+                if "0000" not in (page.locator("#ff-ai-config #fp").text_content() or ""):
+                    errors.append("Flow Foundry AI session key was not saved")
+                if page.locator("#ai-include-workflow").is_checked():
+                    errors.append("Flow Foundry AI include-topology option should default off")
+                page.locator("#ai-request").fill("Build a receipt intake workflow using Paper Signal extraction, human approval and export. BAD_CANDIDATE")
+                openrouter_bodies.clear()
+                page.locator("#btn-ai-generate").click()
+                if not wait_js_condition(page, "() => document.getElementById('btn-ai-generate').disabled === false", 15):
+                    errors.append("Flow Foundry bad AI candidate request did not settle")
+                if not page.locator("#btn-ai-apply").is_disabled() or page.evaluate("() => window.__flowFoundry.state.workflow.id") != "ap-reconciliation":
+                    errors.append("Flow Foundry invalid AI workflow candidate was not rejected without applying")
+                page.locator("#ai-request").fill("Build a receipt intake workflow using Paper Signal extraction, human approval and approved-records export.")
+                openrouter_bodies.clear()
+                page.locator("#btn-ai-generate").click()
+                if not wait_js_condition(page, "() => document.getElementById('btn-ai-apply').disabled === false", 20):
+                    errors.append(f"Flow Foundry valid AI workflow candidate not ready: {page.locator('#ai-status').text_content()!r}")
+                ai_ff_out = page.locator("#ai-output").text_content() or ""
+                if not page.locator("#ai-output").is_visible() or "AI receipt intake workflow" not in ai_ff_out:
+                    errors.append("Flow Foundry AI candidate output missing")
+                if not openrouter_bodies:
+                    errors.append("Flow Foundry AI generation did not send an OpenRouter request")
+                else:
+                    sent_ff = openrouter_bodies[-1]
+                    raw_ff = json.dumps(sent_ff)
+                    rf_ff = sent_ff.get("response_format", {})
+                    if rf_ff.get("type") != "json_schema" or rf_ff.get("json_schema", {}).get("name") != "flow_foundry_workflow_candidate":
+                        errors.append(f"Flow Foundry AI request missing strict flow_foundry_workflow_candidate schema: {rf_ff.get('type')}")
+                    user_ff = " ".join(str(m.get("content", "")) for m in sent_ff.get("messages", []) if m.get("role") == "user")
+                    for leaked in ("NORTHWIND", "HARBOR HARDWARE", "INV-2026", "po-0501.pdf", "ap-2026-q2", "sk-or-v1", "flowtest0000"):
+                        if leaked in raw_ff:
+                            errors.append(f"Flow Foundry AI request leaked document/fixture/credential token {leaked!r}")
+                    if '"nodes"' in user_ff or "input-docs" in user_ff:
+                        errors.append("Flow Foundry AI user prompt included graph topology although option was off")
+                    if "receipt intake" not in user_ff or "approved-records" not in user_ff:
+                        errors.append(f"Flow Foundry AI user prompt missing workflow request: {user_ff[:160]!r}")
+                if page.evaluate("() => window.__flowFoundry.state.workflow.id") != "ap-reconciliation":
+                    errors.append("Flow Foundry AI workflow applied before explicit Apply click")
+                page.locator("#btn-ai-apply").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.workflow.id === 'ai-receipt-intake' && window.__flowFoundry.state.workflow.nodes.length === 4", 10):
+                    errors.append(f"Flow Foundry AI workflow apply failed: {page.locator('#ai-status').text_content()!r}")
+                page.locator("#btn-load-ap").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.inputs['input-docs-ai'] && window.__flowFoundry.state.inputs['input-docs-ai'].files.length === 5", 10):
+                    errors.append("Flow Foundry could not bind synthetic fixture to AI workflow input")
+                page.locator("#btn-run").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.run.status === 'awaiting-approval'", 30):
+                    errors.append("Flow Foundry AI workflow did not reach human approval pause")
+                page.locator("#ff-approval-confirm").check()
+                page.locator("#btn-approve-resume").click()
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.run.status === 'succeeded'", 30):
+                    errors.append("Flow Foundry AI-authored workflow did not succeed after approval")
+                ff_ai_gt = page.evaluate("() => window.__flowFoundry.state.lastGroundTruthCheck")
+                if not ff_ai_gt or ff_ai_gt.get("overallOk") is not True:
+                    errors.append(f"Flow Foundry AI-authored workflow ground truth failed: {ff_ai_gt}")
+                report["flowFoundryAi"] = {"candidate": "AI receipt intake workflow", "applied": True, "nodes": 4, "groundTruth": ff_ai_gt.get("overallOk"), "userPromptHasTopology": False}
+
+                # Responsive / accessibility on the populated WT-007 page.
+                if page.locator("h1").count() != 1:
+                    errors.append(f"Flow Foundry expected 1 <h1>, got {page.locator('h1').count()}")
+                ff_skips = page.evaluate("""() => {
+                  const hs = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).map(h => Number(h.tagName[1]));
+                  const skipped = [];
+                  for (let i = 1; i < hs.length; i++) if (hs[i] > hs[i-1] + 1) skipped.push(`h${hs[i-1]}->h${hs[i]}`);
+                  return skipped;
+                }""")
+                if ff_skips:
+                    errors.append(f"Flow Foundry skipped heading levels: {ff_skips}")
+                ff_contrast = page.evaluate(CONTRAST_JS)
+                report["flowFoundryContrastChecked"] = ff_contrast["checked"]
+                if ff_contrast["failures"]:
+                    errors.append(f"Flow Foundry contrast failures: {ff_contrast['failures'][:8]}")
+                ff_overflows: dict[str, int] = {}
+                for w, h in VIEWPORTS:
+                    page.set_viewport_size({"width": w, "height": h})
+                    page.wait_for_timeout(150)
+                    diff = int(page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"))
+                    ff_overflows[f"{w}x{h}"] = diff
+                    if diff > 1:
+                        errors.append(f"Flow Foundry horizontal overflow at {w}x{h}: {diff}px")
+                    if w == 390:
+                        ff_bad_targets = page.evaluate("""() => {
+                          const bad = [];
+                          for (const el of document.querySelectorAll('button, input:not([type="hidden"]), select, textarea')) {
+                            if (el.type === 'checkbox' || el.type === 'radio') continue;
+                            if (el.classList.contains('small')) continue;
+                            const r = el.getBoundingClientRect();
+                            const cs = getComputedStyle(el);
+                            if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || cs.display === 'none') continue;
+                            if (r.height < 43.5) bad.push({ tag: el.tagName, id: el.id, type: el.type, text: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(r.height * 10) / 10 });
+                          }
+                          return bad;
+                        }""")
+                        if ff_bad_targets:
+                            errors.append(f"Flow Foundry mobile targets < 44px: {ff_bad_targets[:8]}")
+                report["flowFoundryOverflowPx"] = ff_overflows
+                page.set_viewport_size({"width": 1440, "height": 900})
+                ff_external = [u for u in ff_outbound if "openrouter.ai" not in u]
+                if ff_external:
+                    errors.append(f"Flow Foundry leaked external requests: {ff_external}")
+                report["flowFoundryExternalRequests"] = ff_external
 
             except Exception as exc:
                 errors.append(f"Browser verification exception: {type(exc).__name__}: {exc}")

@@ -150,6 +150,31 @@
       "identity": {
         "themeSummary": "Parchment, stone, deep indigo and vermilion archival document studio: warm parchment (#F1E7D6) and paper (#FBF5E9) with stone rules, deep indigo (#1A2A4A), vermilion (#B23A2B) stamps and muted gold (#C7943D); Source Serif 4 display, Libre Franklin body, Space Mono data"
       }
+    },
+    {
+      "slug": "flow-foundry",
+      "catalogNo": "WT-007",
+      "title": "Flow Foundry — Visual Workflow Laboratory",
+      "tagline": "Compose typed capabilities from existing WASMtastic labs into a deterministic patchbay. Pause for human verification, branch, reconcile, analyze and export — while owning the portable workflow definition and its receipts.",
+      "lane": "automation",
+      "status": "alpha",
+      "path": "/experiments/flow-foundry/",
+      "sideA": "Validated DAG workflow engine with typed capability contracts and narrow adapters over Paper Signal (PDF/OCR extraction), AgentForge (WASM reconciliation), Local Audit Desk (DuckDB-Wasm SQL) and Pixel Foundry (Photon WASM image prep); bounded execution, cancellation, failure propagation, human approval pauses, portable JSON export/import and transparency receipts",
+      "sideB": "Optional BYOK OpenRouter declarative workflow drafting with strict local DAG/parameter/permission validation and explicit apply review (no document contents, no execution-time AI calls)",
+      "capabilities": {
+        "wasm": true,
+        "simd": false,
+        "threads": false,
+        "webgpu": false,
+        "crossOriginIsolation": false
+      },
+      "privacy": {
+        "executionEgress": "Zero workflow data egress; deterministic local capabilities reuse self-hosted lab workers/WASM/models, with initialization asset downloads reported separately; optional AI drafting sends only typed workflow text and optional graph topology without inputs or data",
+        "aiAuthoringOptional": true
+      },
+      "identity": {
+        "themeSummary": "Modular electronic patchbay meets industrial process-control diagram: deep navy (#07131F / #0F2235) and warm gray (#D8D4CA) with restrained category colors (steel blue input, patina teal extract, amber review, sand normalize, warm red reconcile, cyan analysis, sage image, pale violet export); Barlow Condensed display, IBM Plex Sans body, Space Mono data"
+      }
     }
   ]
 }

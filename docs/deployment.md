@@ -9,7 +9,7 @@ WASMtastic is an experimental personal project. Routine improvements, bug fixes,
 | Environment | Worker Name | Config | Public URL | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Preview** | `wasmtastic-preview` | `wrangler.preview.json` | `https://wasmtastic-preview.hmarquardt.workers.dev/` | Active through `.github/workflows/preview.yml` on `main` |
-| **Production** | `wasmtastic` | `wrangler.json` | `https://wasmtastic.elasticbanana.com/` (apex; `www` 308 → apex) | **Active public alpha** — WT-001 AgentForge + WT-002 Local Audit Desk + WT-003 Pixel Foundry + WT-004 Constraint Engine + WT-005 Emergence Lab + WT-006 Paper Signal, released through `.github/workflows/production.yml` |
+| **Production** | `wasmtastic` | `wrangler.json` | `https://wasmtastic.elasticbanana.com/` (apex; `www` 308 → apex) | **Active public alpha** — WT-001 AgentForge + WT-002 Local Audit Desk + WT-003 Pixel Foundry + WT-004 Constraint Engine + WT-005 Emergence Lab + WT-006 Paper Signal + WT-007 Flow Foundry, released through `.github/workflows/production.yml` |
 
 **Route-scoped cross-origin isolation (WT-004):** `worker/index.mjs` adds `Cross-Origin-Embedder-Policy: require-corp` and `Cross-Origin-Opener-Policy: same-origin` only to responses whose path starts with `/experiments/constraint-engine/` or `/assets/lib/z3/`. This enables `SharedArrayBuffer` for Z3's pthread WASM build without changing headers for other experiments; local verification servers mirror the same route scoping.
 
@@ -146,7 +146,7 @@ python3 tools/web_standard_check.py check-build \
   --origin https://wasmtastic.elasticbanana.com \
   --analytics-site-id "$CFLAB_ANALYTICS_SITE_ID" \
   --project-dir /Users/hmarquardt/wasmtastic \
-  --browser --routes /,/experiments/agentforge/,/runtime/ai-config/,/experiments/local-audit-desk/,/experiments/pixel-foundry/,/experiments/constraint-engine/,/experiments/emergence-lab/,/experiments/papersignal/
+  --browser --routes /,/experiments/agentforge/,/runtime/ai-config/,/experiments/local-audit-desk/,/experiments/pixel-foundry/,/experiments/constraint-engine/,/experiments/emergence-lab/,/experiments/papersignal/,/experiments/flow-foundry/
 ```
 
 ## 6. Rollback Procedures (Non-Destructive)

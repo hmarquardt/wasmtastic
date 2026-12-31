@@ -1,0 +1,70 @@
+{
+  "fixtureId": "fresh-2026-q3",
+  "label": "Synthetic fresh replay packet \u2014 Q3 2026",
+  "synthetic": true,
+  "documents": [
+    {
+      "name": "po-0601.pdf",
+      "format": "pdf",
+      "mime": "application/pdf",
+      "category": "purchase_order",
+      "fields": {
+        "vendor": "OAKRIDGE PAPER CO.",
+        "invoice_number": null,
+        "po_number": "PO-2026-0601",
+        "document_date": "2026-04-12",
+        "subtotal": "300.00",
+        "tax": "24.00",
+        "total": "324.00",
+        "currency": "USD"
+      }
+    },
+    {
+      "name": "inv-3001.pdf",
+      "format": "pdf",
+      "mime": "application/pdf",
+      "category": "invoice",
+      "fields": {
+        "vendor": "OAKRIDGE PAPER CO.",
+        "invoice_number": "INV-2026-3001",
+        "po_number": "PO-2026-0601",
+        "document_date": "2026-04-20",
+        "subtotal": "300.00",
+        "tax": "24.00",
+        "total": "324.00",
+        "currency": "USD"
+      }
+    }
+  ],
+  "reconciliation": {
+    "expectedRows": [
+      {
+        "invoice_number": "INV-2026-3001",
+        "po_number": "PO-2026-0601",
+        "amount_cents": 32400,
+        "status": "MATCHED",
+        "status_code": 0
+      }
+    ],
+    "expectedCounts": {
+      "cntExact": 1,
+      "cntVarOk": 0,
+      "cntVarFlag": 0,
+      "cntSplit": 0,
+      "cntDup": 0,
+      "cntUnmatched": 0,
+      "cntDateFlag": 0,
+      "processed": 1,
+      "totalInvoiceCents": 32400
+    },
+    "expectedExceptionInvoices": [],
+    "expectedExceptions": 0
+  },
+  "sql": {
+    "expectedRowCount": 1,
+    "expectedTotalInvoiceCents": 32400,
+    "expectedVendorTotals": {
+      "oakridge paper": 32400
+    }
+  }
+}

@@ -54,6 +54,15 @@ test('repository experiment manifests pass schema validation', () => {
   assert.equal(ps.capabilities.webgpu, true);
   assert.equal(ps.capabilities.crossOriginIsolation, false);
   assert.equal(ps.privacy.aiAuthoringOptional, true);
+  const ff = registry.experiments.find((e) => e.slug === 'flow-foundry');
+  assert.ok(ff, 'flow-foundry manifest must exist');
+  assert.equal(ff.catalogNo, 'WT-007');
+  assert.equal(ff.lane, 'automation');
+  assert.equal(ff.path, '/experiments/flow-foundry/');
+  assert.equal(ff.status, 'alpha');
+  assert.equal(ff.capabilities.wasm, true);
+  assert.equal(ff.capabilities.crossOriginIsolation, false);
+  assert.equal(ff.privacy.aiAuthoringOptional, true);
 });
 
 test('validateManifest rejects mismatched path and missing fields', () => {

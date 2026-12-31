@@ -1,0 +1,50 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 789 >>
+stream
+BT /F2 20 Tf 54 721 Td (OAKRIDGE PAPER CO.) Tj ET
+BT /F1 12 Tf 54 700 Td (18 Mill Road, Asheville, NC) Tj ET
+BT /F1 12 Tf 54 679 Td (billing@oakridge-paper.example  |  \(555\) 010-0333) Tj ET
+BT /F2 16 Tf 54 654 Td (INVOICE) Tj ET
+BT /F1 12 Tf 54 633 Td (Invoice No: INV-2026-3001) Tj ET
+BT /F1 12 Tf 54 612 Td (Invoice Date: 2026-04-20) Tj ET
+BT /F1 12 Tf 54 591 Td (Purchase Order: PO-2026-0601) Tj ET
+BT /F1 12 Tf 54 570 Td (Bill To: Cascade Coffee Roasters) Tj ET
+BT /F1 12 Tf 54 549 Td (Copy paper cases   30 x 10.00   300.00) Tj ET
+BT /F1 12 Tf 54 528 Td (Subtotal: 300.00) Tj ET
+BT /F1 12 Tf 54 507 Td (Tax: 24.00) Tj ET
+BT /F1 12 Tf 54 486 Td (Total: 324.00) Tj ET
+BT /F1 12 Tf 54 465 Td (Currency: USD) Tj ET
+BT /F1 12 Tf 54 444 Td (Remit to: billing@oakridge-paper.example) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000257 00000 n 
+0000001097 00000 n 
+0000001167 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1242
+%%EOF

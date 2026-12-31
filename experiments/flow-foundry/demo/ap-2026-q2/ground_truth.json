@@ -1,0 +1,143 @@
+{
+  "fixtureId": "ap-2026-q2",
+  "label": "Synthetic accounts payable packet \u2014 Spring/Q2 2026",
+  "synthetic": true,
+  "notice": "All vendors, emails (.example), phones (555) and invoice/PO numbers are synthetic test data.",
+  "documents": [
+    {
+      "name": "po-0501.pdf",
+      "format": "pdf",
+      "mime": "application/pdf",
+      "category": "purchase_order",
+      "fields": {
+        "vendor": "NORTHWIND PAPER CO.",
+        "invoice_number": null,
+        "po_number": "PO-2026-0501",
+        "document_date": "2026-03-28",
+        "subtotal": "500.00",
+        "tax": "40.00",
+        "total": "540.00",
+        "currency": "USD"
+      }
+    },
+    {
+      "name": "po-0502.pdf",
+      "format": "pdf",
+      "mime": "application/pdf",
+      "category": "purchase_order",
+      "fields": {
+        "vendor": "HARBOR HARDWARE",
+        "invoice_number": null,
+        "po_number": "PO-2026-0502",
+        "document_date": "2026-04-01",
+        "subtotal": "231.48",
+        "tax": "18.52",
+        "total": "250.00",
+        "currency": "USD"
+      }
+    },
+    {
+      "name": "inv-1001.pdf",
+      "format": "pdf",
+      "mime": "application/pdf",
+      "category": "invoice",
+      "fields": {
+        "vendor": "NORTHWIND PAPER CO.",
+        "invoice_number": "INV-2026-1001",
+        "po_number": "PO-2026-0501",
+        "document_date": "2026-04-02",
+        "subtotal": "500.00",
+        "tax": "40.00",
+        "total": "540.00",
+        "currency": "USD"
+      }
+    },
+    {
+      "name": "inv-1002.pdf",
+      "format": "pdf",
+      "mime": "application/pdf",
+      "category": "invoice",
+      "fields": {
+        "vendor": "HARBOR HARDWARE",
+        "invoice_number": "INV-2026-1002",
+        "po_number": "PO-2026-0502",
+        "document_date": "2026-04-04",
+        "subtotal": "240.00",
+        "tax": "20.00",
+        "total": "260.00",
+        "currency": "USD"
+      }
+    },
+    {
+      "name": "inv-1003.pdf",
+      "format": "pdf",
+      "mime": "application/pdf",
+      "category": "invoice",
+      "fields": {
+        "vendor": "CASCADE COFFEE ROASTERS",
+        "invoice_number": "INV-2026-1003",
+        "po_number": null,
+        "document_date": "2026-04-05",
+        "subtotal": "120.00",
+        "tax": "9.60",
+        "total": "129.60",
+        "currency": "USD"
+      }
+    }
+  ],
+  "reconciliation": {
+    "settings": {
+      "toleranceCents": 200,
+      "dateWindowDays": 30,
+      "allowSplitPo": true
+    },
+    "expectedRows": [
+      {
+        "invoice_number": "INV-2026-1001",
+        "po_number": "PO-2026-0501",
+        "amount_cents": 54000,
+        "status": "MATCHED",
+        "status_code": 0
+      },
+      {
+        "invoice_number": "INV-2026-1002",
+        "po_number": "PO-2026-0502",
+        "amount_cents": 26000,
+        "status": "VARIANCE_FLAG",
+        "status_code": 5
+      },
+      {
+        "invoice_number": "INV-2026-1003",
+        "po_number": "",
+        "amount_cents": 12960,
+        "status": "UNMATCHED",
+        "status_code": 4
+      }
+    ],
+    "expectedCounts": {
+      "cntExact": 1,
+      "cntVarOk": 0,
+      "cntVarFlag": 1,
+      "cntSplit": 0,
+      "cntDup": 0,
+      "cntUnmatched": 1,
+      "cntDateFlag": 0,
+      "processed": 3,
+      "totalInvoiceCents": 92960
+    },
+    "expectedExceptionInvoices": [
+      "INV-2026-1002",
+      "INV-2026-1003"
+    ],
+    "expectedExceptions": 2
+  },
+  "sql": {
+    "expectedRowCount": 3,
+    "expectedTotalInvoiceCents": 92960,
+    "expectedVendorTotals": {
+      "northwind paper": 54000,
+      "harbor hardware": 26000,
+      "cascade coffee roasters": 12960
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "fixtureId": "scan-invoice",
+  "label": "Synthetic scanned invoice for Pixel Foundry + Paper Signal OCR",
+  "synthetic": true,
+  "documents": [
+    {
+      "name": "scan-invoice.png",
+      "format": "png",
+      "mime": "image/png",
+      "category": "invoice",
+      "fields": {
+        "vendor": "ORCHARD TIN WORKS",
+        "invoice_number": "INV-2026-2001",
+        "po_number": "PO-2026-0901",
+        "document_date": "2026-04-11",
+        "subtotal": "100.00",
+        "tax": "8.00",
+        "total": "108.00",
+        "currency": "USD"
+      }
+    }
+  ]
+}

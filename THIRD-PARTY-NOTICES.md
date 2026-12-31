@@ -28,6 +28,17 @@ packages (packaging under the MIT License; font software under the SIL Open Font
 - **Libre Franklin** — `@fontsource/libre-franklin` 5.3.1 (files: `libre-franklin-latin-400-normal.woff2`, `libre-franklin-latin-500-normal.woff2`, `libre-franklin-latin-600-normal.woff2`, `libre-franklin-latin-700-normal.woff2`)
   Copyright 2020 The Libre Franklin Project Authors (https://github.com/googlefonts/Libre-Franklin); SIL Open Font License 1.1
 
+## Flow Foundry (WT-007) Runtime Dependencies
+
+Flow Foundry introduces **no new third-party runtime packages**. Its capability contracts carry reproducible SHA-256 digests over the reused artifacts (recorded in `experiments/flow-foundry/src/artifact-digests.generated.js`), and its narrow adapters reuse the existing self-hosted lab runtimes already documented above:
+
+- **Paper Signal (WT-006):** PDF.js 4.10.38 (Apache-2.0 + standard font licenses), ONNX Runtime Web 1.22.0 (MIT), PP-OCRv5 mobile ONNX models (Apache-2.0), project classifier and Paper Signal pure extraction/recipe modules. Same-origin only; scanned inputs lazily initialize the models and verify SHA-256 before inference.
+- **AgentForge (WT-001):** `reconcile_core.wasm` (895 B, MITNC-1.0 project code; SHA-256 verified against AgentForge capability registry), `engine.js`, `js-reconcile-core.js`, CSV/report/vendor modules.
+- **Local Audit Desk (WT-002):** DuckDB-Wasm 1.29.0 / DuckDB 1.1.1 (MIT), self-hosted compressed core WASM, browser worker bundle and pinned signed parquet/json extensions (plus Apache Arrow/FlatBuffers/tslib notices as documented above), run through the existing sandboxed Local Audit Desk worker.
+- **Pixel Foundry (WT-003):** Photon 0.3.3 (Apache-2.0) JS/WASM filters and Pixel Foundry recipe/image worker modules.
+- **Shared runtimes:** `@wasmtastic/workbench-kit` (worker supervisor, candidate review gate, JSON/file helpers) and `@wasmtastic/ai-runtime` (BYOK OpenRouter provider + `<wt-ai-config>`) are project source under MITNC-1.0. Fonts used by Flow Foundry (Barlow Condensed, IBM Plex Sans, Space Mono) are already listed above under SIL Open Font License 1.1.
+- **Synthetic Flow Foundry fixtures** (`experiments/flow-foundry/demo/`) and the generator `tools/generate-flow-foundry-fixtures.py` are project source under MITNC-1.0. All vendors, `.example` emails, invoice/PO numbers and ground-truth values are fictional test data.
+
 ## Paper Signal (WT-006) Runtime Dependencies
 
 The Paper Signal build vendors and self-hosts the following third-party runtime assets.

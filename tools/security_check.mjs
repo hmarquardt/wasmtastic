@@ -57,7 +57,7 @@ if (fs.existsSync(previewDir)) {
         checkDist(f);
       } else if (['.md', '.pdf'].includes(path.extname(e.name).toLowerCase())) {
         const rel = String(r).split(path.sep).join('/');
-        const allowedCorpusPdf = path.extname(e.name).toLowerCase() === '.pdf' && rel.startsWith('experiments/papersignal/corpus/');
+        const allowedCorpusPdf = path.extname(e.name).toLowerCase() === '.pdf' && (rel.startsWith('experiments/papersignal/corpus/') || rel.startsWith('experiments/flow-foundry/demo/'));
         if (!allowedCorpusPdf) findings.push(`dist-preview leak (${path.extname(e.name)}): ${r}`);
       }
     }
