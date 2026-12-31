@@ -26,6 +26,7 @@ Public-alpha release notes, known limitations, license provenance, and rollback 
 | :--- | :--- |
 | `site/` | Direction C portal, experimental shared AI-config page, 404, self-hosted fonts assets, social cards, self-hosted CFLab analytics client |
 | `experiments/local-audit-desk/` | **WT-002 Local Audit Desk — Data // Workbench (Public Alpha)**: private browser-native DuckDB-Wasm SQL workbench in an isolated Web Worker; CSV/JSON/Parquet local ingestion & profiling, joins/window queries, sorting/pagination, CSV/Parquet exports, portable validated SQL workflows, and optional BYOK OpenRouter SQL authoring (experimental, schema-only default, explicit approval gate). Direction D midnight-blue data terminal. |
+| `experiments/pixel-foundry/` | **WT-003 Pixel Foundry — Image // Batch Studio (Public Alpha)**: browser-native batch image studio with an isolated Photon/Rust WASM + native Canvas worker pipeline; reorderable declarative recipes (resize, crop, rotate/EXIF, tone, sharpen, padding, text/image watermarks, format/compression, metadata stripping), before/after preview with measured sizes, cancellation, per-image + ZIP export preserving originals, and optional BYOK OpenRouter natural-language recipe drafting (text-only, validated JSON, never auto-run). Direction: analog darkroom / industrial print studio. |
 | `experiments/agentforge/` | **WT-001 AgentForge — Reconcile // Ledger (Public Alpha)**: fixed 4-stage `parse → normalize → reconcile → report` pipeline, 64-bit integer cents WASM core (895-byte build artifact) + JS parity in an isolated Web Worker, portable `.aflow.json`, zero-cost deterministic workflow execution; optional BYOK OpenRouter parameter drafting is experimental and not yet live-verified |
 | `packages/ai-runtime/` | Shared `@wasmtastic/ai-runtime`: OpenRouter adapter, SSE parser, JSON Schema verification, integer micro-USD cost accounting, session credential store, OAuth PKCE helper, styleable `<wt-ai-config>` Web Component |
 | `packages/shell-bar/`, `packages/telemetry/` | Minimal federated shell bar and honest client-side telemetry helpers |
@@ -81,6 +82,7 @@ Never harvest credentials from sibling repositories. No paid inference calls are
 - Standing owner authorization (2026-12-31): routine improvements, bug fixes, design revisions and new experiments are authorized for production deployment after successful CI validation via `production.yml`; escalate only genuine blockers, new expenses, destructive operations, credential changes or unrelated infrastructure changes. See [`AGENTS.md`](AGENTS.md) and [`docs/deployment.md`](docs/deployment.md).
 - See [`AGENTS.md`](AGENTS.md) for engineering, design, privacy, and approval-gate rules.
 - WT-002 technical/design/license/validation notes: [`docs/14-wt-002-local-audit-desk.md`](docs/14-wt-002-local-audit-desk.md).
+- WT-003 technical/design/license/validation notes: [`docs/15-wt-003-pixel-foundry.md`](docs/15-wt-003-pixel-foundry.md).
 
 ## License
 

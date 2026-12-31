@@ -1,0 +1,25 @@
+{
+  "slug": "pixel-foundry",
+  "catalogNo": "WT-003",
+  "title": "Pixel Foundry — Image // Batch Studio",
+  "tagline": "Author a reusable image recipe once. Process hundreds of photographs locally with Photon/Rust WASM and native browser canvas, then export optimized batches with originals preserved.",
+  "lane": "hybrid",
+  "status": "alpha",
+  "path": "/experiments/pixel-foundry/",
+  "sideA": "Isolated browser workers: native decode/encode/geometry with Photon Rust/WASM tone and sharpening filters (zero image uploads)",
+  "sideB": "Optional BYOK OpenRouter natural-language drafting into validated declarative JSON recipes",
+  "capabilities": {
+    "wasm": true,
+    "simd": false,
+    "threads": false,
+    "webgpu": false,
+    "crossOriginIsolation": false
+  },
+  "privacy": {
+    "executionEgress": "Zero image bytes uploaded; self-hosted Photon WASM and local browser workers, with text-only optional AI recipe drafting",
+    "aiAuthoringOptional": true
+  },
+  "identity": {
+    "themeSummary": "Analog darkroom and industrial print studio: warm photographic black (#1A1714), cream contact-sheet paper (#F1E9DA), oxide red (#A33B2A), muted brass (#B08D57), Playfair Display + Archivo + Space Mono"
+  }
+}

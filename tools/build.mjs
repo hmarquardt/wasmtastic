@@ -67,6 +67,35 @@ fs.writeFileSync(path.join(ROOT, 'registry.json'), JSON.stringify(registry, null
 
 const WORKERS_ASSET_LIMIT_BYTES = 25 * 1024 * 1024;
 
+async function buildPixelFoundryVendor(outDir) {
+  const photonDir = path.join(ROOT, 'node_modules', '@silvia-odwyer', 'photon');
+  const pkg = JSON.parse(fs.readFileSync(path.join(photonDir, 'package.json'), 'utf8'));
+  const vendorOut = path.join(outDir, 'assets', 'lib', 'photon');
+  fs.mkdirSync(vendorOut, { recursive: true });
+  const jsOut = path.join(vendorOut, 'photon_rs.js');
+  const wasmOut = path.join(vendorOut, 'photon_rs_bg.wasm');
+  fs.copyFileSync(path.join(photonDir, 'photon_rs.js'), jsOut);
+  fs.copyFileSync(path.join(photonDir, 'photon_rs_bg.wasm'), wasmOut);
+  const manifest = {
+    package: '@silvia-odwyer/photon',
+    version: pkg.version,
+    license: pkg.license,
+    assets: {
+      'photon_rs.js': fs.statSync(jsOut).size,
+      'photon_rs_bg.wasm': fs.statSync(wasmOut).size,
+    },
+    wasmBytes: fs.statSync(wasmOut).size,
+  };
+  fs.writeFileSync(path.join(vendorOut, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  for (const file of [jsOut, wasmOut]) {
+    const size = fs.statSync(file).size;
+    if (size > WORKERS_ASSET_LIMIT_BYTES) {
+      throw new Error(`Pixel Foundry vendor asset exceeds Cloudflare Workers 25 MiB limit: ${path.basename(file)} (${size} bytes)`);
+    }
+  }
+  console.log(`Photon ${pkg.version} vendored: js ${fs.statSync(jsOut).size} B, wasm ${fs.statSync(wasmOut).size} B`);
+}
+
 async function buildLocalAuditVendor(outDir) {
   const duckDir = path.join(ROOT, 'node_modules', '@duckdb', 'duckdb-wasm', 'dist');
   const vendorOut = path.join(outDir, 'assets', 'lib', 'duckdb');
@@ -196,6 +225,7 @@ if (fs.existsSync(indexHtmlPath)) {
 const FONTS = [
   ['@fontsource/syne/files/syne-latin-700-normal.woff2', 'syne-700.woff2'],
   ['@fontsource/syne/files/syne-latin-800-normal.woff2', 'syne-800.woff2'],
+  ['@fontsource/playfair-display/files/playfair-display-latin-700-normal.woff2', 'playfair-display-700.woff2'],
   ['@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2', 'ibm-plex-sans-500.woff2'],
   ['@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2', 'ibm-plex-sans-600.woff2'],
   ['@fontsource/archivo/files/archivo-latin-400-normal.woff2', 'archivo-400.woff2'],
@@ -224,6 +254,7 @@ fs.copyFileSync(path.join(ROOT, 'packages/shell-bar/src/shell-bar.css'), path.jo
 fs.copyFileSync(path.join(ROOT, 'packages/telemetry/src/index.js'), path.join(libOut, 'telemetry.js'));
 copyDir(path.join(ROOT, 'packages/ai-runtime/src'), path.join(libOut, 'ai-runtime'));
 await buildLocalAuditVendor(outDir);
+await buildPixelFoundryVendor(outDir);
 
 // 5b. Compile AgentForge WASM kernel and copy experiment static bundle
 await compileAgentForgeWasm();
@@ -235,6 +266,10 @@ fs.rmSync(path.join(afOut, 'wasm', 'reconcile_core.wat'), { force: true });
 const ladSrc = path.join(ROOT, 'experiments', 'local-audit-desk');
 if (fs.existsSync(ladSrc)) {
   copyDir(ladSrc, path.join(outDir, 'experiments', 'local-audit-desk'));
+}
+const pfSrc = path.join(ROOT, 'experiments', 'pixel-foundry');
+if (fs.existsSync(pfSrc)) {
+  copyDir(pfSrc, path.join(outDir, 'experiments', 'pixel-foundry'));
 }
 
 // 5c. Environment-specific HTML, analytics, robots, sitemap
@@ -255,13 +290,14 @@ if (isProduction) {
     'index.html',
     'experiments/agentforge/index.html',
     'experiments/local-audit-desk/index.html',
+    'experiments/pixel-foundry/index.html',
     'runtime/ai-config/index.html',
   ];
   for (const rel of htmlFiles) {
     const full = path.join(outDir, rel);
     if (!fs.existsSync(full)) continue;
     let html = fs.readFileSync(full, 'utf8');
-    const indexable = rel === 'index.html' || rel === 'experiments/agentforge/index.html' || rel === 'experiments/local-audit-desk/index.html';
+    const indexable = rel === 'index.html' || rel === 'experiments/agentforge/index.html' || rel === 'experiments/local-audit-desk/index.html' || rel === 'experiments/pixel-foundry/index.html';
     if (indexable) {
       html = stripNoindexMeta(html);
       html = html.replace(

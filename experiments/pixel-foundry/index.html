@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#1A1714" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Pixel Foundry — Image // Batch Studio | WASM//TASTIC</title>
+  <meta name="description" content="Public alpha: browser-native batch image studio with Photon/Rust WebAssembly and native Canvas processing. Build a reusable recipe, process hundreds of images locally, export optimized JPEG, PNG or WebP, and preserve originals." />
+  <link rel="canonical" href="https://wasmtastic.elasticbanana.com/experiments/pixel-foundry/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%231A1714%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%225%22%20width%3D%2222%22%20height%3D%2222%22%20fill%3D%22none%22%20stroke%3D%22%23F1E9DA%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%227%22%20fill%3D%22none%22%20stroke%3D%22%23B08D57%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M16%209v14M9%2016h14%22%20stroke%3D%22%23A33B2A%22%20stroke-width%3D%221.5%22%2F%3E%3C%2Fsvg%3E" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="WASM//TASTIC" />
+  <meta property="og:title" content="Pixel Foundry — Image // Batch Studio | WASM//TASTIC" />
+  <meta property="og:description" content="Public alpha: browser-native batch image studio with Photon/Rust WebAssembly and native Canvas processing. Build a reusable recipe, process hundreds of images locally, export optimized JPEG, PNG or WebP, and preserve originals." />
+  <meta property="og:url" content="https://wasmtastic.elasticbanana.com/experiments/pixel-foundry/" />
+  <meta property="og:image" content="https://wasmtastic.elasticbanana.com/assets/og-pixelfoundry.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WASM//TASTIC — Pixel Foundry batch image studio" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Pixel Foundry — Image // Batch Studio | WASM//TASTIC" />
+  <meta name="twitter:description" content="Public alpha: browser-native batch image studio with Photon/Rust WebAssembly and native Canvas processing. Build a reusable recipe, process hundreds of images locally, export optimized JPEG, PNG or WebP, and preserve originals." />
+  <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-pixelfoundry.png" />
+  <meta name="twitter:image:alt" content="WASM//TASTIC — Pixel Foundry batch image studio" />
+
+  <link rel="stylesheet" href="/experiments/pixel-foundry/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <wt-shell-bar parent-href="/" lab="WT-003 · Pixel Foundry" egress="EXECUTION: 0 B UPLOADED"></wt-shell-bar>
+
+  <header class="pf-masthead">
+    <div class="pf-wrap pf-masthead-inner">
+      <div>
+        <p class="pf-kicker mono">WT-003 &middot; Public alpha &middot; Photographic batch laboratory</p>
+        <h1>Pixel Foundry</h1>
+        <p class="pf-subtitle">
+          Create an image-processing recipe once, apply it to hundreds of photographs locally,
+          and reuse it indefinitely without recurring inference costs.
+        </p>
+      </div>
+      <div class="pf-stamp mono" aria-label="Processing boundary">
+        <span>Recipes</span>
+        <strong id="stamp-recipe">—</strong>
+        <span>Batch output</span>
+        <strong id="stamp-batch">Waiting for images</strong>
+        <span>Data uploaded</span>
+        <strong>0 B</strong>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="pf-wrap">
+    <p class="pf-engine-status mono" id="engine-status" role="status" aria-live="polite">Preparing Photon WASM and studio workers…</p>
+
+    <!-- 01 Batch & contact sheet -->
+    <section class="pf-sheet" aria-labelledby="batch-title">
+      <div class="pf-sheet-head">
+        <span class="pf-step mono">01</span>
+        <h2 id="batch-title">Batch &amp; contact sheet</h2>
+        <div class="pf-btn-row">
+          <label class="pf-file-btn" for="image-input">
+            Add images
+            <input type="file" id="image-input" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+          </label>
+          <button type="button" class="pf-btn" id="btn-load-demo">Load demo batch</button>
+          <button type="button" class="pf-btn" id="btn-clear-batch">Clear batch</button>
+          <button type="button" class="pf-btn pf-btn-primary" id="btn-process-batch" disabled>Process batch</button>
+          <button type="button" class="pf-btn" id="btn-cancel-batch" disabled>Cancel</button>
+          <button type="button" class="pf-btn" id="btn-download-zip" disabled>Download ZIP</button>
+        </div>
+      </div>
+
+      <div class="pf-drop-zone" id="drop-zone" aria-label="Drop JPEG, PNG or WebP images here">
+        <p class="pf-drop-title">Drop photographs here, or add images from disk</p>
+        <p class="pf-drop-copy">JPEG &middot; PNG &middot; WebP &middot; up to 300 images &middot; processed locally in isolated workers. Originals are never modified or uploaded.</p>
+      </div>
+
+      <p class="pf-status" id="batch-status" role="status" aria-live="polite">Loading synthetic demo batch…</p>
+      <div class="pf-progress-wrap" id="progress-wrap" hidden>
+        <progress id="batch-progress" max="100" value="0" aria-label="Batch processing progress"></progress>
+        <span class="mono" id="progress-text">0 / 0</span>
+      </div>
+
+      <div id="contact-sheet" class="pf-contact-sheet" aria-live="polite"></div>
+    </section>
+
+    <!-- 02 Studio: recipe + preview -->
+    <section class="pf-sheet" aria-labelledby="studio-title">
+      <div class="pf-sheet-head">
+        <span class="pf-step mono">02</span>
+        <h2 id="studio-title">Recipe pipeline &amp; preview studio</h2>
+        <div class="pf-btn-row">
+          <button type="button" class="pf-btn" id="btn-save-recipe">Save recipe</button>
+          <label class="pf-file-btn" for="recipe-import">
+            Import recipe JSON
+            <input type="file" id="recipe-import" accept=".json,application/json" />
+          </label>
+          <button type="button" class="pf-btn" id="btn-export-recipe">Export JSON</button>
+        </div>
+      </div>
+
+      <div class="pf-example-row" aria-label="Example recipes">
+        <span class="pf-label-inline mono">Example recipes</span>
+        <div id="example-recipe-list" class="pf-example-list"></div>
+      </div>
+
+      <div class="pf-studio-grid">
+        <div class="pf-panel pf-recipe-panel">
+          <div class="pf-panel-head">
+            <h3>Processing recipe</h3>
+            <span class="pf-count mono" id="recipe-meta">—</span>
+          </div>
+          <label class="pf-label" for="recipe-name">Recipe name</label>
+          <input type="text" id="recipe-name" maxlength="120" placeholder="e.g. E-commerce ready" />
+          <div class="pf-add-row">
+            <label class="pf-label" for="op-type-select">Add operation</label>
+            <select id="op-type-select"></select>
+            <button type="button" class="pf-btn" id="btn-add-op">Add operation</button>
+          </div>
+          <div id="recipe-ops" class="pf-ops-list"></div>
+          <p class="pf-status" id="recipe-status" role="status" aria-live="polite"></p>
+          <div class="pf-warning-box" id="recipe-warnings" aria-live="polite"></div>
+        </div>
+
+        <div class="pf-panel pf-preview-panel">
+          <div class="pf-panel-head">
+            <h3>Preview comparison</h3>
+            <span class="pf-count mono" id="preview-file-name">No image selected</span>
+          </div>
+          <div class="pf-compare-tabs" role="group" aria-label="Comparison view">
+            <button type="button" class="pf-tab is-active" data-compare="side" aria-pressed="true">Side by side</button>
+            <button type="button" class="pf-tab" data-compare="original" aria-pressed="false">Original</button>
+            <button type="button" class="pf-tab" data-compare="output" aria-pressed="false">Output</button>
+          </div>
+          <div class="pf-compare-stage" id="compare-stage" data-mode="side">
+            <figure class="pf-frame">
+              <figcaption class="mono" id="original-caption">Original</figcaption>
+              <div class="pf-image-well"><canvas id="preview-original" data-empty="true" aria-label="Original image preview"></canvas></div>
+            </figure>
+            <figure class="pf-frame">
+              <figcaption class="mono" id="output-caption">Output preview</figcaption>
+              <div class="pf-image-well"><canvas id="preview-output" data-empty="true" aria-label="Processed output preview"></canvas></div>
+            </figure>
+          </div>
+          <p class="pf-status" id="preview-status" role="status" aria-live="polite">Select an image to preview the recipe.</p>
+          <div class="pf-stats-grid" id="preview-stats">
+            <div><span>Original</span><strong id="stat-original">—</strong></div>
+            <div><span>Output</span><strong id="stat-output">—</strong></div>
+            <div><span>File size</span><strong id="stat-size">—</strong></div>
+            <div><span>Change</span><strong id="stat-change">—</strong></div>
+            <div><span>Preview time</span><strong id="stat-time">—</strong></div>
+            <div><span>Engines used</span><strong id="stat-engines">—</strong></div>
+          </div>
+          <div class="pf-warning-box" id="preview-warnings" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 Workflows & AI -->
+    <section class="pf-sheet" aria-labelledby="workflows-title">
+      <div class="pf-sheet-head">
+        <span class="pf-step mono">03</span>
+        <h2 id="workflows-title">Saved workflows &amp; experimental AI recipes</h2>
+      </div>
+      <div class="pf-two-col">
+        <div class="pf-panel">
+          <h3>Saved recipes</h3>
+          <p class="pf-card-note">Recipes are versioned declarative JSON (<code>wasmtastic.pixelfoundry-recipe/v0.1</code>). Save in this browser, export/import files, and replay against new image batches. No AI inference is used on replay.</p>
+          <div id="saved-recipe-list" class="pf-saved-list"></div>
+        </div>
+        <div class="pf-panel">
+          <h3>Natural-language recipe draft <span class="pf-experimental">experimental</span></h3>
+          <p class="pf-card-note">Optional BYOK OpenRouter drafting via <code>@wasmtastic/ai-runtime</code>. Only your text request is sent; image bytes and metadata are never uploaded. Drafts are validated declarative operations and never execute generated code. Manual recipe creation works without credentials.</p>
+          <details class="pf-ai-config">
+            <summary>OpenRouter configuration (session-scoped &middot; experimental &middot; not live-verified)</summary>
+            <wt-ai-config id="pf-ai-config" lab="pixel-foundry"></wt-ai-config>
+          </details>
+          <label class="pf-label" for="ai-request">Describe the image processing you want</label>
+          <textarea id="ai-request" rows="3" placeholder="e.g. Prepare square 1200px e-commerce images on white with WebP compression and stripped metadata"></textarea>
+          <div class="pf-btn-row">
+            <button type="button" class="pf-btn pf-btn-primary" id="btn-ai-generate">Generate recipe draft</button>
+            <button type="button" class="pf-btn" id="btn-ai-apply" disabled>Apply draft to studio</button>
+          </div>
+          <p class="pf-status" id="ai-status" role="status" aria-live="polite">Configure a session key only if you want AI drafting. Manual recipes are unaffected.</p>
+          <div id="ai-output" class="pf-ai-output" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 Instrumentation -->
+    <section class="pf-sheet" aria-labelledby="measure-title">
+      <div class="pf-sheet-head">
+        <span class="pf-step mono">04</span>
+        <h2 id="measure-title">Instrumentation &amp; engine notes</h2>
+        <div class="pf-btn-row">
+          <button type="button" class="pf-btn" id="btn-run-benchmark" disabled>Compare native vs Photon on preview</button>
+        </div>
+      </div>
+      <div class="pf-instrument-grid">
+        <dl class="pf-telemetry-list mono">
+          <div><dt>Engine mapping</dt><dd id="tel-engine">Native browser: decode, encode, resize, crop, rotate, fit/pad, watermarks, metadata scrubbing &middot; Photon WASM: brightness, contrast, saturation, sharpen</dd></div>
+          <div><dt>Cold init</dt><dd id="tel-init">—</dd></div>
+          <div><dt>Photon payload</dt><dd id="tel-payload">—</dd></div>
+          <div><dt>Batch throughput</dt><dd id="tel-throughput">—</dd></div>
+          <div><dt>Compression</dt><dd id="tel-compression">—</dd></div>
+          <div><dt>Memory</dt><dd id="tel-memory">—</dd></div>
+          <div><dt>Worker pool</dt><dd id="tel-pool">2 isolated workers &middot; bounded queue &middot; max 40 MP / 40 MiB input &middot; 0 external requests allowed</dd></div>
+          <div><dt>Native vs Photon</dt><dd id="tel-benchmark">Run comparison on the selected preview image.</dd></div>
+        </dl>
+        <aside class="pf-panel">
+          <h3>Honest measurement notes</h3>
+          <ul class="pf-list">
+            <li>All image decoding, processing and encoding happens in this browser; files never leave the device.</li>
+            <li>Native Canvas APIs handle decode/encode, geometry, compositing and watermarks. Photon (Rust/WASM 0.3.3) handles pixel-level tone and sharpening filters.</li>
+            <li>Photon timings include JS↔WASM pixel copy and bindings overhead; native tone comparison uses Canvas 2D <code>filter</code>; native resize uses Canvas <code>drawImage</code> smoothing while Photon uses Lanczos3.</li>
+            <li>Metadata is stripped from all encoded outputs; native re-encoding plus explicit JPEG/PNG/WebP metadata scrubbing.</li>
+            <li>Memory figures report browser-exposed JS heap where available; exact WASM linear memory is not exposed. Throughput depends on image size, operations and device.</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pf-foot">
+    <div class="pf-wrap pf-foot-inner">
+      <span><strong>Pixel Foundry</strong> &middot; WT-003 &middot; Public alpha &middot; Synthetic demo photographs</span>
+      <div class="pf-foot-links">
+        <a href="/">Return to WASM//TASTIC</a>
+        <a href="/experiments/pixel-foundry/">Permalink</a>
+      </div>
+      <span>Preview environment &middot; noindex &middot; Zero analytics</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/experiments/pixel-foundry/app.js"></script>
+</body>
+</html>

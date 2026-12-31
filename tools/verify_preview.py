@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import functools
 import http.server
 import io
@@ -17,6 +18,9 @@ import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
+import zipfile
+import struct
+import zlib
 from typing import Any
 
 from PIL import Image
@@ -229,6 +233,12 @@ def main(argv: list[str] | None = None) -> int:
                 ("/assets/lib/duckdb/manifest.json", "json"),
                 ("/assets/lib/duckdb/duckdb-browser.mjs", "javascript"),
                 ("/assets/og-localauditdesk.png", "image/png"),
+                ("/experiments/pixel-foundry/", "text/html"),
+                ("/experiments/pixel-foundry/app.js", "javascript"),
+                ("/assets/lib/photon/photon_rs.js", "javascript"),
+                ("/assets/lib/photon/photon_rs_bg.wasm", "application/wasm"),
+                ("/assets/lib/photon/manifest.json", "json"),
+                ("/assets/og-pixelfoundry.png", "image/png"),
             ]
             if is_production:
                 required_ready.extend(
@@ -337,6 +347,21 @@ def main(argv: list[str] | None = None) -> int:
                     errors.append("Production Local Audit Desk missing og-localauditdesk.png social card")
                 if "public alpha" not in lad_html.lower():
                     errors.append("Production Local Audit Desk must identify the public alpha")
+            st_pf, _, body_pf = fetch(f"{base}/experiments/pixel-foundry/")
+            if st_pf != 200:
+                errors.append(f"GET /experiments/pixel-foundry/ returned {st_pf}")
+            else:
+                pf_html = body_pf.decode("utf-8", errors="ignore")
+                if 'name="robots" content="noindex' in pf_html.lower():
+                    errors.append("Production Pixel Foundry must not declare noindex meta")
+                if f'data-site="{args.analytics_site_id}"' not in pf_html:
+                    errors.append("Production Pixel Foundry missing CFLab analytics tag/Site ID")
+                if "og-pixelfoundry.png" not in pf_html:
+                    errors.append("Production Pixel Foundry missing og-pixelfoundry.png social card")
+                if "public alpha" not in pf_html.lower():
+                    errors.append("Production Pixel Foundry must identify the public alpha")
+                if "preview environment" in pf_html.lower():
+                    errors.append("Production Pixel Foundry must not claim Preview environment")
             st_sm, _, body_sm = fetch(f"{base}/sitemap.xml")
             if st_sm != 200:
                 errors.append(f"Production /sitemap.xml returned {st_sm}")
@@ -349,6 +374,10 @@ def main(argv: list[str] | None = None) -> int:
                         errors.append("Production sitemap missing homepage URL")
                     if f"{PRODUCTION_ORIGIN}/experiments/agentforge/" not in locs:
                         errors.append("Production sitemap missing AgentForge URL")
+                    if f"{PRODUCTION_ORIGIN}/experiments/local-audit-desk/" not in locs:
+                        errors.append("Production sitemap missing Local Audit Desk URL")
+                    if f"{PRODUCTION_ORIGIN}/experiments/pixel-foundry/" not in locs:
+                        errors.append("Production sitemap missing Pixel Foundry URL")
                     for loc in locs:
                         if not loc.startswith(PRODUCTION_ORIGIN + "/"):
                             errors.append(f"Production sitemap has foreign URL: {loc}")
@@ -430,6 +459,7 @@ def main(argv: list[str] | None = None) -> int:
             ("/assets/og-wasmtastic.png", "ogImage"),
             ("/assets/og-agentforge.png", "ogAgentforgeImage"),
             ("/assets/og-localauditdesk.png", "ogLocalAuditImage"),
+            ("/assets/og-pixelfoundry.png", "ogPixelFoundryImage"),
         ):
             st_og, hdrs_og, body_og = fetch(f"{base}{card_path}")
             if st_og != 200 or not hdrs_og.get("content-type", "").startswith("image/png"):
@@ -480,14 +510,26 @@ def main(argv: list[str] | None = None) -> int:
             def intercept_openrouter(route: Any) -> None:
                 req = route.request
                 if req.method == "POST" and "/chat/completions" in req.url:
+                    raw_post = req.post_data or ""
                     try:
-                        openrouter_bodies.append(json.loads(req.post_data or "{}"))
+                        openrouter_bodies.append(json.loads(raw_post))
                     except Exception:
                         openrouter_bodies.append({"__raw__": req.post_data})
-                    draft = {
-                        "sql": "SELECT COUNT(*) AS order_count FROM sales_orders",
-                        "explanation": "Counts all rows in sales_orders to show the total order volume.",
-                    }
+                    if "pixel_foundry_recipe" in raw_post:
+                        draft: dict[str, Any] = {
+                            "name": "Moody web export",
+                            "description": "Lift shadows slightly, export compressed WebP and strip metadata.",
+                            "operations": [
+                                {"type": "brightness", "enabled": True, "params": {"value": 12}},
+                                {"type": "format", "enabled": True, "params": {"format": "webp", "quality": 80, "background": "#ffffff"}},
+                                {"type": "metadata", "enabled": True, "params": {"strip": True}},
+                            ],
+                        }
+                    else:
+                        draft = {
+                            "sql": "SELECT COUNT(*) AS order_count FROM sales_orders",
+                            "explanation": "Counts all rows in sales_orders to show the total order volume.",
+                        }
                     body = json.dumps(
                         {
                             "id": "chatcmpl-wasmtest",
@@ -1061,6 +1103,492 @@ def main(argv: list[str] | None = None) -> int:
                         if bad_targets:
                             errors.append(f"Local Audit Desk mobile targets < 44px: {bad_targets[:6]}")
                 report["localAuditOverflowPx"] = lad_overflows
+                page.set_viewport_size({"width": 1440, "height": 900})
+
+                # E2E Check D: Pixel Foundry (WT-003)
+                pf_outbound: list[str] = []
+
+                def pf_track_request(r: Any) -> None:
+                    url = r.url
+                    if url.startswith(base) or url.startswith("data:") or url.startswith("blob:"):
+                        return
+                    if is_production and url.startswith("https://analytics.aismallbizguru.com/"):
+                        return
+                    pf_outbound.append(url)
+
+                page.on("request", pf_track_request)
+                page.goto(f"{base}/experiments/pixel-foundry/", wait_until="networkidle", timeout=30000)
+                page.evaluate("() => document.fonts.ready")
+                for _ in range(160):
+                    if (
+                        page.locator(".pf-contact-card").count() == 5
+                        and "ready" in (page.locator("#engine-status").text_content() or "").lower()
+                        and "preview ready" in (page.locator("#preview-status").text_content() or "").lower()
+                    ):
+                        break
+                    page.wait_for_timeout(250)
+                if page.locator(".pf-contact-card").count() != 5:
+                    errors.append(f"Pixel Foundry demo batch did not load 5 images: {page.locator('.pf-contact-card').count()}")
+                if "ready" not in (page.locator("#engine-status").text_content() or "").lower():
+                    errors.append(f"Pixel Foundry engine status not ready: {page.locator('#engine-status').text_content()!r}")
+                if "preview ready" not in (page.locator("#preview-status").text_content() or "").lower():
+                    errors.append(f"Pixel Foundry initial preview not ready: {page.locator('#preview-status').text_content()!r}")
+                sheet_text = page.locator("#contact-sheet").text_content() or ""
+                for token in ("studio-product.jpg", "gallery-landscape.jpg", "portrait-card.png", "square-lifestyle.webp", "exif-rotated.jpg", "EXIF 6", "alpha", "WEBP"):
+                    if token not in sheet_text:
+                        errors.append(f"Pixel Foundry contact sheet missing token {token!r}")
+                if page.locator("#preview-original").get_attribute("data-empty") != "false" or page.locator("#preview-output").get_attribute("data-empty") != "false":
+                    errors.append("Pixel Foundry preview canvases were not rendered")
+                pf_stats = (page.locator("#preview-stats").text_content() or "").replace("\n", " ")
+                if "1200×1200" not in pf_stats or "WEBP" not in pf_stats:
+                    errors.append(f"Pixel Foundry e-commerce preview stats unexpected: {pf_stats[:200]!r}")
+                if "Photon 0.3.3" not in (page.locator("#tel-payload").text_content() or ""):
+                    errors.append(f"Pixel Foundry payload telemetry unexpected: {page.locator('#tel-payload').text_content()!r}")
+                if "ms" not in (page.locator("#tel-init").text_content() or ""):
+                    errors.append(f"Pixel Foundry cold-init telemetry unexpected: {page.locator('#tel-init').text_content()!r}")
+
+                # Measurement honesty: EXIF orientation 6 raw 640x420 must display/output as 420x640 under privacy cleanup
+                page.locator('[data-example="privacy-cleanup"]').click()
+                page.locator(".pf-contact-card").filter(has_text="exif-rotated.jpg").click()
+                for _ in range(120):
+                    cap = page.locator("#output-caption").text_content() or ""
+                    if "420×640" in cap and "preview ready" in (page.locator("#preview-status").text_content() or "").lower():
+                        break
+                    page.wait_for_timeout(150)
+                cap_exif = page.locator("#output-caption").text_content() or ""
+                orig_cap_exif = page.locator("#original-caption").text_content() or ""
+                if "420×640" not in cap_exif or "JPEG" not in cap_exif:
+                    errors.append(f"Pixel Foundry EXIF orientation 6 was not normalized to 420×640 JPEG: output caption {cap_exif!r}")
+                if "640×420" not in orig_cap_exif:
+                    errors.append(f"Pixel Foundry original caption unexpected for EXIF image: {orig_cap_exif!r}")
+
+                # Alpha transparency + lossy JPEG warning
+                page.locator('[data-example="social-publishing"]').click()
+                page.locator(".pf-contact-card").filter(has_text="portrait-card.png").click()
+                for _ in range(120):
+                    warn_text = page.locator("#preview-warnings").text_content() or ""
+                    if "JPEG has no transparency" in warn_text and "preview ready" in (page.locator("#preview-status").text_content() or "").lower():
+                        break
+                    page.wait_for_timeout(150)
+                if "JPEG has no transparency" not in (page.locator("#preview-warnings").text_content() or ""):
+                    errors.append(f"Pixel Foundry missing alpha-to-JPEG warning: {page.locator('#preview-warnings').text_content()!r}")
+
+                # Operation pipeline: add Photon op, edit live, verify engine tag, disable, remove, reorder
+                page.locator('[data-example="ecommerce-ready"]').click()
+                page.locator(".pf-contact-card").filter(has_text="studio-product.jpg").click()
+                for _ in range(120):
+                    if page.locator(".pf-op-card").count() == 4 and "preview ready" in (page.locator("#preview-status").text_content() or "").lower():
+                        break
+                    page.wait_for_timeout(150)
+                if page.locator(".pf-op-card").count() != 4:
+                    errors.append(f"Pixel Foundry e-commerce recipe expected 4 operations, got {page.locator('.pf-op-card').count()}")
+                page.locator("#op-type-select").select_option("brightness")
+                page.locator("#btn-add-op").click()
+                page.wait_for_timeout(150)
+                if page.locator(".pf-op-card").count() != 5:
+                    errors.append("Pixel Foundry failed to add brightness operation")
+                bright_range = page.locator('[data-op="op-brightness"] input[type="range"]')
+                bright_range.evaluate(
+                    """(el) => { el.value = '20'; el.dispatchEvent(new Event('input', { bubbles: true })); }"""
+                )
+                for _ in range(120):
+                    stat_eng = page.locator("#stat-engines").text_content() or ""
+                    if "1 Photon WASM op" in stat_eng and "preview ready" in (page.locator("#preview-status").text_content() or "").lower():
+                        break
+                    page.wait_for_timeout(150)
+                if "1 Photon WASM op" not in (page.locator("#stat-engines").text_content() or ""):
+                    errors.append(f"Pixel Foundry Photon brightness op not reported in engines: {page.locator('#stat-engines').text_content()!r}")
+                page.locator('[data-op="op-brightness"] [data-op-field="enabled"]').uncheck()
+                for _ in range(120):
+                    if "0 Photon WASM ops" in (page.locator("#stat-engines").text_content() or "") and "preview ready" in (page.locator("#preview-status").text_content() or "").lower():
+                        break
+                    page.wait_for_timeout(150)
+                if "0 Photon WASM ops" not in (page.locator("#stat-engines").text_content() or ""):
+                    errors.append(f"Pixel Foundry disable brightness op did not remove Photon engine usage: {page.locator('#stat-engines').text_content()!r}")
+                page.locator('[data-op="op-brightness"] [data-op-action="remove"]').click()
+                page.wait_for_timeout(150)
+                if page.locator(".pf-op-card").count() != 4:
+                    errors.append("Pixel Foundry failed to remove brightness operation")
+                order_before = page.evaluate("() => Array.from(document.querySelectorAll('#recipe-ops [data-op]')).map((el) => el.dataset.op)")
+                page.locator('[data-op="metadata"] [data-op-action="up"]').click()
+                page.wait_for_timeout(150)
+                order_after = page.evaluate("() => Array.from(document.querySelectorAll('#recipe-ops [data-op]')).map((el) => el.dataset.op)")
+                if order_after == order_before:
+                    errors.append(f"Pixel Foundry operation reorder had no effect: {order_before}")
+                order_expected = order_before[:-2] + [order_before[-1], order_before[-2]]
+                if order_after != order_expected:
+                    errors.append(f"Pixel Foundry operation reorder unexpected: {order_after} vs {order_expected}")
+                page.locator('[data-op="metadata"] [data-op-action="down"]').click()
+                page.wait_for_timeout(150)
+
+                # Save, export, invalid import rejection, delete, import round-trip
+                page.locator("#recipe-name").fill("QA Batch Recipe")
+                page.locator("#recipe-name").press("Tab")
+                page.locator("#btn-save-recipe").click()
+                page.wait_for_timeout(200)
+                if page.locator("#saved-recipe-list .pf-saved-item").count() != 1:
+                    errors.append("Pixel Foundry failed to save recipe")
+                if "QA Batch Recipe" not in (page.locator("#saved-recipe-list").text_content() or ""):
+                    errors.append("Pixel Foundry saved recipe list missing recipe name")
+                with page.expect_download(timeout=10000) as dl_pf_recipe:
+                    page.locator("#btn-export-recipe").click()
+                pf_recipe_download = dl_pf_recipe.value
+                pf_recipe_path = pathlib.Path(pf_recipe_download.path())
+                pf_recipe_json = json.loads(pf_recipe_path.read_text(encoding="utf-8"))
+                if pf_recipe_json.get("schema") != "wasmtastic.pixelfoundry-recipe/v0.1" or pf_recipe_json.get("name") != "QA Batch Recipe":
+                    errors.append(f"Pixel Foundry exported recipe unexpected: {pf_recipe_json.get('schema')!r} / {pf_recipe_json.get('name')!r}")
+                bad_recipe_payload = json.dumps(
+                    {
+                        "schema": "wasmtastic.pixelfoundry-recipe/v0.1",
+                        "id": "bad-recipe",
+                        "name": "Bad",
+                        "operations": [{"type": "brightness", "enabled": True, "params": {"value": 999}}],
+                    }
+                ).encode("utf-8")
+                page.locator("#recipe-import").set_input_files(
+                    [{"name": "bad.recipe.json", "mimeType": "application/json", "buffer": bad_recipe_payload}]
+                )
+                for _ in range(60):
+                    if "import failed" in (page.locator("#recipe-status").text_content() or "").lower():
+                        break
+                    page.wait_for_timeout(100)
+                if "import failed" not in (page.locator("#recipe-status").text_content() or "").lower():
+                    errors.append(f"Pixel Foundry did not reject invalid recipe import: {page.locator('#recipe-status').text_content()!r}")
+                if page.locator("#recipe-name").input_value() != "QA Batch Recipe":
+                    errors.append("Pixel Foundry invalid recipe import replaced active recipe")
+                page.locator("[data-saved-delete]").first.click()
+                page.wait_for_timeout(150)
+                if page.locator("#saved-recipe-list .pf-saved-item").count() != 0:
+                    errors.append("Pixel Foundry failed to delete saved recipe")
+                page.locator("#recipe-import").set_input_files(str(pf_recipe_path))
+                for _ in range(60):
+                    if "imported recipe" in (page.locator("#recipe-status").text_content() or "").lower():
+                        break
+                    page.wait_for_timeout(100)
+                if page.locator("#recipe-name").input_value() != "QA Batch Recipe":
+                    errors.append(f"Pixel Foundry recipe import round-trip failed: {page.locator('#recipe-name').input_value()!r}")
+                page.locator("#btn-save-recipe").click()
+                page.wait_for_timeout(150)
+
+                # Batch processing, telemetry, per-image download, ZIP with originals
+                page.locator("#btn-process-batch").click()
+                for _ in range(240):
+                    batch_status = page.locator("#batch-status").text_content() or ""
+                    if "batch complete" in batch_status.lower() or "cancelled" in batch_status.lower():
+                        break
+                    page.wait_for_timeout(150)
+                batch_status = page.locator("#batch-status").text_content() or ""
+                if "Batch complete: 5/5" not in batch_status:
+                    errors.append(f"Pixel Foundry batch did not complete 5/5: {batch_status!r}")
+                if page.locator(".pf-badge-done").count() != 5:
+                    errors.append(f"Pixel Foundry expected 5 done badges, got {page.locator('.pf-badge-done').count()}")
+                tel_throughput = page.locator("#tel-throughput").text_content() or ""
+                tel_compression = page.locator("#tel-compression").text_content() or ""
+                if "img/s" not in tel_throughput:
+                    errors.append(f"Pixel Foundry throughput telemetry missing: {tel_throughput!r}")
+                if "%" not in tel_compression:
+                    errors.append(f"Pixel Foundry compression telemetry missing: {tel_compression!r}")
+                if "5/5 processed" not in (page.locator("#stamp-batch").text_content() or ""):
+                    errors.append(f"Pixel Foundry batch stamp unexpected: {page.locator('#stamp-batch').text_content()!r}")
+                if page.locator(".pf-contact-card a[download]").count() != 5:
+                    errors.append(f"Pixel Foundry per-image download links expected 5, got {page.locator('.pf-contact-card a[download]').count()}")
+                with page.expect_download(timeout=15000) as dl_pf_zip:
+                    page.locator("#btn-download-zip").click()
+                pf_zip_download = dl_pf_zip.value
+                pf_zip_path = pathlib.Path(pf_zip_download.path())
+                with zipfile.ZipFile(pf_zip_path) as zf:
+                    zip_names = zf.namelist()
+                    if len(zip_names) != 10:
+                        errors.append(f"Pixel Foundry ZIP expected 10 entries (5 processed + 5 originals), got {len(zip_names)}: {zip_names}")
+                    expected_originals = {f"originals/{n}" for n in ("studio-product.jpg", "gallery-landscape.jpg", "portrait-card.png", "square-lifestyle.webp", "exif-rotated.jpg")}
+                    actual_originals = {n for n in zip_names if n.startswith("originals/")}
+                    if actual_originals != expected_originals:
+                        errors.append(f"Pixel Foundry ZIP originals mismatch: {sorted(actual_originals)}")
+                    for orig_name in expected_originals:
+                        local_bytes = (pathlib.Path("experiments/pixel-foundry/demo-images") / orig_name.split("/", 1)[1]).read_bytes()
+                        if zf.read(orig_name) != local_bytes:
+                            errors.append(f"Pixel Foundry ZIP original bytes changed for {orig_name}")
+                    processed_names = [n for n in zip_names if n.startswith("processed/")]
+                    if len(processed_names) != 5 or len(set(processed_names)) != 5 or not all(n.endswith(".webp") for n in processed_names):
+                        errors.append(f"Pixel Foundry ZIP processed entries unexpected: {processed_names}")
+                    for pname in processed_names:
+                        raw = zf.read(pname)
+                        if raw[:4] != b"RIFF" or raw[8:12] != b"WEBP":
+                            errors.append(f"Pixel Foundry processed output is not WebP: {pname}")
+                        if b"Exif\x00\x00" in raw or b"http://ns.adobe.com/xap" in raw:
+                            errors.append(f"Pixel Foundry processed output retains metadata markers: {pname}")
+                        im = Image.open(io.BytesIO(raw))
+                        if im.size != (1200, 1200) or im.format != "WEBP":
+                            errors.append(f"Pixel Foundry processed image unexpected geometry/format for {pname}: {im.size} {im.format}")
+                        if len(im.getexif()) != 0:
+                            errors.append(f"Pixel Foundry processed image retains EXIF: {pname}")
+                report["pixelFoundryBatch"] = {
+                    "status": batch_status[:160],
+                    "throughput": tel_throughput[:200],
+                    "compression": tel_compression[:160],
+                    "zipEntries": len(zip_names),
+                    "zipBytes": pf_zip_path.stat().st_size,
+                }
+
+                # Full operation coverage smoke: rotate/flip, crop, resize, pad, Photon tone+sharpen, text + image watermark
+                wm_buf = io.BytesIO()
+                Image.new("RGBA", (60, 24), (163, 59, 42, 220)).save(wm_buf, format="PNG")
+                wm_data_url = "data:image/png;base64," + base64.b64encode(wm_buf.getvalue()).decode("ascii")
+                all_ops_recipe = {
+                    "schema": "wasmtastic.pixelfoundry-recipe/v0.1",
+                    "id": "all-ops-qa",
+                    "name": "All ops QA",
+                    "operations": [
+                        {"type": "exifOrientation", "enabled": True, "params": {}},
+                        {"type": "rotate", "enabled": True, "params": {"degrees": 90, "flipH": True, "flipV": False}},
+                        {"type": "crop", "enabled": True, "params": {"aspectRatio": "free", "width": 400, "height": 300, "anchor": "center"}},
+                        {"type": "resize", "enabled": True, "params": {"width": 320, "height": 240, "preserveAspect": False, "maxOnly": False}},
+                        {"type": "pad", "enabled": True, "params": {"amount": 10, "color": "#ffffff"}},
+                        {"type": "brightness", "enabled": True, "params": {"value": 10}},
+                        {"type": "contrast", "enabled": True, "params": {"value": 15}},
+                        {"type": "saturation", "enabled": True, "params": {"value": -20}},
+                        {"type": "sharpen", "enabled": True, "params": {"amount": 40}},
+                        {"type": "watermarkText", "enabled": True, "params": {"text": "QA", "position": "center", "fontSize": 20, "color": "#ffffff", "opacity": 0.6, "margin": 5}},
+                        {"type": "watermarkImage", "enabled": True, "params": {"imageDataUrl": wm_data_url, "position": "bottom-right", "widthPercent": 20, "opacity": 0.8, "margin": 8}},
+                        {"type": "format", "enabled": True, "params": {"format": "webp", "quality": 70, "background": "#ffffff"}},
+                        {"type": "metadata", "enabled": True, "params": {"strip": True}},
+                    ],
+                }
+                page.locator("#recipe-import").set_input_files(
+                    [{"name": "all-ops.recipe.json", "mimeType": "application/json", "buffer": json.dumps(all_ops_recipe).encode("utf-8")}]
+                )
+                for _ in range(160):
+                    all_ops_cap = page.locator("#output-caption").text_content() or ""
+                    all_ops_st = page.locator("#preview-status").text_content() or ""
+                    if "340×260" in all_ops_cap and "preview ready" in all_ops_st.lower():
+                        break
+                    page.wait_for_timeout(150)
+                all_ops_eng = page.locator("#stat-engines").text_content() or ""
+                all_ops_warn = page.locator("#preview-warnings").text_content() or ""
+                if "340×260" not in (page.locator("#output-caption").text_content() or ""):
+                    errors.append(f"Pixel Foundry all-ops preview geometry unexpected: {page.locator('#output-caption').text_content()!r}")
+                if "4 Photon WASM ops" not in all_ops_eng or "6 native ops" not in all_ops_eng:
+                    errors.append(f"Pixel Foundry all-ops engine accounting unexpected: {all_ops_eng!r}")
+                if "Watermarks are baked" not in all_ops_warn:
+                    errors.append(f"Pixel Foundry all-ops watermark warning missing: {all_ops_warn[:160]!r}")
+                report["pixelFoundryAllOps"] = {
+                    "caption": (page.locator("#output-caption").text_content() or "")[:120],
+                    "engines": all_ops_eng,
+                    "previewStatus": (page.locator("#preview-status").text_content() or "")[:140],
+                }
+
+                # Clear, malformed + oversized rejection, filename collision, cancellation, retry, collision ZIP
+                page.locator("#btn-clear-batch").click()
+                page.wait_for_timeout(150)
+                if page.locator(".pf-contact-card").count() != 0:
+                    errors.append("Pixel Foundry clear batch failed")
+                studio_bytes = pathlib.Path("experiments/pixel-foundry/demo-images/studio-product.jpg").read_bytes()
+                broken_jpg = b"\xff\xd8\xff\xe0" + b"\x00" * 20
+                ihdr_data = struct.pack(">IIBBBBB", 20000, 20000, 8, 2, 0, 0, 0)
+                oversized_png = (
+                    b"\x89PNG\r\n\x1a\n"
+                    + struct.pack(">I", 13)
+                    + b"IHDR"
+                    + ihdr_data
+                    + struct.pack(">I", zlib.crc32(b"IHDR" + ihdr_data) & 0xFFFFFFFF)
+                    + b"\x00\x00\x00\x00IEND\xaeB`\x82"
+                )
+                page.locator("#image-input").set_input_files(
+                    [
+                        {"name": "collision.jpg", "mimeType": "image/jpeg", "buffer": studio_bytes},
+                        {"name": "collision.jpg", "mimeType": "image/jpeg", "buffer": studio_bytes},
+                        {"name": "broken.jpg", "mimeType": "image/jpeg", "buffer": broken_jpg},
+                        {"name": "oversized.png", "mimeType": "image/png", "buffer": oversized_png},
+                    ]
+                )
+                for _ in range(120):
+                    bs = page.locator("#batch-status").text_content() or ""
+                    if "Added 2 images; rejected 2" in bs:
+                        break
+                    page.wait_for_timeout(150)
+                ingest_status = page.locator("#batch-status").text_content() or ""
+                if "Added 2 images; rejected 2" not in ingest_status:
+                    errors.append(f"Pixel Foundry malformed/oversized/collision upload status unexpected: {ingest_status!r}")
+                if "exceed safe limits" not in ingest_status or "Malformed JPEG" not in ingest_status:
+                    errors.append(f"Pixel Foundry rejection reasons missing: {ingest_status!r}")
+                if page.locator(".pf-contact-card").count() != 2:
+                    errors.append(f"Pixel Foundry expected 2 valid collision images, got {page.locator('.pf-contact-card').count()}")
+
+                # Cancellation in the same task before workers can answer
+                page.evaluate(
+                    """() => {
+                      document.getElementById('btn-process-batch').click();
+                      document.getElementById('btn-cancel-batch').click();
+                    }"""
+                )
+                for _ in range(80):
+                    if "cancelled" in (page.locator("#batch-status").text_content() or "").lower():
+                        break
+                    page.wait_for_timeout(100)
+                cancel_status = page.locator("#batch-status").text_content() or ""
+                if "cancelled" not in cancel_status.lower():
+                    errors.append(f"Pixel Foundry cancellation did not report cancelled: {cancel_status!r}")
+                if page.locator(".pf-badge-cancelled").count() != 2:
+                    errors.append(f"Pixel Foundry cancelled items badge count expected 2, got {page.locator('.pf-badge-cancelled').count()}")
+                page.locator("#btn-process-batch").click()
+                for _ in range(160):
+                    if "Batch complete: 2/2" in (page.locator("#batch-status").text_content() or ""):
+                        break
+                    page.wait_for_timeout(150)
+                if "Batch complete: 2/2" not in (page.locator("#batch-status").text_content() or ""):
+                    errors.append(f"Pixel Foundry retry after cancellation did not complete 2/2: {page.locator('#batch-status').text_content()!r}")
+                with page.expect_download(timeout=15000) as dl_pf_collision:
+                    page.locator("#btn-download-zip").click()
+                collision_zip_path = pathlib.Path(dl_pf_collision.value.path())
+                with zipfile.ZipFile(collision_zip_path) as zf:
+                    cnames = zf.namelist()
+                    expected_cnames = {
+                        "processed/collision.webp",
+                        "processed/collision-2.webp",
+                        "originals/collision.jpg",
+                        "originals/collision-2.jpg",
+                    }
+                    if set(cnames) != expected_cnames or len(cnames) != 4:
+                        errors.append(f"Pixel Foundry collision ZIP names unexpected: {cnames}")
+                report["pixelFoundryCancellation"] = {
+                    "cancelStatus": cancel_status[:140],
+                    "collisionZipNames": cnames,
+                }
+
+                # Drag/drop ingestion, benchmark, and experimental AI recipe authoring (intercepted, no auto-run)
+                page.locator("#btn-clear-batch").click()
+                page.wait_for_timeout(150)
+                page.evaluate(
+                    """async () => {
+                      const res = await fetch('/experiments/pixel-foundry/demo-images/gallery-landscape.jpg');
+                      const blob = await res.blob();
+                      const file = new File([blob], 'dropped-gallery.jpg', { type: 'image/jpeg' });
+                      const dt = new DataTransfer();
+                      dt.items.add(file);
+                      const zone = document.getElementById('drop-zone');
+                      zone.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+                      zone.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+                    }"""
+                )
+                for _ in range(120):
+                    if page.locator(".pf-contact-card").count() == 1 and "Preview ready" in (page.locator("#preview-status").text_content() or ""):
+                        break
+                    page.wait_for_timeout(150)
+                if page.locator(".pf-contact-card").count() != 1 or "dropped-gallery.jpg" not in (page.locator("#contact-sheet").text_content() or ""):
+                    errors.append(f"Pixel Foundry drag/drop ingestion failed: cards={page.locator('.pf-contact-card').count()}")
+                page.locator("#btn-run-benchmark").click()
+                for _ in range(160):
+                    bench_text = page.locator("#tel-benchmark").text_content() or ""
+                    if "tone — Photon WASM" in bench_text or "Benchmark failed" in bench_text:
+                        break
+                    page.wait_for_timeout(150)
+                bench_text = page.locator("#tel-benchmark").text_content() or ""
+                if "tone — Photon WASM" not in bench_text or "native filter" not in bench_text or "Lanczos3" not in bench_text:
+                    errors.append(f"Pixel Foundry native vs Photon benchmark unexpected: {bench_text!r}")
+                report["pixelFoundryBenchmark"] = bench_text[:320]
+
+                page.locator(".pf-ai-config summary").click()
+                page.locator("#pf-ai-config #key-input").fill("sk-or-v1-" + "pixelfoundrytest0000")
+                page.locator("#pf-ai-config #save-btn").click()
+                page.wait_for_timeout(150)
+                if "0000" not in (page.locator("#pf-ai-config #fp").text_content() or ""):
+                    errors.append("Pixel Foundry AI session key was not saved")
+                pre_ai_recipe_name = page.locator("#recipe-name").input_value()
+                page.locator("#ai-request").fill("Make a moody 1200px web export with a slight brightness lift and WebP compression")
+                openrouter_bodies.clear()
+                page.locator("#btn-ai-generate").click()
+                for _ in range(120):
+                    if page.locator("#btn-ai-apply").is_enabled():
+                        break
+                    page.wait_for_timeout(150)
+                if not page.locator("#ai-output").is_visible() or "Moody web export" not in (page.locator("#ai-output").text_content() or ""):
+                    errors.append(f"Pixel Foundry AI draft output unexpected: {page.locator('#ai-status').text_content()!r}")
+                if not openrouter_bodies:
+                    errors.append("Pixel Foundry AI generation did not send OpenRouter request")
+                else:
+                    sent_pf = openrouter_bodies[-1]
+                    rf = sent_pf.get("response_format", {})
+                    if rf.get("type") != "json_schema" or rf.get("json_schema", {}).get("name") != "pixel_foundry_recipe":
+                        errors.append(f"Pixel Foundry AI request missing strict pixel_foundry_recipe schema: {rf.get('type')}")
+                    sent_user = ""
+                    for msg in sent_pf.get("messages", []):
+                        if msg.get("role") == "user":
+                            sent_user += str(msg.get("content", ""))
+                    if "moody" not in sent_user.lower():
+                        errors.append("Pixel Foundry AI prompt missing user request")
+                    for forbidden in ("data:image", "base64", "studio-product", "dropped-gallery", "photon_rs", "EXIF"):
+                        if forbidden in sent_user:
+                            errors.append(f"Pixel Foundry AI prompt leaked forbidden image payload token {forbidden!r}")
+                if page.locator("#recipe-name").input_value() != pre_ai_recipe_name:
+                    errors.append(f"Pixel Foundry AI draft was applied without explicit Apply click: {page.locator('#recipe-name').input_value()!r}")
+                if page.locator(".pf-badge-queued").count() != 1:
+                    errors.append("Pixel Foundry AI draft auto-ran the batch instead of waiting for review")
+                page.locator("#btn-ai-apply").click()
+                for _ in range(80):
+                    if page.locator("#recipe-name").input_value() == "Moody web export":
+                        break
+                    page.wait_for_timeout(100)
+                if page.locator("#recipe-name").input_value() != "Moody web export":
+                    errors.append(f"Pixel Foundry AI draft apply failed: {page.locator('#recipe-name').input_value()!r}")
+                if "moody-web-export" not in (page.locator("#recipe-meta").text_content() or "") or "3 ops" not in (page.locator("#recipe-meta").text_content() or ""):
+                    errors.append(f"Pixel Foundry AI applied recipe metadata unexpected: {page.locator('#recipe-meta').text_content()!r}")
+                for _ in range(120):
+                    if "1 Photon WASM op" in (page.locator("#stat-engines").text_content() or "") and "preview ready" in (page.locator("#preview-status").text_content() or "").lower():
+                        break
+                    page.wait_for_timeout(150)
+                if "1 Photon WASM op" not in (page.locator("#stat-engines").text_content() or ""):
+                    errors.append(f"Pixel Foundry AI-applied recipe preview did not use Photon: {page.locator('#stat-engines').text_content()!r}")
+                if page.locator(".pf-badge-queued").count() != 1:
+                    errors.append("Pixel Foundry AI apply unexpectedly ran the batch")
+                report["pixelFoundryAi"] = {
+                    "status": (page.locator("#ai-status").text_content() or "")[:160],
+                    "recipe": page.locator("#recipe-name").input_value(),
+                    "batchUnrun": page.locator(".pf-badge-queued").count() == 1,
+                }
+                pf_external = [u for u in pf_outbound if "openrouter.ai" not in u]
+                if pf_external:
+                    errors.append(f"Pixel Foundry leaked external requests: {pf_external}")
+                report["pixelFoundryExternalRequests"] = pf_external
+
+                # Pixel Foundry accessibility & responsive checks after dynamic content + AI panel are rendered
+                pf_h1 = page.locator("h1").count()
+                if pf_h1 != 1:
+                    errors.append(f"Pixel Foundry expected 1 <h1>, got {pf_h1}")
+                pf_skips = page.evaluate("""() => {
+                  const hs = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).map(h => Number(h.tagName[1]));
+                  const skipped = [];
+                  for (let i = 1; i < hs.length; i++) if (hs[i] > hs[i-1] + 1) skipped.push(`h${hs[i-1]}->h${hs[i]}`);
+                  return skipped;
+                }""")
+                if pf_skips:
+                    errors.append(f"Pixel Foundry skipped heading levels: {pf_skips}")
+                pf_contrast = page.evaluate(CONTRAST_JS)
+                report["pixelFoundryContrastChecked"] = pf_contrast["checked"]
+                if pf_contrast["failures"]:
+                    errors.append(f"Pixel Foundry contrast failures: {pf_contrast['failures'][:8]}")
+                pf_overflows: dict[str, int] = {}
+                for w, h in VIEWPORTS:
+                    page.set_viewport_size({"width": w, "height": h})
+                    page.wait_for_timeout(120)
+                    diff = int(page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"))
+                    pf_overflows[f"{w}x{h}"] = diff
+                    if diff > 1:
+                        errors.append(f"Pixel Foundry horizontal overflow at {w}x{h}: {diff}px")
+                    if w == 390:
+                        bad_targets = page.evaluate("""() => {
+                          const bad = [];
+                          for (const el of document.querySelectorAll('button, input:not([type="hidden"]), select, textarea')) {
+                            if (el.type === 'checkbox' || el.type === 'radio') continue;
+                            const r = el.getBoundingClientRect();
+                            const cs = getComputedStyle(el);
+                            if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || cs.display === 'none') continue;
+                            if (r.height < 43.5) bad.push({ tag: el.tagName, id: el.id, type: el.type, text: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(r.height * 10) / 10 });
+                          }
+                          return bad;
+                        }""")
+                        if bad_targets:
+                            errors.append(f"Pixel Foundry mobile targets < 44px: {bad_targets[:8]}")
+                report["pixelFoundryOverflowPx"] = pf_overflows
                 page.set_viewport_size({"width": 1440, "height": 900})
             except Exception as exc:
                 errors.append(f"Browser verification exception: {type(exc).__name__}: {exc}")

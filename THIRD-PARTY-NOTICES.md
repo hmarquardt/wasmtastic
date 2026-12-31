@@ -17,6 +17,15 @@ packages (packaging under the MIT License; font software under the SIL Open Font
   Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)
 - **IBM Plex Sans** — `@fontsource/ibm-plex-sans` 5.3.1 (files: `ibm-plex-sans-latin-500-normal.woff2`, `ibm-plex-sans-latin-600-normal.woff2`)
   Copyright 2019 IBM Corp. All rights reserved.
+- **Playfair Display** — `@fontsource/playfair-display` 5.3.1 (file: `playfair-display-latin-700-normal.woff2`)
+  Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display)
+
+## Pixel Foundry (WT-003) Runtime Dependencies
+
+The Pixel Foundry build vendors and self-hosts the following third-party runtime asset.
+The full license text is preserved in `third_party/licenses/`:
+
+- **Photon** `@silvia-odwyer/photon@0.3.3` (Rust/WASM image processing library): Apache-2.0 — `third_party/licenses/photon-LICENSE.txt`. Self-hosted as `assets/lib/photon/photon_rs.js` and `assets/lib/photon/photon_rs_bg.wasm` (no CDN).
 
 ## Local Audit Desk (WT-002) Runtime Dependencies
 

@@ -4,6 +4,8 @@
 Cards:
   - site/assets/og-wasmtastic.png   (Direction C — scientific instrumentation editorial portal)
   - site/assets/og-agentforge.png   (Direction B1 — Reconcile // Ledger broadsheet)
+  - site/assets/og-localauditdesk.png (Direction D — Local Audit Desk)
+  - site/assets/og-pixelfoundry.png (WT-003 — analog darkroom / print studio)
 """
 
 from __future__ import annotations
@@ -298,10 +300,111 @@ def generate_local_audit_card() -> None:
     print(f"Wrote {out} ({img.size[0]}x{img.size[1]}, {out.stat().st_size // 1024} KB)")
 
 
+def generate_pixel_foundry_card() -> None:
+    out = ASSETS / "og-pixelfoundry.png"
+    pf_black = (26, 23, 20)
+    pf_panel = (36, 32, 27)
+    pf_cream = (241, 233, 218)
+    pf_sheet = (248, 243, 232)
+    pf_paper = (231, 220, 200)
+    pf_ink = (42, 35, 28)
+    pf_muted = (124, 106, 84)
+    pf_oxide = (163, 59, 42)
+    pf_brass = (176, 141, 87)
+    pf_brass_light = (216, 181, 126)
+    pf_line = (58, 51, 43)
+
+    img = Image.new("RGB", (W, H), pf_black)
+    draw = ImageDraw.Draw(img)
+
+    # Masthead strip
+    draw.rectangle([0, 0, W, 10], fill=pf_oxide)
+    draw.text((52, 42), "WASM//TASTIC  ·  WT-003  ·  PUBLIC ALPHA", fill=pf_brass_light, font=font(15, mono=True))
+    draw.text((W - 340, 42), "IMAGE // BATCH STUDIO", fill=pf_brass_light, font=font(15, mono=True))
+
+    # Headline
+    draw.text((50, 88), "Pixel", fill=pf_cream, font=serif(104, bold=True))
+    draw.text((50, 196), "Foundry", fill=pf_cream, font=serif(104, bold=True))
+    draw.line([(52, 322), (600, 322)], fill=pf_brass, width=2)
+    draw.text((52, 342), "Build a recipe once.", fill=pf_cream, font=serif(31, bold=True))
+    draw.text((52, 382), "Process hundreds locally.", fill=pf_cream, font=serif(31, bold=True))
+    draw.text((52, 430), "Photon WASM filters + native decode, geometry,", fill=(214, 201, 180), font=font(20, bold=False))
+    draw.text((52, 458), "watermarks and export. Zero image uploads.", fill=(214, 201, 180), font=font(20, bold=False))
+
+    # Instrument chips
+    chips = ["PHOTON 0.3.3 WASM", "0 B IMAGE EGRESS", "PORTABLE JSON RECIPES"]
+    x = 52
+    for chip in chips:
+        tw = draw.textlength(chip, font=font(13, mono=True))
+        draw.rectangle([x, 502, x + tw + 20, 532], fill=pf_panel, outline=pf_line, width=1)
+        draw.text((x + 10, 510), chip, fill=pf_brass_light, font=font(13, mono=True))
+        x += tw + 28
+    draw.line([(52, 562), (700, 562)], fill=pf_line, width=2)
+    draw.text((52, 578), "ELASTIC BANANA  /  DARKROOM & PRINT STUDIO", fill=pf_brass, font=font(14, mono=True))
+
+    # Right contact sheet
+    sx, sy, sw, sh = 742, 76, 408, 502
+    draw.rectangle([sx, sy, sx + sw, sy + sh], fill=pf_sheet, outline=pf_cream, width=2)
+    draw.rectangle([sx, sy, sx + sw, sy + 36], fill=pf_paper)
+    draw.text((sx + 14, sy + 9), "CONTACT SHEET  /  RECIPE 01", fill=pf_ink, font=font(13, mono=True))
+    draw.text((sx + sw - 96, sy + 9), "10 FRAMES", fill=pf_oxide, font=font(13, mono=True))
+
+    frames = [
+        ("STUDIO PRODUCT", "1200×900 · JPG", (203, 183, 148), "bottle"),
+        ("GALLERY LANDSCAPE", "1600×1067 · JPG", (181, 158, 128), "hills"),
+        ("PORTRAIT CARD", "900×1200 · PNG", (236, 224, 202), "card"),
+        ("LIFESTYLE", "800×800 · WEBP", (42, 50, 46), "bars"),
+        ("EXIF ROTATION 6", "640×420 · JPG", (214, 192, 160), "rotate"),
+        ("OUTPUT WEBP · Q82", "64% SMALLER", (176, 141, 87), "check"),
+    ]
+    fw, fh = 120, 130
+    for i, (label, meta, base, kind) in enumerate(frames):
+        col = i % 3
+        row = i // 3
+        fx = sx + 14 + col * (fw + 15)
+        fy = sy + 54 + row * (fh + 58)
+        # thumb well
+        draw.rectangle([fx, fy, fx + fw, fy + fh - 34], fill=base, outline=pf_line, width=1)
+        cx = fx + fw // 2
+        cy = fy + (fh - 34) // 2
+        if kind == "bottle":
+            draw.rectangle([cx - 10, cy - 26, cx + 10, cy + 36], fill=(42, 60, 48))
+            draw.rectangle([cx - 4, cy - 36, cx + 4, cy - 26], fill=(42, 60, 48))
+            draw.rectangle([cx - 6, cy - 40, cx + 6, cy - 34], fill=pf_brass)
+            draw.rectangle([cx - 13, cy - 12, cx + 13, cy + 10], fill=(226, 210, 176))
+        elif kind == "hills":
+            draw.ellipse([fx + 76, fy + 12, fx + 98, fy + 34], fill=(239, 205, 156))
+            draw.polygon([(fx, fy + 80), (fx + 40, fy + 44), (fx + 80, fy + 70), (fx + fw, fy + 38), (fx + fw, fy + 96), (fx, fy + 96)], fill=(88, 76, 67))
+            draw.polygon([(fx, fy + 92), (fx + 52, fy + 62), (fx + 100, fy + 86), (fx + fw, fy + 70), (fx + fw, fy + 96), (fx, fy + 96)], fill=(42, 48, 42))
+        elif kind == "card":
+            draw.rounded_rectangle([fx + 22, fy + 8, fx + fw - 22, fy + 86], radius=6, fill=(236, 224, 202), outline=pf_oxide, width=2)
+            draw.ellipse([cx - 16, cy - 26, cx + 16, cy + 6], fill=pf_brass)
+            draw.polygon([(cx - 24, cy + 28), (cx, cy + 2), (cx + 24, cy + 28)], fill=(42, 49, 42))
+        elif kind == "bars":
+            for j in range(4):
+                draw.rectangle([fx + 20 + j * 22, fy + 20 + (j % 2) * 12, fx + 36 + j * 22, fy + 82], fill=[pf_oxide, pf_brass, pf_cream, pf_cream][j])
+        elif kind == "rotate":
+            draw.rectangle([fx + 18, fy + 30, fx + 102, fy + 68], fill=(200, 140, 90), outline=(34, 27, 21), width=2)
+            draw.rectangle([fx + 28, fy + 40, fx + 62, fy + 58], fill=pf_oxide)
+            draw.arc([fx + 74, fy + 12, fx + 106, fy + 44], 200, 80, fill=pf_oxide, width=3)
+        elif kind == "check":
+            draw.rectangle([fx + 16, fy + 10, fx + fw - 16, fy + 86], fill=(214, 195, 163), outline=pf_line, width=1)
+            draw.line([(fx + 36, fy + 46), (fx + 54, fy + 64), (fx + 86, fy + 28)], fill=(47, 93, 69), width=5)
+
+        draw.text((fx, fy + fh - 28), label, fill=pf_ink, font=font(10, mono=True))
+        draw.text((fx, fy + fh - 15), meta, fill=pf_muted, font=font(9, mono=True))
+
+    draw.text((sx + 14, sy + sh - 26), "SYNTHETIC DEMO FRAMES  ·  0 B UPLOADED", fill=pf_muted, font=font(11, mono=True))
+
+    img.save(out, format="PNG", optimize=True)
+    print(f"Wrote {out} ({img.size[0]}x{img.size[1]}, {out.stat().st_size // 1024} KB)")
+
+
 def main() -> None:
     generate_wasmtastic_card()
     generate_agentforge_card()
     generate_local_audit_card()
+    generate_pixel_foundry_card()
 
 
 if __name__ == "__main__":

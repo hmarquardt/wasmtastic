@@ -19,6 +19,13 @@ test('repository experiment manifests pass schema validation', () => {
   assert.equal(lad.catalogNo, 'WT-002');
   assert.equal(lad.path, '/experiments/local-audit-desk/');
   assert.equal(lad.status, 'alpha');
+  const pf = registry.experiments.find((e) => e.slug === 'pixel-foundry');
+  assert.ok(pf, 'pixel-foundry manifest must exist');
+  assert.equal(pf.catalogNo, 'WT-003');
+  assert.equal(pf.path, '/experiments/pixel-foundry/');
+  assert.equal(pf.status, 'alpha');
+  assert.equal(pf.capabilities.wasm, true);
+  assert.equal(pf.privacy.aiAuthoringOptional, true);
 });
 
 test('validateManifest rejects mismatched path and missing fields', () => {

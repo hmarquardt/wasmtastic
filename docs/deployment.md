@@ -9,7 +9,7 @@ WASMtastic is an experimental personal project. Routine improvements, bug fixes,
 | Environment | Worker Name | Config | Public URL | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Preview** | `wasmtastic-preview` | `wrangler.preview.json` | `https://wasmtastic-preview.hmarquardt.workers.dev/` | Active through `.github/workflows/preview.yml` on `main` |
-| **Production** | `wasmtastic` | `wrangler.json` | `https://wasmtastic.elasticbanana.com/` (apex; `www` 308 → apex) | **Active public alpha** — WT-001 AgentForge + WT-002 Local Audit Desk, released through `.github/workflows/production.yml` |
+| **Production** | `wasmtastic` | `wrangler.json` | `https://wasmtastic.elasticbanana.com/` (apex; `www` 308 → apex) | **Active public alpha** — WT-001 AgentForge + WT-002 Local Audit Desk + WT-003 Pixel Foundry, released through `.github/workflows/production.yml` |
 
 Both Workers share `worker/index.mjs` but use separate configs, separate assets (`dist-preview/` vs. `dist/`), separate Worker names, and separate CI workflows. Preview has no routes, no Custom Domains, `workers_dev` only, `noindex, nofollow`, zero analytics, and no production bindings. Production has `workers_dev: false`, `preview_urls: false`, and no `routes`, `custom_domains`, or `account_id` in `wrangler.json`.
 
@@ -144,7 +144,7 @@ python3 tools/web_standard_check.py check-build \
   --origin https://wasmtastic.elasticbanana.com \
   --analytics-site-id "$CFLAB_ANALYTICS_SITE_ID" \
   --project-dir /Users/hmarquardt/wasmtastic \
-  --browser --routes /,/experiments/agentforge/,/runtime/ai-config/
+  --browser --routes /,/experiments/agentforge/,/runtime/ai-config/,/experiments/local-audit-desk/,/experiments/pixel-foundry/
 ```
 
 ## 6. Rollback Procedures (Non-Destructive)
