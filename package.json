@@ -19,10 +19,12 @@
     "dry-run:production": "npx wrangler deploy --dry-run --config wrangler.json --outdir .wrangler/dry-run-production"
   },
   "devDependencies": {
+    "@duckdb/duckdb-wasm": "1.29.0",
     "@fontsource/archivo": "^5.2.8",
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@fontsource/space-mono": "^5.2.9",
     "@fontsource/syne": "^5.2.7",
+    "esbuild": "0.28.2",
     "wabt": "^1.0.39",
     "wrangler": "4.156.0"
   },

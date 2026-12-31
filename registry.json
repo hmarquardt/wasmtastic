@@ -25,6 +25,31 @@
       "identity": {
         "themeSummary": "Direction B1 broadsheet financial instrument (#FBFAF5 newsprint, #1B4D2E forest ledger)"
       }
+    },
+    {
+      "slug": "local-audit-desk",
+      "catalogNo": "WT-002",
+      "title": "Local Audit Desk — Data // Workbench",
+      "tagline": "Describe the analysis. Generate the SQL. Own the workflow. Run it against fresh business data locally in your browser.",
+      "lane": "automation",
+      "status": "alpha",
+      "path": "/experiments/local-audit-desk/",
+      "sideA": "DuckDB-Wasm SQL workbench in an isolated Web Worker (CSV, JSON, Parquet; zero uploads)",
+      "sideB": "Optional BYOK OpenRouter natural-language SQL drafting into portable audit workflows",
+      "capabilities": {
+        "wasm": true,
+        "simd": false,
+        "threads": false,
+        "webgpu": false,
+        "crossOriginIsolation": false
+      },
+      "privacy": {
+        "executionEgress": "Zero business data uploaded; self-hosted DuckDB-Wasm runtime and schema-only AI authoring by default",
+        "aiAuthoringOptional": true
+      },
+      "identity": {
+        "themeSummary": "Direction D midnight-blue analytical terminal (#07111A midnight, #7ECBD8 desaturated cyan, #E6B45E warm amber)"
+      }
     }
   ]
 }

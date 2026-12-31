@@ -9,9 +9,12 @@
  * on /runtime/ai-config/ and /404.html.
  */
 import { execSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { build as esbuild } from 'esbuild';
 import { buildRegistry } from './build-registry.mjs';
 import { compileAgentForgeWasm } from './build-wasm.mjs';
 
@@ -60,6 +63,84 @@ if (errors.length > 0) {
   process.exit(1);
 }
 fs.writeFileSync(path.join(ROOT, 'registry.json'), JSON.stringify(registry, null, 2) + '\n', 'utf8');
+
+
+const WORKERS_ASSET_LIMIT_BYTES = 25 * 1024 * 1024;
+
+async function buildLocalAuditVendor(outDir) {
+  const duckDir = path.join(ROOT, 'node_modules', '@duckdb', 'duckdb-wasm', 'dist');
+  const vendorOut = path.join(outDir, 'assets', 'lib', 'duckdb');
+  fs.mkdirSync(vendorOut, { recursive: true });
+  const bundleOut = path.join(vendorOut, 'duckdb-browser.mjs');
+  await esbuild({
+    entryPoints: [path.join(duckDir, 'duckdb-browser.mjs')],
+    bundle: true,
+    format: 'esm',
+    minify: true,
+    platform: 'browser',
+    target: ['es2020'],
+    legalComments: 'none',
+    outfile: bundleOut,
+    logLevel: 'silent',
+  });
+  const workerOut = path.join(vendorOut, 'duckdb-browser-eh.worker.js');
+  fs.copyFileSync(path.join(duckDir, 'duckdb-browser-eh.worker.js'), workerOut);
+  const wasm = fs.readFileSync(path.join(duckDir, 'duckdb-eh.wasm'));
+  const wasmGz = zlib.gzipSync(wasm, { level: 9 });
+  const gzOut = path.join(vendorOut, 'duckdb-eh.wasm.gz');
+  fs.writeFileSync(gzOut, wasmGz);
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules', '@duckdb', 'duckdb-wasm', 'package.json'), 'utf8'));
+  const extensions = [
+    {
+      name: 'parquet',
+      source: 'vendor/duckdb-extensions/parquet.duckdb_extension.wasm.gz',
+      sha256: 'e24fb2953c6a80e32d17fa3921f90f1f05ccbfa40f382e77702c1e6af9b79479',
+    },
+    {
+      name: 'json',
+      source: 'vendor/duckdb-extensions/json.duckdb_extension.wasm.gz',
+      sha256: '84958e8b52814ff0035dfcb208dbac80d99d30e582c668090879d3b814c571e4',
+    },
+  ];
+  const extOut = path.join(vendorOut, 'extensions');
+  fs.mkdirSync(extOut, { recursive: true });
+  const extensionManifest = {};
+  for (const ext of extensions) {
+    const compressed = fs.readFileSync(path.join(ROOT, ext.source));
+    const raw = zlib.gunzipSync(compressed);
+    const digest = crypto.createHash('sha256').update(raw).digest('hex');
+    if (digest !== ext.sha256) {
+      throw new Error(`DuckDB extension checksum mismatch for ${ext.name}: ${digest}`);
+    }
+    const extFile = path.join(extOut, `${ext.name}.duckdb_extension.wasm`);
+    fs.writeFileSync(extFile, raw);
+    extensionManifest[ext.name] = { bytes: raw.byteLength, sha256: digest, license: 'MIT' };
+  }
+  const manifest = {
+    package: '@duckdb/duckdb-wasm',
+    version: pkg.version,
+    license: pkg.license,
+    assets: {
+      'duckdb-browser.mjs': fs.statSync(bundleOut).size,
+      'duckdb-browser-eh.worker.js': fs.statSync(workerOut).size,
+      'duckdb-eh.wasm.gz': wasmGz.byteLength,
+    },
+    wasmDecodedBytes: wasm.byteLength,
+    wasmCompressedBytes: wasmGz.byteLength,
+    compression: 'gzip',
+    extensions: extensionManifest,
+  };
+  fs.writeFileSync(path.join(vendorOut, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  for (const file of [bundleOut, workerOut, gzOut, path.join(extOut, 'parquet.duckdb_extension.wasm'), path.join(extOut, 'json.duckdb_extension.wasm')]) {
+    const size = fs.statSync(file).size;
+    if (size > WORKERS_ASSET_LIMIT_BYTES) {
+      throw new Error(`Local Audit Desk vendor asset exceeds Cloudflare Workers 25 MiB limit: ${path.basename(file)} (${size} bytes)`);
+    }
+  }
+  console.log(
+    `DuckDB-Wasm ${pkg.version} vendored: wasm ${wasm.byteLength} B decoded / ${wasmGz.byteLength} B gzip, worker ${fs.statSync(workerOut).size} B, browser bundle ${fs.statSync(bundleOut).size} B`,
+  );
+}
 
 // 2. Clean target dir
 fs.rmSync(outDir, { recursive: true, force: true });
@@ -142,6 +223,7 @@ fs.copyFileSync(path.join(ROOT, 'packages/shell-bar/src/index.js'), path.join(li
 fs.copyFileSync(path.join(ROOT, 'packages/shell-bar/src/shell-bar.css'), path.join(libOut, 'shell-bar.css'));
 fs.copyFileSync(path.join(ROOT, 'packages/telemetry/src/index.js'), path.join(libOut, 'telemetry.js'));
 copyDir(path.join(ROOT, 'packages/ai-runtime/src'), path.join(libOut, 'ai-runtime'));
+await buildLocalAuditVendor(outDir);
 
 // 5b. Compile AgentForge WASM kernel and copy experiment static bundle
 await compileAgentForgeWasm();
@@ -149,6 +231,11 @@ const afOut = path.join(outDir, 'experiments', 'agentforge');
 copyDir(path.join(ROOT, 'experiments', 'agentforge'), afOut);
 // Remove WAT source from deployed static output (ship binary + runtime JS only)
 fs.rmSync(path.join(afOut, 'wasm', 'reconcile_core.wat'), { force: true });
+
+const ladSrc = path.join(ROOT, 'experiments', 'local-audit-desk');
+if (fs.existsSync(ladSrc)) {
+  copyDir(ladSrc, path.join(outDir, 'experiments', 'local-audit-desk'));
+}
 
 // 5c. Environment-specific HTML, analytics, robots, sitemap
 const ANALYTICS_TAG = (siteId) =>
@@ -167,17 +254,19 @@ if (isProduction) {
   const htmlFiles = [
     'index.html',
     'experiments/agentforge/index.html',
+    'experiments/local-audit-desk/index.html',
     'runtime/ai-config/index.html',
   ];
   for (const rel of htmlFiles) {
     const full = path.join(outDir, rel);
+    if (!fs.existsSync(full)) continue;
     let html = fs.readFileSync(full, 'utf8');
-    const indexable = rel === 'index.html' || rel === 'experiments/agentforge/index.html';
+    const indexable = rel === 'index.html' || rel === 'experiments/agentforge/index.html' || rel === 'experiments/local-audit-desk/index.html';
     if (indexable) {
       html = stripNoindexMeta(html);
       html = html.replace(
-        '<span>Preview environment &middot; noindex &middot; Zero analytics</span>',
-        '<span>Public alpha &middot; Production &middot; CFLab Analytics</span>',
+        'Preview environment &middot; noindex &middot; Zero analytics',
+        'Public alpha &middot; Production &middot; CFLab Analytics',
       );
     }
     html = injectAnalytics(html, analyticsSiteId);

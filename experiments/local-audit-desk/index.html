@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0B1622" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Local Audit Desk — Data // Workbench | WASM//TASTIC</title>
+  <meta name="description" content="Public alpha: private browser-native SQL workbench powered by DuckDB-Wasm. Import CSV, JSON and Parquet locally, generate portable SQL workflows, and replay analyses without uploads or per-run AI cost." />
+  <link rel="canonical" href="https://wasmtastic.elasticbanana.com/experiments/local-audit-desk/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%230B1622%22%2F%3E%3Cpath%20d%3D%22M7%2022V10h3v12H7zm6%200V14h3v8h-3zm6%200V7h3v15h-3zm4%200v-6h2v6h-2z%22%20fill%3D%22%237ECBD8%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%2224%22%20width%3D%2222%22%20height%3D%222%22%20fill%3D%22%23E6B45E%22%2F%3E%3C%2Fsvg%3E" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="WASM//TASTIC" />
+  <meta property="og:title" content="Local Audit Desk — Data // Workbench | WASM//TASTIC" />
+  <meta property="og:description" content="Public alpha: private browser-native SQL workbench powered by DuckDB-Wasm. Import CSV, JSON and Parquet locally, generate portable SQL workflows, and replay analyses without uploads or per-run AI cost." />
+  <meta property="og:url" content="https://wasmtastic.elasticbanana.com/experiments/local-audit-desk/" />
+  <meta property="og:image" content="https://wasmtastic.elasticbanana.com/assets/og-localauditdesk.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WASM//TASTIC — Local Audit Desk SQL workbench" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Local Audit Desk — Data // Workbench | WASM//TASTIC" />
+  <meta name="twitter:description" content="Public alpha: private browser-native SQL workbench powered by DuckDB-Wasm. Import CSV, JSON and Parquet locally, generate portable SQL workflows, and replay analyses without uploads or per-run AI cost." />
+  <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-localauditdesk.png" />
+  <meta name="twitter:image:alt" content="WASM//TASTIC — Local Audit Desk SQL workbench" />
+
+  <link rel="stylesheet" href="/experiments/local-audit-desk/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <wt-shell-bar parent-href="/" lab="WT-002 · Local Audit Desk" egress="EXECUTION: 0 B UPLOADED"></wt-shell-bar>
+
+  <header class="lad-masthead">
+    <div class="lad-wrap lad-masthead-inner">
+      <div>
+        <p class="lad-kicker mono">WT-002 &middot; Public alpha &middot; Local data workbench</p>
+        <h1>Local Audit Desk</h1>
+        <p class="lad-subtitle">
+          Describe the analysis. Generate the SQL. Own the workflow.
+          Run it against fresh business data whenever you need it &mdash; locally in your browser.
+        </p>
+      </div>
+      <div class="lad-stamp mono" aria-label="Execution boundary summary">
+        <span>Database server</span>
+        <strong>None</strong>
+        <span>Data uploaded</span>
+        <strong>0 B</strong>
+        <span id="initial-kind">DuckDB-Wasm &middot; Worker</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="lad-wrap">
+    <p class="lad-engine-status mono" id="engine-status" role="status" aria-live="polite">Loading local DuckDB-Wasm engine…</p>
+
+    <!-- 01 Ingestion -->
+    <section class="lad-sheet" aria-labelledby="ingest-title">
+      <div class="lad-sheet-head">
+        <span class="lad-step mono">01</span>
+        <h2 id="ingest-title">Local data ingestion &amp; profiling</h2>
+        <div class="lad-btn-row">
+          <button type="button" class="lad-btn lad-btn-primary" id="btn-load-demo">Load demo workspace</button>
+        </div>
+      </div>
+      <p class="lad-intro">
+        Import CSV, JSON or Parquet files from your machine. Files stay in this tab inside an isolated Web Worker.
+        Demo datasets are synthetic and loaded automatically so examples work immediately.
+      </p>
+      <div class="lad-ingest-grid">
+        <div class="lad-drop-zone" id="drop-zone" aria-label="Drop CSV, JSON or Parquet files here">
+          <p class="lad-drop-title">Drop files here or choose from disk</p>
+          <p class="lad-drop-copy">CSV &middot; JSON &middot; Parquet &middot; multiple files supported. Files are parsed locally, never uploaded.</p>
+          <label class="lad-file-btn" for="file-input">
+            Choose data files
+            <input type="file" id="file-input" multiple accept=".csv,.json,.ndjson,.jsonl,.parquet,text/csv,application/json" />
+          </label>
+        </div>
+        <div class="lad-dataset-panel">
+          <div class="lad-panel-head">
+            <h3>Imported datasets</h3>
+            <span class="lad-count mono" id="dataset-count">0</span>
+          </div>
+          <p class="lad-status" id="dataset-status" role="status" aria-live="polite">Waiting for engine…</p>
+          <div id="dataset-list" class="lad-dataset-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 SQL workbench & repeatable workflows -->
+    <section class="lad-sheet" aria-labelledby="workbench-title">
+      <div class="lad-sheet-head">
+        <span class="lad-step mono">02</span>
+        <h2 id="workbench-title">SQL workbench &amp; repeatable workflows</h2>
+      </div>
+      <div class="lad-workbench-grid">
+        <div class="lad-editor-col">
+          <label class="lad-label" for="sql-editor">DuckDB SQL</label>
+          <textarea id="sql-editor" class="lad-sql-editor" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+          <div class="lad-btn-row lad-editor-actions">
+            <button type="button" class="lad-btn lad-btn-primary" id="btn-run-sql">Run SQL</button>
+            <button type="button" class="lad-btn" id="btn-clear-sql">Clear editor</button>
+            <span class="lad-hint mono">Ctrl/Cmd + Enter to run</span>
+          </div>
+          <p class="lad-status" id="query-status" role="status" aria-live="polite">Engine not ready.</p>
+
+          <div class="lad-history-card">
+            <div class="lad-panel-head">
+              <h3>Session query history</h3>
+              <span class="lad-count mono" id="history-count">0</span>
+            </div>
+            <div id="history-list" class="lad-history-list"></div>
+          </div>
+        </div>
+
+        <div class="lad-side-col">
+          <div class="lad-side-card">
+            <h3>Example analyses</h3>
+            <p class="lad-card-note">Ready-to-run DuckDB queries using the synthetic demo workspace &mdash; joins, aggregations and window functions.</p>
+            <div id="example-list" class="lad-example-list"></div>
+          </div>
+
+          <div class="lad-side-card">
+            <h3>Saved workflows</h3>
+            <p class="lad-card-note">Portable SQL recipes declare required datasets and schemas. Export to JSON, import later, validate replacement data, and replay with zero AI cost.</p>
+            <div class="lad-save-row">
+              <label class="lad-label" for="workflow-name">Recipe name</label>
+              <input type="text" id="workflow-name" maxlength="120" placeholder="e.g. Monthly margin review" />
+              <button type="button" class="lad-btn" id="btn-save-workflow">Save current SQL</button>
+            </div>
+            <div class="lad-btn-row">
+              <label class="lad-file-btn" for="workflow-import">
+                Import workflow JSON
+                <input type="file" id="workflow-import" accept=".json,application/json" />
+              </label>
+              <button type="button" class="lad-btn" id="btn-export-recipes">Export saved recipes</button>
+            </div>
+            <p class="lad-status" id="workflow-status" role="status" aria-live="polite"></p>
+            <div id="workflow-list" class="lad-workflow-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 Results -->
+    <section class="lad-sheet" aria-labelledby="results-title">
+      <div class="lad-sheet-head">
+        <span class="lad-step mono">03</span>
+        <h2 id="results-title">Query results</h2>
+        <div class="lad-btn-row">
+          <button type="button" class="lad-btn" id="btn-export-csv" disabled>Export CSV</button>
+          <button type="button" class="lad-btn" id="btn-export-parquet" disabled>Export Parquet</button>
+        </div>
+      </div>
+      <p class="lad-status mono" id="results-meta" role="status" aria-live="polite">Run a query to see results.</p>
+      <div class="lad-results-controls" id="results-controls" hidden>
+        <div class="lad-pager">
+          <button type="button" class="lad-btn lad-btn-small" id="page-prev">Previous</button>
+          <span class="mono" id="page-info">Page 1</span>
+          <button type="button" class="lad-btn lad-btn-small" id="page-next">Next</button>
+        </div>
+        <label class="lad-inline-label" for="page-size">Rows per page
+          <select id="page-size">
+            <option value="10">10</option>
+            <option value="25" selected>25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+      </div>
+      <div class="lad-table-wrap" role="region" aria-label="Query result table" tabindex="0">
+        <table class="lad-results-table" id="results-table">
+          <thead id="results-head"></thead>
+          <tbody id="results-body"><tr><td class="lad-empty-cell">No query results yet. Run an example or write SQL above.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 04 AI authoring -->
+    <section class="lad-sheet" aria-labelledby="ai-title">
+      <div class="lad-sheet-head">
+        <span class="lad-step mono">04</span>
+        <h2 id="ai-title">AI SQL authoring <span class="lad-experimental">experimental</span></h2>
+      </div>
+      <p class="lad-intro">
+        Optional BYOK OpenRouter authoring reuses the shared <code>@wasmtastic/ai-runtime</code>.
+        By default it sends only dataset names, column names/types and your question &mdash; never business records.
+        Manual SQL above works completely without AI configuration. Generated SQL is never executed until you explicitly approve it.
+      </p>
+      <div class="lad-ai-grid">
+        <div>
+          <details class="lad-ai-config">
+            <summary>OpenRouter configuration (session-scoped &middot; experimental &middot; not live-verified)</summary>
+            <wt-ai-config id="lad-ai-config" lab="local-audit-desk"></wt-ai-config>
+          </details>
+          <label class="lad-label" for="ai-question">Question about your data</label>
+          <textarea id="ai-question" rows="3" placeholder="e.g. Show monthly gross margin by region and rank the top customers by revenue"></textarea>
+          <label class="lad-checkbox" for="ai-include-samples">
+            <input type="checkbox" id="ai-include-samples" />
+            <span>Include up to 3 sample rows per dataset in the AI prompt (off by default; may include business data)</span>
+          </label>
+          <div class="lad-btn-row">
+            <button type="button" class="lad-btn lad-btn-primary" id="btn-ai-generate">Generate SQL draft</button>
+          </div>
+          <p class="lad-status" id="ai-status" role="status" aria-live="polite">Configure a session key only if you want AI drafting. Manual SQL is unaffected.</p>
+          <div id="ai-output" class="lad-ai-output" hidden>
+            <h3>Approach explanation</h3>
+            <p id="ai-explanation"></p>
+            <label class="lad-label" for="ai-draft-sql">Generated SQL draft (review before approving)</label>
+            <textarea id="ai-draft-sql" class="lad-sql-editor" rows="7" spellcheck="false"></textarea>
+            <div class="lad-btn-row">
+              <button type="button" class="lad-btn lad-btn-primary" id="btn-ai-approve-run" disabled>Approve &amp; run generated SQL</button>
+            </div>
+            <p class="lad-status mono" id="ai-cost"></p>
+          </div>
+        </div>
+        <aside class="lad-side-card">
+          <h3>Privacy default</h3>
+          <ul class="lad-list">
+            <li>Prompt context: schema metadata only (table names, column names, types).</li>
+            <li>Rows, invoices, customer names and values are excluded unless you opt in above.</li>
+            <li>No AI call is made until you click <strong>Generate SQL draft</strong>.</li>
+            <li>No generated SQL executes until you click <strong>Approve &amp; run</strong>.</li>
+            <li>API keys stay session-only in this browser tab via <code>@wasmtastic/ai-runtime</code>.</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 05 Telemetry & boundary -->
+    <section class="lad-sheet" aria-labelledby="telemetry-title">
+      <div class="lad-sheet-head">
+        <span class="lad-step mono">05</span>
+        <h2 id="telemetry-title">Measurement &amp; network boundary</h2>
+        <div class="lad-btn-row">
+          <button type="button" class="lad-btn" id="btn-run-benchmark" disabled>Measure query latency (5 runs)</button>
+        </div>
+      </div>
+      <div class="lad-telemetry-grid">
+        <dl class="lad-telemetry-list mono">
+          <div><dt>Engine</dt><dd id="tel-engine">initializing</dd></div>
+          <div><dt>Initialization</dt><dd id="tel-init">—</dd></div>
+          <div><dt>Runtime assets</dt><dd id="tel-assets">—</dd></div>
+          <div><dt>Last query</dt><dd id="tel-query">—</dd></div>
+          <div><dt>Query benchmark</dt><dd id="tel-benchmark">—</dd></div>
+          <div><dt>Memory</dt><dd id="tel-memory">—</dd></div>
+          <div><dt>Worker egress</dt><dd id="tel-egress">0 external requests allowed</dd></div>
+        </dl>
+        <aside class="lad-side-card">
+          <h3>Honest instrumentation notes</h3>
+          <ul class="lad-list">
+            <li>DuckDB-Wasm runs in a dedicated Web Worker; all data files are registered in memory locally.</li>
+            <li>The Worker rejects external <code>fetch</code>/XHR/WebSocket/EventSource calls; only two pinned self-hosted DuckDB extensions (parquet, json) are allowlisted from our own origin.</li>
+            <li>SQL policy blocks remote URLs and extension loading; the worker boundary is the enforcement layer.</li>
+            <li>Memory reports DuckDB engine memory where available plus Chromium JS heap when exposed; exact WASM linear memory is not exposed by DuckDB-Wasm.</li>
+            <li>Measurements are local to your device and browser; no synthetic baseline comparisons are manufactured.</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lad-foot">
+    <div class="lad-wrap lad-foot-inner">
+      <span><strong>Local Audit Desk</strong> &middot; WT-002 &middot; Public alpha &middot; Synthetic demo datasets</span>
+      <div class="lad-foot-links">
+        <a href="/experiments/local-audit-desk/">Permalink</a>
+        <a href="/">Return to WASM//TASTIC</a>
+      </div>
+      <span class="lad-preview-note">Preview environment &middot; noindex &middot; Zero analytics</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/experiments/local-audit-desk/app.js"></script>
+</body>
+</html>

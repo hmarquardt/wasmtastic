@@ -1,0 +1,86 @@
+[
+  {
+    "customer_id": "C001",
+    "loyalty_tier": "Gold",
+    "acquisition_channel": "Referral",
+    "churn_risk_score": 10,
+    "last_contact_date": "2025-12-28"
+  },
+  {
+    "customer_id": "C002",
+    "loyalty_tier": "Bronze",
+    "acquisition_channel": "Website",
+    "churn_risk_score": 27,
+    "last_contact_date": "2025-12-19"
+  },
+  {
+    "customer_id": "C003",
+    "loyalty_tier": "Silver",
+    "acquisition_channel": "Event",
+    "churn_risk_score": 44,
+    "last_contact_date": "2025-12-10"
+  },
+  {
+    "customer_id": "C004",
+    "loyalty_tier": "Bronze",
+    "acquisition_channel": "Partner",
+    "churn_risk_score": 61,
+    "last_contact_date": "2025-12-01"
+  },
+  {
+    "customer_id": "C005",
+    "loyalty_tier": "Silver",
+    "acquisition_channel": "Referral",
+    "churn_risk_score": 78,
+    "last_contact_date": "2025-11-22"
+  },
+  {
+    "customer_id": "C006",
+    "loyalty_tier": "Gold",
+    "acquisition_channel": "Website",
+    "churn_risk_score": 19,
+    "last_contact_date": "2025-11-13"
+  },
+  {
+    "customer_id": "C007",
+    "loyalty_tier": "Silver",
+    "acquisition_channel": "Event",
+    "churn_risk_score": 36,
+    "last_contact_date": "2025-11-04"
+  },
+  {
+    "customer_id": "C008",
+    "loyalty_tier": "Bronze",
+    "acquisition_channel": "Partner",
+    "churn_risk_score": 53,
+    "last_contact_date": "2025-12-25"
+  },
+  {
+    "customer_id": "C009",
+    "loyalty_tier": "Silver",
+    "acquisition_channel": "Referral",
+    "churn_risk_score": 70,
+    "last_contact_date": "2025-12-16"
+  },
+  {
+    "customer_id": "C010",
+    "loyalty_tier": "Bronze",
+    "acquisition_channel": "Website",
+    "churn_risk_score": 11,
+    "last_contact_date": "2025-12-07"
+  },
+  {
+    "customer_id": "C011",
+    "loyalty_tier": "Gold",
+    "acquisition_channel": "Event",
+    "churn_risk_score": 28,
+    "last_contact_date": "2025-11-28"
+  },
+  {
+    "customer_id": "C012",
+    "loyalty_tier": "Bronze",
+    "acquisition_channel": "Partner",
+    "churn_risk_score": 45,
+    "last_contact_date": "2025-11-19"
+  }
+]

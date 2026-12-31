@@ -1,0 +1,105 @@
+txn_id,txn_date,account,vendor,amount,currency,invoice_ref,payment_method,memo,is_manual
+TXN-0001,2025-08-28,Inventory,Dominion Cloud,2210.00,USD,INV-2025-1000,Card,Manual journal entry,true
+TXN-0002,2025-11-27,Inventory,Dominion Cloud,1724.00,USD,INV-2025-1001,Wire,Recurring vendor payment,false
+TXN-0003,2025-08-02,Operating,Fairmont Payroll,2397.00,USD,INV-2025-1002,Card,Recurring vendor payment,false
+TXN-0004,2025-02-14,Payroll,Beacon Utilities,1697.00,USD,INV-2025-1003,Wire,Recurring vendor payment,false
+TXN-0005,2025-07-30,Travel,Cedar Ridge Logistics,2017.00,USD,INV-2025-1004,ACH,Recurring vendor payment,false
+TXN-0006,2025-05-22,Inventory,Apex Office Supply,712.00,USD,INV-2025-1005,Wire,Recurring vendor payment,false
+TXN-0007,2025-07-31,Software,Dominion Cloud,1879.00,USD,INV-2025-1006,Wire,Recurring vendor payment,false
+TXN-0008,2025-07-20,Inventory,Cedar Ridge Logistics,447.00,USD,INV-2025-1007,ACH,Recurring vendor payment,false
+TXN-0009,2025-05-20,Travel,Dominion Cloud,1726.00,USD,INV-2025-1008,Wire,Recurring vendor payment,false
+TXN-0010,2025-01-22,Travel,Beacon Utilities,2444.00,USD,INV-2025-1009,ACH,Recurring vendor payment,false
+TXN-0011,2025-05-21,Software,Beacon Utilities,1118.00,USD,INV-2025-1010,Wire,Recurring vendor payment,false
+TXN-0012,2025-12-13,Payroll,Dominion Cloud,785.00,USD,INV-2025-1011,ACH,Recurring vendor payment,false
+TXN-0013,2025-09-29,Travel,Apex Office Supply,1871.00,USD,INV-2025-1012,ACH,Recurring vendor payment,false
+TXN-0014,2025-05-06,Payroll,Dominion Cloud,416.00,USD,INV-2025-1013,Wire,Recurring vendor payment,false
+TXN-0015,2025-10-12,Software,Dominion Cloud,740.00,USD,INV-2025-1014,ACH,Recurring vendor payment,false
+TXN-0016,2025-09-10,Payroll,Dominion Cloud,2438.00,USD,INV-2025-1015,Wire,Recurring vendor payment,false
+TXN-0017,2025-06-22,Travel,Fairmont Payroll,340.00,USD,INV-2025-1016,ACH,Recurring vendor payment,false
+TXN-0018,2025-06-15,Travel,Fairmont Payroll,2340.00,USD,INV-2025-1017,Wire,Manual journal entry,true
+TXN-0019,2025-03-01,Software,Apex Office Supply,1608.00,USD,INV-2025-1018,Card,Recurring vendor payment,false
+TXN-0020,2025-09-18,Operating,Apex Office Supply,2415.00,USD,INV-2025-1019,Card,Recurring vendor payment,false
+TXN-0021,2025-12-21,Software,Fairmont Payroll,2296.00,USD,INV-2025-1020,Card,Recurring vendor payment,false
+TXN-0022,2025-01-16,Operating,Cedar Ridge Logistics,424.00,USD,INV-2025-1021,Card,Recurring vendor payment,false
+TXN-0023,2025-10-23,Payroll,Fairmont Payroll,360.00,USD,INV-2025-1022,Wire,Recurring vendor payment,false
+TXN-0024,2025-05-08,Operating,Eastgate Insurance,740.00,USD,INV-2025-1023,Wire,Recurring vendor payment,false
+TXN-0025,2025-08-06,Software,Dominion Cloud,825.00,USD,INV-2025-1024,ACH,Recurring vendor payment,false
+TXN-0026,2025-02-06,Operating,Apex Office Supply,609.00,USD,INV-2025-1025,ACH,Recurring vendor payment,false
+TXN-0027,2025-12-09,Facilities,Apex Office Supply,322.00,USD,INV-2025-1026,ACH,Recurring vendor payment,false
+TXN-0028,2025-10-25,Software,Cedar Ridge Logistics,217.00,USD,INV-2025-1027,Card,Recurring vendor payment,false
+TXN-0029,2025-03-19,Facilities,Apex Office Supply,1544.00,USD,INV-2025-1028,ACH,Recurring vendor payment,false
+TXN-0030,2025-04-20,Facilities,Fairmont Payroll,251.00,USD,INV-2025-1029,ACH,Recurring vendor payment,false
+TXN-0031,2025-07-25,Payroll,Apex Office Supply,921.00,USD,INV-2025-1030,ACH,Recurring vendor payment,false
+TXN-0032,2025-10-08,Travel,Apex Office Supply,1591.00,USD,INV-2025-1031,ACH,Recurring vendor payment,false
+TXN-0033,2025-02-14,Travel,Apex Office Supply,1808.00,USD,INV-2025-1032,Card,Recurring vendor payment,false
+TXN-0034,2025-10-22,Software,Beacon Utilities,1119.00,USD,INV-2025-1033,Card,Recurring vendor payment,false
+TXN-0035,2025-08-20,Inventory,Beacon Utilities,1348.00,USD,INV-2025-1034,Wire,Manual journal entry,true
+TXN-0036,2025-02-13,Payroll,Cedar Ridge Logistics,913.00,USD,INV-2025-1035,ACH,Recurring vendor payment,false
+TXN-0037,2025-07-09,Software,Apex Office Supply,1354.00,USD,INV-2025-1036,Wire,Recurring vendor payment,false
+TXN-0038,2025-06-11,Payroll,Apex Office Supply,1214.00,USD,INV-2025-1037,Card,Recurring vendor payment,false
+TXN-0039,2025-11-22,Inventory,Eastgate Insurance,1992.00,USD,INV-2025-1038,Wire,Recurring vendor payment,false
+TXN-0040,2025-10-28,Facilities,Fairmont Payroll,1289.00,USD,INV-2025-1039,Wire,Recurring vendor payment,false
+TXN-0041,2025-07-25,Operating,Eastgate Insurance,1821.00,USD,INV-2025-1040,Card,Recurring vendor payment,false
+TXN-0042,2025-08-19,Travel,Cedar Ridge Logistics,694.00,USD,INV-2025-1041,Card,Recurring vendor payment,false
+TXN-0043,2025-05-08,Payroll,Cedar Ridge Logistics,2201.00,USD,INV-2025-1042,ACH,Recurring vendor payment,false
+TXN-0044,2025-04-23,Travel,Fairmont Payroll,1393.00,USD,INV-2025-1043,Card,Recurring vendor payment,false
+TXN-0045,2025-01-11,Software,Fairmont Payroll,1180.00,USD,INV-2025-1044,Wire,Recurring vendor payment,false
+TXN-0046,2025-11-12,Inventory,Dominion Cloud,183.00,USD,INV-2025-1045,Wire,Recurring vendor payment,false
+TXN-0047,2025-08-31,Facilities,Eastgate Insurance,694.00,USD,INV-2025-1046,ACH,Recurring vendor payment,false
+TXN-0048,2025-03-24,Facilities,Beacon Utilities,544.00,USD,INV-2025-1047,Wire,Recurring vendor payment,false
+TXN-0049,2025-02-11,Payroll,Fairmont Payroll,1713.00,USD,INV-2025-1048,Card,Recurring vendor payment,false
+TXN-0050,2025-04-20,Operating,Dominion Cloud,1557.00,USD,INV-2025-1049,ACH,Recurring vendor payment,false
+TXN-0051,2025-05-12,Payroll,Eastgate Insurance,765.00,USD,INV-2025-1050,Card,Recurring vendor payment,false
+TXN-0052,2025-10-08,Payroll,Apex Office Supply,732.00,USD,INV-2025-1051,ACH,Manual journal entry,true
+TXN-0053,2025-02-14,Facilities,Dominion Cloud,377.00,USD,INV-2025-1052,Wire,Recurring vendor payment,false
+TXN-0054,2025-05-19,Operating,Dominion Cloud,299.00,USD,INV-2025-1053,ACH,Recurring vendor payment,false
+TXN-0055,2025-11-10,Inventory,Beacon Utilities,1420.00,USD,INV-2025-1054,ACH,Recurring vendor payment,false
+TXN-0056,2025-12-02,Facilities,Dominion Cloud,969.00,USD,INV-2025-1055,ACH,Recurring vendor payment,false
+TXN-0057,2025-07-07,Payroll,Cedar Ridge Logistics,598.00,USD,INV-2025-1056,ACH,Recurring vendor payment,false
+TXN-0058,2025-07-30,Inventory,Eastgate Insurance,2306.00,USD,INV-2025-1057,Card,Recurring vendor payment,false
+TXN-0059,2025-04-14,Payroll,Fairmont Payroll,1783.00,USD,INV-2025-1058,ACH,Recurring vendor payment,false
+TXN-0060,2025-03-19,Payroll,Cedar Ridge Logistics,1570.00,USD,INV-2025-1059,Card,Recurring vendor payment,false
+TXN-0061,2025-12-07,Facilities,Cedar Ridge Logistics,1121.00,USD,INV-2025-1060,ACH,Recurring vendor payment,false
+TXN-0062,2025-10-20,Inventory,Fairmont Payroll,231.00,USD,INV-2025-1061,ACH,Recurring vendor payment,false
+TXN-0063,2025-04-17,Travel,Cedar Ridge Logistics,1102.00,USD,INV-2025-1062,ACH,Recurring vendor payment,false
+TXN-0064,2025-10-29,Software,Beacon Utilities,536.00,USD,INV-2025-1063,Card,Recurring vendor payment,false
+TXN-0065,2025-04-16,Software,Fairmont Payroll,2163.00,USD,INV-2025-1064,ACH,Recurring vendor payment,false
+TXN-0066,2025-03-12,Operating,Dominion Cloud,1059.00,USD,INV-2025-1065,ACH,Recurring vendor payment,false
+TXN-0067,2025-06-25,Payroll,Eastgate Insurance,1304.00,USD,INV-2025-1066,Card,Recurring vendor payment,false
+TXN-0068,2025-04-25,Facilities,Dominion Cloud,835.00,USD,INV-2025-1067,Wire,Recurring vendor payment,false
+TXN-0069,2025-06-29,Software,Apex Office Supply,2498.00,USD,INV-2025-1068,Wire,Manual journal entry,true
+TXN-0070,2025-08-01,Travel,Eastgate Insurance,390.00,USD,INV-2025-1069,ACH,Recurring vendor payment,false
+TXN-0071,2025-04-25,Travel,Dominion Cloud,427.00,USD,INV-2025-1070,ACH,Recurring vendor payment,false
+TXN-0072,2025-02-24,Payroll,Fairmont Payroll,2369.00,USD,INV-2025-1071,ACH,Recurring vendor payment,false
+TXN-0073,2025-04-13,Travel,Apex Office Supply,2522.00,USD,INV-2025-1072,Wire,Recurring vendor payment,false
+TXN-0074,2025-01-11,Facilities,Eastgate Insurance,1134.00,USD,INV-2025-1073,ACH,Recurring vendor payment,false
+TXN-0075,2025-11-24,Travel,Fairmont Payroll,1870.00,USD,INV-2025-1074,Wire,Recurring vendor payment,false
+TXN-0076,2025-10-02,Travel,Fairmont Payroll,1010.00,USD,INV-2025-1075,ACH,Recurring vendor payment,false
+TXN-0077,2025-05-27,Inventory,Eastgate Insurance,2526.00,USD,INV-2025-1076,ACH,Recurring vendor payment,false
+TXN-0078,2025-06-25,Payroll,Beacon Utilities,2087.00,USD,INV-2025-1077,Wire,Recurring vendor payment,false
+TXN-0079,2025-03-04,Travel,Fairmont Payroll,203.00,USD,INV-2025-1078,ACH,Recurring vendor payment,false
+TXN-0080,2025-01-10,Operating,Eastgate Insurance,895.00,USD,INV-2025-1079,ACH,Recurring vendor payment,false
+TXN-0081,2025-05-14,Software,Apex Office Supply,420.00,USD,INV-2025-1080,Wire,Recurring vendor payment,false
+TXN-0082,2025-03-14,Facilities,Apex Office Supply,2489.00,USD,INV-2025-1081,ACH,Recurring vendor payment,false
+TXN-0083,2025-03-10,Facilities,Cedar Ridge Logistics,862.00,USD,INV-2025-1082,ACH,Recurring vendor payment,false
+TXN-0084,2025-01-27,Payroll,Beacon Utilities,1165.00,USD,INV-2025-1083,Card,Recurring vendor payment,false
+TXN-0085,2025-10-19,Payroll,Dominion Cloud,941.00,USD,INV-2025-1084,Wire,Recurring vendor payment,false
+TXN-0086,2025-03-08,Payroll,Fairmont Payroll,2046.00,USD,INV-2025-1085,Wire,Manual journal entry,true
+TXN-0087,2025-05-25,Operating,Dominion Cloud,2080.00,USD,INV-2025-1086,Wire,Recurring vendor payment,false
+TXN-0088,2025-04-29,Operating,Dominion Cloud,542.00,USD,INV-2025-1087,Wire,Recurring vendor payment,false
+TXN-0089,2025-10-16,Facilities,Fairmont Payroll,989.00,USD,INV-2025-1088,ACH,Recurring vendor payment,false
+TXN-0090,2025-07-17,Payroll,Cedar Ridge Logistics,503.00,USD,INV-2025-1089,ACH,Recurring vendor payment,false
+TXN-0091,2025-11-29,Travel,Fairmont Payroll,2388.00,USD,INV-2025-1090,ACH,Recurring vendor payment,false
+TXN-0092,2025-06-14,Inventory,Fairmont Payroll,1324.00,USD,INV-2025-1091,Card,Recurring vendor payment,false
+TXN-0093,2025-11-12,Facilities,Apex Office Supply,322.00,USD,INV-2025-1092,ACH,Recurring vendor payment,false
+TXN-0094,2025-04-05,Facilities,Fairmont Payroll,1463.00,USD,INV-2025-1093,ACH,Recurring vendor payment,false
+TXN-0095,2025-09-05,Operating,Cedar Ridge Logistics,1614.00,USD,INV-2025-1094,Card,Recurring vendor payment,false
+TXN-0096,2025-05-10,Travel,Cedar Ridge Logistics,2188.00,USD,INV-2025-1095,Wire,Recurring vendor payment,false
+TXN-0097,2025-03-04,Operating,Cedar Ridge Logistics,1840.00,USD,INV-DUP-001,ACH,Freight invoice,false
+TXN-0098,2025-03-05,Operating,Cedar Ridge Logistics,1840.00,USD,INV-DUP-001,ACH,Freight invoice resubmitted,false
+TXN-0099,2025-03-06,Operating,Cedar Ridge Logistics,1840.00,USD,INV-DUP-001,ACH,Freight invoice resubmitted 2,false
+TXN-0100,2025-06-12,Software,Dominion Cloud,2499.00,USD,INV-DUP-002,Card,Annual platform renewal,false
+TXN-0101,2025-06-12,Software,Dominion Cloud,2499.00,USD,INV-DUP-002,Card,Annual platform renewal,false
+TXN-0102,2025-08-19,Facilities,Beacon Utilities,12850.00,USD,INV-ANO-001,Wire,Deposit reconciliation adjustment,true
+TXN-0103,2025-09-02,Operating,Apex Office Supply,5000.00,USD,INV-ANO-002,Card,Round-number supply order,true
+TXN-0104,2025-11-21,Travel,Fairmont Payroll,7420.50,USD,INV-ANO-003,Wire,Conference and travel settlement,true

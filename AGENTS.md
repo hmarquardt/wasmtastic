@@ -95,3 +95,11 @@ Key non-negotiables for deployable phases:
 - License: source-available **MITNC-1.0 (MIT + No Claude)**, not OSI-approved open source; see `LICENSE` and `THIRD-PARTY-NOTICES.md`. Preserve third-party attributions.
 - CFLab Analytics Site is registered for `wasmtastic.elasticbanana.com`; `CFLAB_ANALYTICS_SITE_ID` is configured as a GitHub Actions variable, never hardcoded into source. Analytics remain inert on preview/localhost/404 and during isolated workflow execution.
 - Do not expose Elastic Banana's private `publishing-registry.json` data in this repository or its builds. Release notes/evidence: `docs/13-public-alpha-release.md`; deployment/rollback: `docs/deployment.md`.
+
+
+## 9. Standing Owner Authorization (2026-12-31)
+
+- WASMtastic is an experimental personal project. Routine improvements, bug fixes, design revisions, and new experiments are **authorized for production deployment following successful CI validation**.
+- Do not stop for repeated owner approval. Use the existing authorized CI deployment mechanism: commit and push to `main`, confirm validation passes, then dispatch `.github/workflows/production.yml` with `deploy_production=true` on `main` and verify the live production URL. Keep `CLOUDFLARE_DEPLOY_ENABLED` disabled unless separately changed by the owner.
+- Preserve automated quality, accessibility, security, secret-hygiene, and WPS checks on every release.
+- Only escalate genuine blockers, new expenses (including paid inference), destructive operations, credential changes, or unrelated infrastructure changes. This standing authorization does not authorize creating accounts/paid services, harvesting credentials, modifying sibling repositories/infrastructure, or automatic social posting.

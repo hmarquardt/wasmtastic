@@ -11,6 +11,7 @@ import json
 import pathlib
 import re
 import socketserver
+import tempfile
 import threading
 import time
 import urllib.error
@@ -223,6 +224,11 @@ def main(argv: list[str] | None = None) -> int:
                 ("/experiments/agentforge/", "text/html"),
                 ("/experiments/agentforge/wasm/reconcile_core.wasm", "application/wasm"),
                 ("/assets/og-agentforge.png", "image/png"),
+                ("/experiments/local-audit-desk/", "text/html"),
+                ("/experiments/local-audit-desk/app.js", "javascript"),
+                ("/assets/lib/duckdb/manifest.json", "json"),
+                ("/assets/lib/duckdb/duckdb-browser.mjs", "javascript"),
+                ("/assets/og-localauditdesk.png", "image/png"),
             ]
             if is_production:
                 required_ready.extend(
@@ -318,6 +324,19 @@ def main(argv: list[str] | None = None) -> int:
                     errors.append("Production /runtime/ai-config/ must label authenticated OpenRouter as not yet live-verified")
                 if "public alpha" not in cfg_html.lower():
                     errors.append("Production /runtime/ai-config/ must identify the public alpha")
+            st_lad, _, body_lad = fetch(f"{base}/experiments/local-audit-desk/")
+            if st_lad != 200:
+                errors.append(f"GET /experiments/local-audit-desk/ returned {st_lad}")
+            else:
+                lad_html = body_lad.decode("utf-8", errors="ignore")
+                if 'name="robots" content="noindex' in lad_html.lower():
+                    errors.append("Production Local Audit Desk must not declare noindex meta")
+                if f'data-site="{args.analytics_site_id}"' not in lad_html:
+                    errors.append("Production Local Audit Desk missing CFLab analytics tag/Site ID")
+                if "og-localauditdesk.png" not in lad_html:
+                    errors.append("Production Local Audit Desk missing og-localauditdesk.png social card")
+                if "public alpha" not in lad_html.lower():
+                    errors.append("Production Local Audit Desk must identify the public alpha")
             st_sm, _, body_sm = fetch(f"{base}/sitemap.xml")
             if st_sm != 200:
                 errors.append(f"Production /sitemap.xml returned {st_sm}")
@@ -407,7 +426,11 @@ def main(argv: list[str] | None = None) -> int:
             if st_r != 200 or "disallow: /" not in robots_text.lower():
                 errors.append(f"Invalid preview /robots.txt (status={st_r})")
 
-        for card_path, card_key in (("/assets/og-wasmtastic.png", "ogImage"), ("/assets/og-agentforge.png", "ogAgentforgeImage")):
+        for card_path, card_key in (
+            ("/assets/og-wasmtastic.png", "ogImage"),
+            ("/assets/og-agentforge.png", "ogAgentforgeImage"),
+            ("/assets/og-localauditdesk.png", "ogLocalAuditImage"),
+        ):
             st_og, hdrs_og, body_og = fetch(f"{base}{card_path}")
             if st_og != 200 or not hdrs_og.get("content-type", "").startswith("image/png"):
                 errors.append(f"OG image check failed for {card_path} (status={st_og}, ct={hdrs_og.get('content-type')})")
@@ -452,6 +475,32 @@ def main(argv: list[str] | None = None) -> int:
 
             ctx = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
             ctx.route("https://analytics.aismallbizguru.com/**", intercept_analytics)
+            openrouter_bodies: list[dict[str, Any]] = []
+
+            def intercept_openrouter(route: Any) -> None:
+                req = route.request
+                if req.method == "POST" and "/chat/completions" in req.url:
+                    try:
+                        openrouter_bodies.append(json.loads(req.post_data or "{}"))
+                    except Exception:
+                        openrouter_bodies.append({"__raw__": req.post_data})
+                    draft = {
+                        "sql": "SELECT COUNT(*) AS order_count FROM sales_orders",
+                        "explanation": "Counts all rows in sales_orders to show the total order volume.",
+                    }
+                    body = json.dumps(
+                        {
+                            "id": "chatcmpl-wasmtest",
+                            "model": "openai/gpt-4.1-mini",
+                            "choices": [{"message": {"content": json.dumps(draft)}, "finish_reason": "stop"}],
+                            "usage": {"prompt_tokens": 120, "completion_tokens": 40, "cost": 0.00003},
+                        }
+                    )
+                    route.fulfill(status=200, headers={"Content-Type": "application/json"}, body=body)
+                else:
+                    route.continue_()
+
+            ctx.route("https://openrouter.ai/**", intercept_openrouter)
             page = ctx.new_page()
             console_errors: list[str] = []
             page_errors: list[str] = []
@@ -755,6 +804,264 @@ def main(argv: list[str] | None = None) -> int:
                     errors.append(f"AgentForge horizontal overflow: 390={af_over_390}px, 1440={af_over_1440}px")
                 if args.screenshot_dir:
                     page.screenshot(path=str(args.screenshot_dir / "m1-3-agentforge-mobile.png"), full_page=False)
+
+                # E2E Check C: Local Audit Desk (WT-002)
+                page.set_viewport_size({"width": 1440, "height": 900})
+                page.goto(f"{base}/experiments/local-audit-desk/", wait_until="networkidle", timeout=30000)
+                page.evaluate("() => document.fonts.ready")
+                for _ in range(160):
+                    ds_count = page.locator(".lad-dataset-card").count()
+                    q_status = page.locator("#query-status").text_content() or ""
+                    if ds_count == 5 and "Completed locally" in q_status:
+                        break
+                    page.wait_for_timeout(250)
+                if page.locator(".lad-dataset-card").count() != 5:
+                    errors.append(f"Local Audit Desk demo datasets not loaded: {page.locator('.lad-dataset-card').count()}/5")
+                if "Loaded 5 synthetic datasets" not in (page.locator("#dataset-status").text_content() or ""):
+                    errors.append(f"Local Audit Desk dataset status unexpected: {page.locator('#dataset-status').text_content()!r}")
+                if page.locator(".lad-example-item").count() != 6:
+                    errors.append(f"Local Audit Desk expected 6 example queries, got {page.locator('.lad-example-item').count()}")
+                datasets_text = page.locator("#dataset-list").text_content() or ""
+                for fmt in ("csv", "json", "parquet"):
+                    if fmt not in datasets_text.lower():
+                        errors.append(f"Local Audit Desk demo dataset list missing {fmt} format")
+                if "36 rows" not in (page.locator("#results-meta").text_content() or ""):
+                    errors.append(f"Local Audit Desk initial example result unexpected: {page.locator('#results-meta').text_content()!r}")
+                local_outbound: list[str] = []
+                page.on(
+                    "request",
+                    lambda r: local_outbound.append(r.url)
+                    if not r.url.startswith(base) and not r.url.startswith("data:") and not r.url.startswith("blob:")
+                    else None,
+                )
+
+                # Cross-system join across CSV + JSON + Parquet
+                page.locator('[data-example-run="cross-system-accounts"]').click()
+                for _ in range(80):
+                    if "12 rows" in (page.locator("#results-meta").text_content() or ""):
+                        break
+                    page.wait_for_timeout(150)
+                if "12 rows" not in (page.locator("#results-meta").text_content() or ""):
+                    errors.append(f"Local Audit Desk cross-system join unexpected: {page.locator('#results-meta').text_content()!r}")
+                report["localAuditDeskCrossJoin"] = (page.locator("#results-meta").text_content() or "").strip()
+                report["localAuditDeskCrossJoin"] = (page.locator("#results-meta").text_content() or "").strip()
+
+                # Local Audit Desk accessibility & responsive checks (after dynamic content is rendered)
+                lad_h1 = page.locator("h1").count()
+                if lad_h1 != 1:
+                    errors.append(f"Local Audit Desk expected 1 <h1>, got {lad_h1}")
+                lad_skips = page.evaluate("""() => {
+                  const hs = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).map(h => Number(h.tagName[1]));
+                  const skipped = [];
+                  for (let i = 1; i < hs.length; i++) if (hs[i] > hs[i-1] + 1) skipped.push(`h${hs[i-1]}->h${hs[i]}`);
+                  return skipped;
+                }""")
+                if lad_skips:
+                    errors.append(f"Local Audit Desk skipped heading levels: {lad_skips}")
+                lad_contrast = page.evaluate(CONTRAST_JS)
+                report["localAuditContrastChecked"] = lad_contrast["checked"]
+                if lad_contrast["failures"]:
+                    errors.append(f"Local Audit Desk contrast failures: {lad_contrast['failures'][:5]}")
+
+                # Save workflow, validate replacement dataset, reload, replay
+                page.locator("#workflow-name").fill("Cross-system review")
+                page.locator("#btn-save-workflow").click()
+                page.wait_for_timeout(200)
+                if page.locator(".lad-workflow-card").count() != 1:
+                    errors.append("Local Audit Desk failed to save workflow recipe")
+                page.locator('[data-remove-dataset="customer_profiles"]').click()
+                page.wait_for_timeout(250)
+                replay_btn = page.locator("[data-workflow-replay]").first
+                if replay_btn.count() and not replay_btn.is_disabled():
+                    errors.append("Local Audit Desk replay should be disabled when required dataset is missing")
+                if "Missing required dataset" not in (page.locator(".lad-workflow-card").first.text_content() or ""):
+                    errors.append("Local Audit Desk workflow did not show missing-dataset validation error")
+                page.locator("#btn-load-demo").click()
+                for _ in range(80):
+                    if page.locator(".lad-dataset-card").count() == 5 and replay_btn.count() and not replay_btn.is_disabled():
+                        break
+                    page.wait_for_timeout(200)
+                if replay_btn.is_disabled():
+                    errors.append("Local Audit Desk workflow remained invalid after reloading demo datasets")
+                replay_btn.click()
+                for _ in range(80):
+                    if "12 rows" in (page.locator("#results-meta").text_content() or ""):
+                        break
+                    page.wait_for_timeout(150)
+                report["localAuditDeskReplay"] = (page.locator("#results-meta").text_content() or "").strip()
+
+                # CSV and Parquet result exports
+                with page.expect_download(timeout=10000) as dl_csv:
+                    page.locator("#btn-export-csv").click()
+                csv_download = dl_csv.value
+                csv_path = csv_download.path()
+                csv_text = pathlib.Path(csv_path).read_text(encoding="utf-8", errors="replace")
+                if not csv_text.startswith("customer_id,") or "loyalty_tier" not in csv_text.splitlines()[0]:
+                    errors.append(f"Local Audit Desk CSV export header unexpected: {csv_text[:80]!r}")
+                with page.expect_download(timeout=10000) as dl_pq:
+                    page.locator("#btn-export-parquet").click()
+                pq_download = dl_pq.value
+                pq_bytes = pathlib.Path(pq_download.path()).read_bytes()
+                if len(pq_bytes) < 12 or pq_bytes[:4] != b"PAR1":
+                    errors.append(f"Local Audit Desk Parquet export invalid (bytes={len(pq_bytes)})")
+                report["localAuditDeskExports"] = {
+                    "csv": csv_download.suggested_filename,
+                    "parquet": pq_download.suggested_filename,
+                    "parquetBytes": len(pq_bytes),
+                }
+
+                # Upload a CSV file via the file input
+                with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, encoding="utf-8") as tf:
+                    tf.write("id,name,amount\n1,Alpha,10\n2,Beta,20\n")
+                    upload_path = tf.name
+                try:
+                    page.locator("#file-input").set_input_files(upload_path)
+                    for _ in range(60):
+                        if page.locator(".lad-dataset-card").count() == 6:
+                            break
+                        page.wait_for_timeout(150)
+                    if page.locator(".lad-dataset-card").count() != 6:
+                        errors.append("Local Audit Desk CSV file upload did not add a dataset")
+                finally:
+                    try:
+                        pathlib.Path(upload_path).unlink()
+                    except OSError:
+                        pass
+
+                # Workflow export + import round-trip
+                with page.expect_download(timeout=10000) as dl_wf:
+                    page.locator("[data-workflow-export]").first.click()
+                wf_download = dl_wf.value
+                wf_path = wf_download.path()
+                wf_json = json.loads(pathlib.Path(wf_path).read_text(encoding="utf-8"))
+                if wf_json.get("schema") != "wasmtastic.audit-workflow/v0.1":
+                    errors.append(f"Local Audit Desk workflow export schema unexpected: {wf_json.get('schema')!r}")
+                page.locator("[data-workflow-delete]").first.click()
+                page.wait_for_timeout(150)
+                page.locator("#workflow-import").set_input_files(wf_path)
+                for _ in range(40):
+                    if page.locator(".lad-workflow-card").count() == 1:
+                        break
+                    page.wait_for_timeout(150)
+                if page.locator(".lad-workflow-card").count() != 1:
+                    errors.append("Local Audit Desk workflow import failed")
+                if "Imported workflow" not in (page.locator("#workflow-status").text_content() or ""):
+                    errors.append(f"Local Audit Desk workflow import status unexpected: {page.locator('#workflow-status').text_content()!r}")
+
+                # SQL boundary policy blocks remote file reads before execution
+                page.locator("#sql-editor").fill("SELECT * FROM read_csv_auto('https://example.com/private.csv')")
+                page.locator("#btn-run-sql").click()
+                page.wait_for_timeout(200)
+                if "SQL blocked" not in (page.locator("#query-status").text_content() or ""):
+                    errors.append(f"Local Audit Desk SQL policy did not block remote read: {page.locator('#query-status').text_content()!r}")
+                if local_outbound:
+                    errors.append(f"Local Audit Desk execution leaked external requests: {local_outbound}")
+
+                # Experimental AI authoring: schema-only prompt, explicit approval gate (intercepted, zero paid calls)
+                page.locator(".lad-ai-config summary").click()
+                page.locator("#lad-ai-config #key-input").fill("sk-or-v1-" + "localtestkey000000")
+                page.locator("#lad-ai-config #save-btn").click()
+                page.wait_for_timeout(150)
+                page.locator("#ai-question").fill("How many sales orders are there?")
+                history_before = page.locator("#history-count").text_content() or ""
+                openrouter_bodies.clear()
+                page.locator("#btn-ai-generate").click()
+                for _ in range(80):
+                    if page.locator("#ai-output").is_visible() and page.locator("#btn-ai-approve-run").is_enabled():
+                        break
+                    page.wait_for_timeout(200)
+                if not page.locator("#ai-output").is_visible():
+                    errors.append("Local Audit Desk AI draft output did not appear")
+                if page.locator("#history-count").text_content() != history_before:
+                    errors.append("Local Audit Desk executed generated SQL before explicit approval")
+                if not openrouter_bodies:
+                    errors.append("Local Audit Desk AI generation did not send OpenRouter request")
+                else:
+                    sent = openrouter_bodies[0]
+                    user_content = ""
+                    for msg in sent.get("messages", []):
+                        if msg.get("role") == "user":
+                            user_content += str(msg.get("content", ""))
+                    if "sales_orders" not in user_content:
+                        errors.append("Local Audit Desk AI prompt missing schema metadata")
+                    if "Northwind Traders" in user_content or "C001\n" in user_content:
+                        errors.append("Local Audit Desk AI prompt leaked business records by default")
+                    if sent.get("response_format", {}).get("type") != "json_schema":
+                        errors.append("Local Audit Desk AI request missing strict JSON schema")
+                page.locator("#btn-ai-approve-run").click()
+                for _ in range(80):
+                    if "1 row" in (page.locator("#results-meta").text_content() or ""):
+                        break
+                    page.wait_for_timeout(150)
+                if "1 row" not in (page.locator("#results-meta").text_content() or ""):
+                    errors.append(f"Local Audit Desk approved AI SQL did not run: {page.locator('#results-meta').text_content()!r}")
+                if "150" not in (page.locator("#results-body tr").first.text_content() or ""):
+                    errors.append(f"Local Audit Desk approved AI SQL result unexpected: {page.locator('#results-body tr').first.text_content()!r}")
+                report["localAuditDeskAiApproval"] = "verified (draft not executed until approval; schema-only prompt)"
+                report["localAuditDeskExternalRequests"] = [u for u in local_outbound if "openrouter.ai" not in u]
+
+                # Actual Worker network boundary probe in an isolated page (bypasses SQL policy layer)
+                boundary_page = ctx.new_page()
+                boundary_external: list[str] = []
+                boundary_page.on(
+                    "request",
+                    lambda r: boundary_external.append(r.url)
+                    if not r.url.startswith(base)
+                    and not r.url.startswith("data:")
+                    and not (is_production and r.url.startswith("https://analytics.aismallbizguru.com/"))
+                    else None,
+                )
+                try:
+                    boundary_page.goto(f"{base}/experiments/local-audit-desk/", wait_until="networkidle", timeout=30000)
+                    for _ in range(160):
+                        if boundary_page.locator(".lad-dataset-card").count() == 5:
+                            break
+                        boundary_page.wait_for_timeout(250)
+                    boundary_probe = boundary_page.evaluate(
+                        """async () => {
+                          try {
+                            await window.__localAuditDesk.state.engine.queryInternal(
+                              "SELECT * FROM read_csv_auto('https://example.com/boundary-probe.csv')"
+                            );
+                            return 'unexpected-success';
+                          } catch (error) {
+                            return 'blocked:' + String(error && error.message ? error.message : error);
+                          }
+                        }"""
+                    )
+                    if not str(boundary_probe).startswith("blocked:"):
+                        errors.append(f"Local Audit Desk Worker network boundary failed: {boundary_probe}")
+                    if boundary_external:
+                        errors.append(f"Local Audit Desk Worker network boundary leaked external requests: {boundary_external}")
+                    report["localAuditDeskWorkerBoundary"] = str(boundary_probe)[:120]
+                finally:
+                    boundary_page.close()
+
+                # Local Audit Desk responsive overflow & 44px target checks after full dynamic render
+                lad_overflows: dict[str, int] = {}
+                for w, h in VIEWPORTS:
+                    page.set_viewport_size({"width": w, "height": h})
+                    page.wait_for_timeout(120)
+                    diff = int(page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"))
+                    lad_overflows[f"{w}x{h}"] = diff
+                    if diff > 1:
+                        errors.append(f"Local Audit Desk horizontal overflow at {w}x{h}: {diff}px")
+                    if w == 390:
+                        bad_targets = page.evaluate("""() => {
+                          const bad = [];
+                          for (const el of document.querySelectorAll('button, input:not([type="hidden"]), select, textarea')) {
+                            if (el.type === 'checkbox' || el.type === 'radio') continue;
+                            const r = el.getBoundingClientRect();
+                            const cs = getComputedStyle(el);
+                            if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || cs.display === 'none') continue;
+                            if (r.height < 43.5) bad.push({ tag: el.tagName, id: el.id, text: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(r.height * 10) / 10 });
+                          }
+                          return bad;
+                        }""")
+                        if bad_targets:
+                            errors.append(f"Local Audit Desk mobile targets < 44px: {bad_targets[:6]}")
+                report["localAuditOverflowPx"] = lad_overflows
+                page.set_viewport_size({"width": 1440, "height": 900})
             except Exception as exc:
                 errors.append(f"Browser verification exception: {type(exc).__name__}: {exc}")
                 try:

@@ -14,6 +14,11 @@ test('repository experiment manifests pass schema validation', () => {
   assert.equal(af.catalogNo, 'WT-001');
   assert.equal(af.path, '/experiments/agentforge/');
   assert.equal(af.status, 'alpha');
+  const lad = registry.experiments.find((e) => e.slug === 'local-audit-desk');
+  assert.ok(lad, 'local-audit-desk manifest must exist');
+  assert.equal(lad.catalogNo, 'WT-002');
+  assert.equal(lad.path, '/experiments/local-audit-desk/');
+  assert.equal(lad.status, 'alpha');
 });
 
 test('validateManifest rejects mismatched path and missing fields', () => {

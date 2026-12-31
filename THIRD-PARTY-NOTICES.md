@@ -18,6 +18,18 @@ packages (packaging under the MIT License; font software under the SIL Open Font
 - **IBM Plex Sans** — `@fontsource/ibm-plex-sans` 5.3.1 (files: `ibm-plex-sans-latin-500-normal.woff2`, `ibm-plex-sans-latin-600-normal.woff2`)
   Copyright 2019 IBM Corp. All rights reserved.
 
+## Local Audit Desk (WT-002) Runtime Dependencies
+
+The Local Audit Desk build vendors and self-hosts the following third-party runtime assets.
+Full license texts are preserved in `third_party/licenses/`:
+
+- **DuckDB-Wasm** `@duckdb/duckdb-wasm@1.29.0` (DuckDB v1.1.1): MIT — `third_party/licenses/duckdb-wasm-LICENSE.txt`. Includes the self-hosted core WASM (`duckdb-eh.wasm.gz`), worker, browser ESM bundle, and pinned `parquet`/`json` extension WASM files from `extensions.duckdb.org/v1.1.1/wasm_eh/` (checksums recorded in `vendor/duckdb-extensions/README.md`).
+- **Apache Arrow** `apache-arrow@17.0.0`: Apache-2.0 — `third_party/licenses/apache-arrow-LICENSE.txt` and `third_party/licenses/apache-arrow-NOTICE.txt`.
+- **FlatBuffers**: Apache-2.0 — `third_party/licenses/flatbuffers-LICENSE.txt` (bundled transitively via Apache Arrow).
+- **tslib**: 0BSD — `third_party/licenses/tslib-LICENSE.txt` (bundled transitively via Apache Arrow).
+- **js-sha256** `0.11.1`: MIT — copyright Chen, Yi-Cyuan 2014-2025 — `third_party/licenses/js-sha256-LICENSE.txt` (bundled inside the upstream DuckDB worker with its license header preserved).
+- **esbuild** `0.28.2` (build-time bundler, not shipped as runtime code): MIT — `third_party/licenses/esbuild-LICENSE.txt`.
+
 ### SIL Open Font License 1.1
 
 -----------------------------------------------------------

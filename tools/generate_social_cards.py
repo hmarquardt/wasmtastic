@@ -35,6 +35,16 @@ MUTED_DARK = (51, 64, 55)
 LINE_DARK = (61, 75, 64)
 LINE_LIGHT = (185, 179, 164)
 
+# Local Audit Desk palette (midnight blue / desaturated cyan / warm amber)
+LAD_BG = (7, 17, 26)
+LAD_PANEL = (13, 29, 43)
+LAD_PANEL_2 = (18, 40, 58)
+LAD_INK = (230, 238, 244)
+LAD_MUTED = (174, 194, 208)
+LAD_CYAN = (126, 203, 216)
+LAD_AMBER = (230, 180, 94)
+LAD_LINE = (41, 70, 91)
+
 PAPER = (251, 250, 245)
 PAPER_ALT = (242, 244, 239)
 FOREST = (27, 77, 46)
@@ -224,9 +234,74 @@ def generate_agentforge_card() -> None:
     print(f"Wrote {out} ({img.size[0]}x{img.size[1]}, {out.stat().st_size // 1024} KB)")
 
 
+def generate_local_audit_card() -> None:
+    out = ASSETS / "og-localauditdesk.png"
+    img = Image.new("RGB", (W, H), LAD_BG)
+    draw = ImageDraw.Draw(img)
+
+    # Instrument frame
+    draw.rectangle([28, 28, W - 28, H - 28], outline=LAD_LINE, width=2)
+    draw.rectangle([28, 28, W - 28, 70], fill=LAD_PANEL)
+    draw.text((52, 42), "WASM//TASTIC  ·  WT-002  ·  Public alpha", fill=LAD_CYAN, font=font(15, mono=True))
+    draw.text((W - 300, 42), "0 B DATA UPLOADED", fill=LAD_AMBER, font=font(15, mono=True))
+
+    # Headline
+    draw.text((56, 122), "Local Audit Desk", fill=LAD_INK, font=heading_font(72))
+    draw.text((56, 220), "Describe the analysis.", fill=LAD_INK, font=heading_font(32))
+    draw.text((56, 262), "Generate the SQL.", fill=LAD_CYAN, font=heading_font(32))
+    draw.text((56, 304), "Own the workflow.", fill=LAD_CYAN, font=heading_font(32))
+    draw.text((56, 368), "Run it against fresh business data whenever you need it.", fill=LAD_MUTED, font=font(22, bold=False))
+
+    # Technical readout chips
+    tag_rows = [["DuckDB-Wasm", "CSV · JSON · Parquet"], ["Isolated Worker", "Portable SQL workflows"]]
+    for row_i, tags in enumerate(tag_rows):
+        x = 56
+        y = 424 + row_i * 42
+        for tag in tags:
+            tw = draw.textlength(tag, font=font(14, mono=True))
+            draw.rectangle([x, y, x + tw + 20, y + 30], outline=LAD_LINE, width=1, fill=LAD_PANEL)
+            draw.text((x + 10, y + 8), tag, fill=LAD_MUTED, font=font(14, mono=True))
+            x += tw + 28
+    draw.line([(56, 540), (690, 540)], fill=LAD_LINE, width=2)
+    draw.text((56, 564), "ELASTIC BANANA  /  LOCAL-FIRST DATA WORKBENCH", fill=LAD_AMBER, font=font(14, mono=True))
+
+    # Right instrument panel: synthetic result table + bar chart
+    px, py, pw, ph = 738, 92, 398, 452
+    draw.rectangle([px, py, px + pw, py + ph], fill=LAD_PANEL, outline=LAD_LINE, width=2)
+    draw.rectangle([px, py, px + pw, py + 34], fill=LAD_PANEL_2)
+    draw.text((px + 14, py + 9), "QUERY RESULT  ·  LOCAL", fill=LAD_CYAN, font=font(13, mono=True))
+    cols = ["REGION", "REVENUE", "MARGIN"]
+    col_x = [px + 16, px + 150, px + 292]
+    for i, label in enumerate(cols):
+        draw.text((col_x[i], py + 52), label, fill=LAD_MUTED, font=font(12, mono=True))
+    rows = [("Central", "42,180", "31.4%"), ("East", "36,940", "28.2%"), ("West", "29,310", "24.8%")]
+    for idx, (reg, rev, mar) in enumerate(rows):
+        y = py + 84 + idx * 42
+        draw.line([(px + 14, y - 8), (px + pw - 14, y - 8)], fill=LAD_LINE, width=1)
+        draw.text((col_x[0], y), reg, fill=LAD_INK, font=font(17, bold=False))
+        draw.text((col_x[1], y), rev, fill=LAD_INK, font=font(16, mono=True))
+        draw.text((col_x[2], y), mar, fill=LAD_CYAN, font=font(16, mono=True))
+
+    # Bar visualization
+    base_y = py + 366
+    max_h = 160
+    bars = [(0.92, LAD_CYAN), (0.78, LAD_CYAN), (0.60, LAD_AMBER), (0.46, LAD_CYAN), (0.34, LAD_CYAN), (0.24, LAD_AMBER)]
+    bx = px + 22
+    for idx, (frac, color) in enumerate(bars):
+        h = int(max_h * frac)
+        x0 = bx + idx * 58
+        draw.rectangle([x0, base_y - h, x0 + 38, base_y], fill=color)
+    draw.line([(px + 14, base_y), (px + pw - 14, base_y)], fill=LAD_LINE, width=2)
+    draw.text((px + 14, py + ph - 28), "STATIC SYNTHETIC DEMO  ·  LOCAL QUERY ENGINE", fill=LAD_MUTED, font=font(12, mono=True))
+
+    img.save(out, format="PNG", optimize=True)
+    print(f"Wrote {out} ({img.size[0]}x{img.size[1]}, {out.stat().st_size // 1024} KB)")
+
+
 def main() -> None:
     generate_wasmtastic_card()
     generate_agentforge_card()
+    generate_local_audit_card()
 
 
 if __name__ == "__main__":
