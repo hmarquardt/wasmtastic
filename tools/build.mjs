@@ -96,6 +96,63 @@ async function buildPixelFoundryVendor(outDir) {
   console.log(`Photon ${pkg.version} vendored: js ${fs.statSync(jsOut).size} B, wasm ${fs.statSync(wasmOut).size} B`);
 }
 
+async function buildConstraintEngineVendor(outDir) {
+  const z3Dir = path.join(ROOT, 'node_modules', 'z3-solver');
+  const pkg = JSON.parse(fs.readFileSync(path.join(z3Dir, 'package.json'), 'utf8'));
+  const vendorOut = path.join(outDir, 'assets', 'lib', 'z3');
+  fs.mkdirSync(vendorOut, { recursive: true });
+  const builtJs = path.join(vendorOut, 'z3-built.js');
+  fs.copyFileSync(path.join(z3Dir, 'build', 'z3-built.js'), builtJs);
+  const rawWasm = fs.readFileSync(path.join(z3Dir, 'build', 'z3-built.wasm'));
+  const gzWasm = zlib.gzipSync(rawWasm, { level: 9 });
+  const gzOut = path.join(vendorOut, 'z3-built.wasm.gz');
+  fs.writeFileSync(gzOut, gzWasm);
+  const apiOut = path.join(vendorOut, 'z3-api.js');
+  await esbuild({
+    entryPoints: [path.join(z3Dir, 'build', 'browser.js')],
+    bundle: true,
+    format: 'iife',
+    globalName: 'Z3Solver',
+    platform: 'browser',
+    target: ['es2020'],
+    minify: true,
+    legalComments: 'none',
+    outfile: apiOut,
+    logLevel: 'silent',
+  });
+  const manifest = {
+    package: 'z3-solver',
+    version: pkg.version,
+    license: pkg.license,
+    upstream: 'Z3Prover/z3 (WASM build with pthreads)',
+    threading: {
+      requiresSharedArrayBuffer: true,
+      requiresCrossOriginIsolation: true,
+      headers: ['Cross-Origin-Opener-Policy: same-origin', 'Cross-Origin-Embedder-Policy: require-corp'],
+      routePrefixes: ['/experiments/constraint-engine/'],
+    },
+    assets: {
+      'z3-built.js': fs.statSync(builtJs).size,
+      'z3-api.js': fs.statSync(apiOut).size,
+      'z3-built.wasm.gz': gzWasm.byteLength,
+    },
+    wasmDecodedBytes: rawWasm.byteLength,
+    wasmCompressedBytes: gzWasm.byteLength,
+    wasmSha256: crypto.createHash('sha256').update(rawWasm).digest('hex'),
+    compression: 'gzip',
+  };
+  fs.writeFileSync(path.join(vendorOut, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  for (const file of [builtJs, apiOut, gzOut]) {
+    const size = fs.statSync(file).size;
+    if (size > WORKERS_ASSET_LIMIT_BYTES) {
+      throw new Error(`Constraint Engine vendor asset exceeds Cloudflare Workers 25 MiB limit: ${path.basename(file)} (${size} bytes)`);
+    }
+  }
+  console.log(
+    `Z3 ${pkg.version} vendored: js ${fs.statSync(builtJs).size} B, api ${fs.statSync(apiOut).size} B, wasm ${rawWasm.byteLength} B decoded / ${gzWasm.byteLength} B gzip`,
+  );
+}
+
 async function buildLocalAuditVendor(outDir) {
   const duckDir = path.join(ROOT, 'node_modules', '@duckdb', 'duckdb-wasm', 'dist');
   const vendorOut = path.join(outDir, 'assets', 'lib', 'duckdb');
@@ -226,6 +283,8 @@ const FONTS = [
   ['@fontsource/syne/files/syne-latin-700-normal.woff2', 'syne-700.woff2'],
   ['@fontsource/syne/files/syne-latin-800-normal.woff2', 'syne-800.woff2'],
   ['@fontsource/playfair-display/files/playfair-display-latin-700-normal.woff2', 'playfair-display-700.woff2'],
+  ['@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2', 'barlow-condensed-600.woff2'],
+  ['@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2', 'barlow-condensed-700.woff2'],
   ['@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2', 'ibm-plex-sans-500.woff2'],
   ['@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2', 'ibm-plex-sans-600.woff2'],
   ['@fontsource/archivo/files/archivo-latin-400-normal.woff2', 'archivo-400.woff2'],
@@ -253,8 +312,10 @@ fs.copyFileSync(path.join(ROOT, 'packages/shell-bar/src/index.js'), path.join(li
 fs.copyFileSync(path.join(ROOT, 'packages/shell-bar/src/shell-bar.css'), path.join(libOut, 'shell-bar.css'));
 fs.copyFileSync(path.join(ROOT, 'packages/telemetry/src/index.js'), path.join(libOut, 'telemetry.js'));
 copyDir(path.join(ROOT, 'packages/ai-runtime/src'), path.join(libOut, 'ai-runtime'));
+copyDir(path.join(ROOT, 'packages/workbench-kit/src'), path.join(libOut, 'workbench-kit'));
 await buildLocalAuditVendor(outDir);
 await buildPixelFoundryVendor(outDir);
+await buildConstraintEngineVendor(outDir);
 
 // 5b. Compile AgentForge WASM kernel and copy experiment static bundle
 await compileAgentForgeWasm();
@@ -270,6 +331,22 @@ if (fs.existsSync(ladSrc)) {
 const pfSrc = path.join(ROOT, 'experiments', 'pixel-foundry');
 if (fs.existsSync(pfSrc)) {
   copyDir(pfSrc, path.join(outDir, 'experiments', 'pixel-foundry'));
+}
+const ceSrc = path.join(ROOT, 'experiments', 'constraint-engine');
+if (fs.existsSync(ceSrc)) {
+  copyDir(ceSrc, path.join(outDir, 'experiments', 'constraint-engine'));
+  // Bundle the classic Z3 solver worker (ESM helpers -> IIFE) after copying static assets.
+  await esbuild({
+    entryPoints: [path.join(ceSrc, 'src', 'z3-worker.js')],
+    bundle: true,
+    format: 'iife',
+    platform: 'browser',
+    target: ['es2020'],
+    minify: false,
+    legalComments: 'none',
+    outfile: path.join(outDir, 'experiments', 'constraint-engine', 'src', 'z3-worker.js'),
+    logLevel: 'silent',
+  });
 }
 
 // 5c. Environment-specific HTML, analytics, robots, sitemap
@@ -291,13 +368,14 @@ if (isProduction) {
     'experiments/agentforge/index.html',
     'experiments/local-audit-desk/index.html',
     'experiments/pixel-foundry/index.html',
+    'experiments/constraint-engine/index.html',
     'runtime/ai-config/index.html',
   ];
   for (const rel of htmlFiles) {
     const full = path.join(outDir, rel);
     if (!fs.existsSync(full)) continue;
     let html = fs.readFileSync(full, 'utf8');
-    const indexable = rel === 'index.html' || rel === 'experiments/agentforge/index.html' || rel === 'experiments/local-audit-desk/index.html' || rel === 'experiments/pixel-foundry/index.html';
+    const indexable = rel === 'index.html' || rel === 'experiments/agentforge/index.html' || rel === 'experiments/local-audit-desk/index.html' || rel === 'experiments/pixel-foundry/index.html' || rel === 'experiments/constraint-engine/index.html';
     if (indexable) {
       html = stripNoindexMeta(html);
       html = html.replace(

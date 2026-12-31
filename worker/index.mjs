@@ -14,7 +14,7 @@ const PRODUCTION_HOST = 'wasmtastic.elasticbanana.com';
 const PRODUCTION_WWW_HOST = `www.${PRODUCTION_HOST}`;
 
 // Routes declaring SharedArrayBuffer / threaded WASM isolation can be added here.
-const COI_PATH_PREFIXES = [];
+const COI_PATH_PREFIXES = ['/experiments/constraint-engine/', '/assets/lib/z3/'];
 
 export function deploymentEnvironment(url, env = {}) {
   const declared =

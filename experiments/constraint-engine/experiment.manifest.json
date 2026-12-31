@@ -1,0 +1,25 @@
+{
+  "slug": "constraint-engine",
+  "catalogNo": "WT-004",
+  "title": "Constraint Engine — Schedule // Solver",
+  "tagline": "Turn business requirements into hard constraints and weighted preferences. Z3-WASM finds a feasible roster, proves optimality or explains conflicts. You own the portable model.",
+  "lane": "automation",
+  "status": "alpha",
+  "path": "/experiments/constraint-engine/",
+  "sideA": "Z3 5.5.0 compiled to WebAssembly (pthreads + route-scoped COOP/COEP) in an isolated worker; declarative staff scheduling with unsat-core explanations and independent validation",
+  "sideB": "Optional BYOK OpenRouter natural-language drafting of declarative constraint models with anonymized configuration and explicit review gate",
+  "capabilities": {
+    "wasm": true,
+    "simd": false,
+    "threads": true,
+    "webgpu": false,
+    "crossOriginIsolation": true
+  },
+  "privacy": {
+    "executionEgress": "Zero scheduling data uploaded; self-hosted Z3 WASM worker, with anonymized-configuration-only optional AI drafting",
+    "aiAuthoringOptional": true
+  },
+  "identity": {
+    "themeSummary": "Vintage railway dispatch board and operations-research chart: warm ivory (#F3ECDC), muted industrial slate (#2D3A40), oxblood (#782C25), signal amber (#D28A1F); Barlow Condensed + Archivo + Space Mono"
+  }
+}

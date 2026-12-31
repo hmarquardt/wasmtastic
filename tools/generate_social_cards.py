@@ -6,6 +6,7 @@ Cards:
   - site/assets/og-agentforge.png   (Direction B1 — Reconcile // Ledger broadsheet)
   - site/assets/og-localauditdesk.png (Direction D — Local Audit Desk)
   - site/assets/og-pixelfoundry.png (WT-003 — analog darkroom / print studio)
+  - site/assets/og-constraintengine.png (WT-004 — vintage railway dispatch board)
 """
 
 from __future__ import annotations
@@ -400,11 +401,121 @@ def generate_pixel_foundry_card() -> None:
     print(f"Wrote {out} ({img.size[0]}x{img.size[1]}, {out.stat().st_size // 1024} KB)")
 
 
+def generate_constraint_engine_card() -> None:
+    out = ASSETS / "og-constraintengine.png"
+    ivory = (243, 236, 220)
+    paper = (250, 245, 233)
+    paper2 = (233, 223, 204)
+    slate = (45, 58, 64)
+    slate_deep = (31, 41, 46)
+    slate_soft = (76, 91, 98)
+    oxblood = (120, 44, 37)
+    amber = (210, 138, 31)
+    amber_pale = (242, 216, 164)
+    ok = (47, 96, 72)
+
+    img = Image.new("RGB", (W, H), ivory)
+    draw = ImageDraw.Draw(img)
+
+    # Top and bottom slate bands
+    draw.rectangle([0, 0, W, 12], fill=amber)
+    draw.rectangle([0, 12, W, 54], fill=slate_deep)
+    draw.rectangle([0, H - 16, W, H], fill=slate_deep)
+    draw.text((44, 24), "WASM//TASTIC  ·  WT-004  ·  PUBLIC ALPHA", fill=amber_pale, font=font(15, mono=True))
+    draw.text((W - 380, 24), "SCHEDULE // SOLVER", fill=amber_pale, font=font(15, mono=True))
+
+    # Left headline
+    def display(size: int):
+        candidates = [
+            "/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf",
+            "/System/Library/Fonts/Supplemental/Arial Narrow Bold.ttf",
+            "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+        ]
+        for c in candidates:
+            if pathlib.Path(c).exists():
+                try:
+                    return ImageFont.truetype(c, size)
+                except Exception:
+                    pass
+        return heading_font(size)
+
+    draw.text((44, 82), "CONSTRAINT", fill=slate_deep, font=display(92))
+    draw.text((44, 158), "ENGINE", fill=oxblood, font=display(92))
+    draw.line([(46, 258), (680, 258)], fill=amber, width=3)
+    draw.text((46, 278), "Hard rules. Soft preferences. Proven answers.", fill=slate_deep, font=font(24, bold=True))
+    draw.text((46, 318), "Z3 5.5.0 compiled to WebAssembly in an isolated worker.", fill=slate_soft, font=font(20, bold=False))
+    draw.text((46, 348), "Feasible, proven optimal, infeasible or timed-out — never mislabeled.", fill=slate_soft, font=font(20, bold=False))
+    draw.text((46, 378), "Conflict explanations from solver unsat cores. Portable JSON models.", fill=slate_soft, font=font(20, bold=False))
+
+    # Feature chips
+    chips = [("0 B UPLOADED", slate, ivory), ("UNSAT CORE EXPLANATIONS", oxblood, ivory), ("PROVEN vs FEASIBLE", slate, amber_pale), ("5–50 EMPLOYEES", paper2, slate_deep)]
+    x = 46
+    for label, bg, fg in chips:
+        tw = draw.textlength(label, font=font(12, mono=True))
+        draw.rectangle([x, 430, x + tw + 20, 462], fill=bg, outline=slate if bg != oxblood else oxblood)
+        if bg == paper2:
+            draw.rectangle([x, 430, x + tw + 20, 462], outline=slate, width=1)
+        draw.text((x + 10, 439), label, fill=fg, font=font(12, mono=True))
+        x += tw + 28
+    draw.line([(46, 512), (700, 512)], fill=slate, width=2)
+    draw.text((46, 530), "WARM IVORY · INDUSTRIAL SLATE · OXBLOOD · SIGNAL AMBER", fill=slate_soft, font=font(13, mono=True))
+    draw.text((46, 572), "ELASTIC BANANA  /  OPERATIONS RESEARCH WORKBENCH", fill=oxblood, font=font(15, mono=True))
+
+    # Right dispatch board timetable
+    bx, by, bw, bh = 762, 78, 394, 486
+    draw.rectangle([bx, by, bx + bw, by + bh], fill=paper, outline=slate, width=3)
+    draw.rectangle([bx, by, bx + bw, by + 38], fill=slate_deep)
+    draw.text((bx + 12, by + 11), "WEEKLY ROSTER  /  DISPATCH BOARD", fill=paper, font=font(13, mono=True))
+    draw.ellipse([bx + bw - 26, by + 12, bx + bw - 12, by + 26], fill=amber)
+
+    days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
+    col_w = 50
+    ox = bx + 12
+    oy = by + 50
+    for i, d in enumerate(days):
+        cx = ox + i * col_w
+        draw.rectangle([cx, oy, cx + col_w - 6, oy + 26], fill=slate)
+        draw.text((cx + 5, oy + 7), d, fill=paper, font=font(11, mono=True))
+    # schedule blocks
+    blocks = [
+        (0, 0, "OPEN", ok, "Maya"), (0, 1, "CLOSE", ok, "Leo"),
+        (1, 0, "OPEN", ok, "Jonas"), (1, 1, "CLOSE", ok, "Nora"),
+        (2, 0, "OPEN", ok, "Priya"), (2, 1, "CLOSE", ok, "Omar"),
+        (3, 0, "OPEN", ok, "Tessa"), (3, 1, "CLOSE", ok, "Maya"),
+        (4, 0, "OPEN", oxblood, "SHORT"), (4, 1, "CLOSE", oxblood, "SHORT"),
+        (5, 0, "OPEN", ok, "Jonas"), (5, 1, "CLOSE", ok, "Sam"),
+        (6, 0, "OPEN", ok, "Priya"), (6, 1, "CLOSE", ok, "Leo"),
+    ]
+    for day_i, row_i, label, color, who in blocks:
+        x = ox + day_i * col_w
+        y = oy + 36 + row_i * 132
+        draw.rectangle([x, y, x + col_w - 6, y + 118], fill=paper2, outline=(200, 188, 162))
+        draw.rectangle([x, y, x + col_w - 6, y + 20], fill=color)
+        draw.text((x + 4, y + 4), label, fill=paper, font=font(9, mono=True))
+        draw.text((x + 4, y + 28), who, fill=slate_deep, font=font(9, bold=True))
+        draw.rectangle([x + 4, y + 48, x + col_w - 10, y + 56], fill=color if color == oxblood else ok)
+        draw.rectangle([x + 4, y + 62, x + col_w - 10, y + 70], fill=color if color == oxblood else ok)
+        draw.text((x + 4, y + 82), "2/2" if color != oxblood else "2/3", fill=slate_soft, font=font(8, mono=True))
+
+    # Conflict callout inside board
+    cy = by + bh - 98
+    draw.rectangle([bx + 12, cy, bx + bw - 12, cy + 74], fill=(246, 231, 225), outline=oxblood, width=2)
+    draw.rectangle([bx + 12, cy, bx + 18, cy + 74], fill=oxblood)
+    draw.text((bx + 28, cy + 10), "HARD CONFLICT  ·  FRIDAY CLOSING", fill=oxblood, font=font(12, mono=True))
+    draw.text((bx + 28, cy + 30), "Requires 3 qualified employees,", fill=slate_deep, font=font(15, bold=True))
+    draw.text((bx + 28, cy + 50), "but only 2 are available.", fill=slate_deep, font=font(15, bold=True))
+    draw.text((bx + bw - 80, cy + 12), "UNSAT", fill=oxblood, font=font(10, mono=True))
+
+    img.save(out, format="PNG", optimize=True)
+    print(f"Wrote {out} ({img.size[0]}x{img.size[1]}, {out.stat().st_size // 1024} KB)")
+
+
 def main() -> None:
     generate_wasmtastic_card()
     generate_agentforge_card()
     generate_local_audit_card()
     generate_pixel_foundry_card()
+    generate_constraint_engine_card()
 
 
 if __name__ == "__main__":

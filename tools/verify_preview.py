@@ -132,6 +132,11 @@ class Quiet404Handler(http.server.SimpleHTTPRequestHandler):
 
     def end_headers(self) -> None:
         self.send_header("Content-Security-Policy", self._csp)
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        req_path = self.path.split("?", 1)[0]
+        if req_path.startswith("/experiments/constraint-engine/") or req_path.startswith("/assets/lib/z3/"):
+            self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
         super().end_headers()
 
     def send_error(self, code: int, message: str | None = None, explain: str | None = None) -> None:
@@ -170,6 +175,17 @@ def fetch_no_redirect(url: str) -> tuple[int, dict[str, str], bytes]:
             return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
     except urllib.error.HTTPError as e:
         return e.code, {k.lower(): v for k, v in e.headers.items()}, e.read()
+
+
+def wait_status_badge(page: Any, allowed: set[str], timeout_s: float = 25.0) -> str:
+    deadline = time.monotonic() + timeout_s
+    text = ""
+    while time.monotonic() < deadline:
+        text = (page.locator("#status-badge").text_content() or "").strip()
+        if text in allowed:
+            return text
+        page.wait_for_timeout(120)
+    return (page.locator("#status-badge").text_content() or "").strip()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -239,6 +255,13 @@ def main(argv: list[str] | None = None) -> int:
                 ("/assets/lib/photon/photon_rs_bg.wasm", "application/wasm"),
                 ("/assets/lib/photon/manifest.json", "json"),
                 ("/assets/og-pixelfoundry.png", "image/png"),
+                ("/experiments/constraint-engine/", "text/html"),
+                ("/experiments/constraint-engine/app.js", "javascript"),
+                ("/experiments/constraint-engine/styles.css", "text/css"),
+                ("/assets/lib/z3/manifest.json", "json"),
+                ("/assets/lib/z3/z3-api.js", "javascript"),
+                ("/assets/lib/z3/z3-built.js", "javascript"),
+                ("/assets/og-constraintengine.png", "image/png"),
             ]
             if is_production:
                 required_ready.extend(
@@ -362,6 +385,21 @@ def main(argv: list[str] | None = None) -> int:
                     errors.append("Production Pixel Foundry must identify the public alpha")
                 if "preview environment" in pf_html.lower():
                     errors.append("Production Pixel Foundry must not claim Preview environment")
+            st_ce, _, body_ce = fetch(f"{base}/experiments/constraint-engine/")
+            if st_ce != 200:
+                errors.append(f"GET /experiments/constraint-engine/ returned {st_ce}")
+            else:
+                ce_html = body_ce.decode("utf-8", errors="ignore")
+                if 'name="robots" content="noindex' in ce_html.lower():
+                    errors.append("Production Constraint Engine must not declare noindex meta")
+                if f'data-site="{args.analytics_site_id}"' not in ce_html:
+                    errors.append("Production Constraint Engine missing CFLab analytics tag/Site ID")
+                if "og-constraintengine.png" not in ce_html:
+                    errors.append("Production Constraint Engine missing og-constraintengine.png social card")
+                if "public alpha" not in ce_html.lower():
+                    errors.append("Production Constraint Engine must identify the public alpha")
+                if "preview environment" in ce_html.lower():
+                    errors.append("Production Constraint Engine must not claim Preview environment")
             st_sm, _, body_sm = fetch(f"{base}/sitemap.xml")
             if st_sm != 200:
                 errors.append(f"Production /sitemap.xml returned {st_sm}")
@@ -378,6 +416,8 @@ def main(argv: list[str] | None = None) -> int:
                         errors.append("Production sitemap missing Local Audit Desk URL")
                     if f"{PRODUCTION_ORIGIN}/experiments/pixel-foundry/" not in locs:
                         errors.append("Production sitemap missing Pixel Foundry URL")
+                    if f"{PRODUCTION_ORIGIN}/experiments/constraint-engine/" not in locs:
+                        errors.append("Production sitemap missing Constraint Engine URL")
                     for loc in locs:
                         if not loc.startswith(PRODUCTION_ORIGIN + "/"):
                             errors.append(f"Production sitemap has foreign URL: {loc}")
@@ -419,6 +459,15 @@ def main(argv: list[str] | None = None) -> int:
                 st_cfg_h, hdrs_cfg, _ = fetch(f"{base}/runtime/ai-config/")
                 if st_cfg_h == 200 and "noindex" not in hdrs_cfg.get("x-robots-tag", "").lower():
                     errors.append("Production /runtime/ai-config/ must send X-Robots-Tag: noindex")
+                st_ce_h, hdrs_ce, _ = fetch(f"{base}/experiments/constraint-engine/")
+                if st_ce_h == 200:
+                    if hdrs_ce.get("cross-origin-embedder-policy", "").lower() != "require-corp":
+                        errors.append("Live Constraint Engine route missing Cross-Origin-Embedder-Policy: require-corp")
+                    if hdrs_ce.get("cross-origin-opener-policy", "").lower() != "same-origin":
+                        errors.append("Live Constraint Engine route missing Cross-Origin-Opener-Policy: same-origin")
+                st_pf_h, hdrs_pf, _ = fetch(f"{base}/experiments/pixel-foundry/")
+                if st_pf_h == 200 and hdrs_pf.get("cross-origin-embedder-policy"):
+                    errors.append("COEP must stay scoped to the Constraint Engine route and must not affect Pixel Foundry")
                 if args.check_www:
                     host = "wasmtastic.elasticbanana.com"
                     st_w, hdrs_w, _ = fetch_no_redirect(f"https://www.{host}/")
@@ -460,6 +509,7 @@ def main(argv: list[str] | None = None) -> int:
             ("/assets/og-agentforge.png", "ogAgentforgeImage"),
             ("/assets/og-localauditdesk.png", "ogLocalAuditImage"),
             ("/assets/og-pixelfoundry.png", "ogPixelFoundryImage"),
+            ("/assets/og-constraintengine.png", "ogConstraintEngineImage"),
         ):
             st_og, hdrs_og, body_og = fetch(f"{base}{card_path}")
             if st_og != 200 or not hdrs_og.get("content-type", "").startswith("image/png"):
@@ -515,7 +565,38 @@ def main(argv: list[str] | None = None) -> int:
                         openrouter_bodies.append(json.loads(raw_post))
                     except Exception:
                         openrouter_bodies.append({"__raw__": req.post_data})
-                    if "pixel_foundry_recipe" in raw_post:
+                    if "constraint_engine_candidate" in raw_post:
+                        draft: dict[str, Any] = {
+                            "name": "AI coffee candidate",
+                            "description": "Two-shift coffee model with supervisor coverage and an avoid preference.",
+                            "rules": {
+                                "schema": "wasmtastic.constraint-rules/v0.1",
+                                "id": "ai-coffee-rules",
+                                "name": "AI coffee rules",
+                                "description": "AI candidate generated for review.",
+                                "shifts": [
+                                    {"id": "mon-open", "day": "mon", "label": "Opening", "start": "06:30", "end": "14:00", "requiredCount": 2, "requiredSkills": ["barista"], "requiresSupervisor": True, "allowUnderstaffing": False},
+                                    {"id": "mon-close", "day": "mon", "label": "Closing", "start": "14:00", "end": "22:00", "requiredCount": 2, "requiredSkills": ["barista"], "requiresSupervisor": True, "allowUnderstaffing": False},
+                                ],
+                                "defaults": {"minHours": 0, "maxHours": 40, "minRestHours": 10},
+                                "weights": {"understaffing": 60, "avoidPreference": 8, "preferPreference": 3, "hoursImbalance": 1},
+                            },
+                            "weekly": {
+                                "schema": "wasmtastic.constraint-weekly/v0.1",
+                                "id": "ai-coffee-week",
+                                "name": "AI coffee week",
+                                "weekLabel": "AI demo week",
+                                "employees": [
+                                    {"id": "employee-1", "name": "employee-1", "role": "Store lead", "supervisor": True, "skills": ["barista"], "availability": {"mon": [{"start": "06:00", "end": "22:00"}]}},
+                                    {"id": "employee-2", "name": "employee-2", "role": "Shift lead", "supervisor": True, "skills": ["barista"], "availability": {"mon": [{"start": "06:00", "end": "22:00"}]}},
+                                    {"id": "employee-3", "name": "employee-3", "role": "Barista", "supervisor": False, "skills": ["barista"], "availability": {"mon": [{"start": "06:00", "end": "22:00"}]}},
+                                    {"id": "employee-4", "name": "employee-4", "role": "Barista", "supervisor": False, "skills": ["barista"], "availability": {"mon": [{"start": "06:00", "end": "22:00"}]}},
+                                ],
+                                "fixedAssignments": [],
+                                "preferences": [{"employeeId": "employee-1", "shiftId": "mon-close", "level": "avoid"}],
+                            },
+                        }
+                    elif "pixel_foundry_recipe" in raw_post:
                         draft: dict[str, Any] = {
                             "name": "Moody web export",
                             "description": "Lift shadows slightly, export compressed WebP and strip metadata.",
@@ -1590,6 +1671,423 @@ def main(argv: list[str] | None = None) -> int:
                             errors.append(f"Pixel Foundry mobile targets < 44px: {bad_targets[:8]}")
                 report["pixelFoundryOverflowPx"] = pf_overflows
                 page.set_viewport_size({"width": 1440, "height": 900})
+
+                # E2E Check E: Constraint Engine (WT-004)
+                ce_outbound: list[str] = []
+
+                def ce_track_request(r: Any) -> None:
+                    url = r.url
+                    if url.startswith(base) or url.startswith("data:") or url.startswith("blob:"):
+                        return
+                    if is_production and url.startswith("https://analytics.aismallbizguru.com/"):
+                        return
+                    ce_outbound.append(url)
+
+                page.on("request", ce_track_request)
+                page.goto(f"{base}/experiments/constraint-engine/", wait_until="networkidle", timeout=30000)
+                page.evaluate("() => document.fonts.ready")
+                coi_info = page.evaluate("() => ({ coi: window.crossOriginIsolated === true, sab: typeof SharedArrayBuffer, h1: document.querySelector('h1')?.textContent || '' })")
+                if not coi_info["coi"] or coi_info["sab"] != "function":
+                    errors.append(f"Constraint Engine route is not cross-origin isolated: {coi_info}")
+                if "Constraint Engine" not in coi_info["h1"]:
+                    errors.append(f"Constraint Engine <h1> unexpected: {coi_info['h1']!r}")
+                if page.locator(".ce-scenario-btn").count() != 4:
+                    errors.append(f"Constraint Engine expected 4 scenarios, got {page.locator('.ce-scenario-btn').count()}")
+                scenario_text = page.locator("#scenario-list").text_content() or ""
+                for token in ("Coffee shop", "Retail store", "Repair shop", "Infeasible demo"):
+                    if token not in scenario_text:
+                        errors.append(f"Constraint Engine scenario list missing {token!r}")
+                if page.locator("#shifts-editor .ce-shift-row").count() != 14:
+                    errors.append(f"Constraint Engine coffee rules editor expected 14 shifts, got {page.locator('#shifts-editor .ce-shift-row').count()}")
+                if "cross-origin isolated" not in (page.locator("#engine-status").text_content() or "").lower():
+                    errors.append(f"Constraint Engine initial isolation status unexpected: {page.locator('#engine-status').text_content()!r}")
+
+                # Coffee shop → proven optimal
+                page.locator("#btn-solve").click()
+                badge = wait_status_badge(page, {"PROVEN OPTIMAL", "FEASIBLE", "INFEASIBLE", "TIMED OUT", "UNKNOWN", "CANCELLED"}, 25.0)
+                if badge != "PROVEN OPTIMAL":
+                    errors.append(f"Constraint Engine coffee-shop expected PROVEN OPTIMAL, got {badge!r}: {page.locator('#status-message').text_content()!r}")
+                status_msg = page.locator("#status-message").text_content() or ""
+                if "Proven optimal" not in status_msg:
+                    errors.append(f"Constraint Engine coffee status message missing proof wording: {status_msg!r}")
+                if "0 violations" not in (page.locator("#validation-badge").text_content() or ""):
+                    errors.append(f"Constraint Engine coffee validation badge unexpected: {page.locator('#validation-badge').text_content()!r}")
+                summary_text = page.locator("#summary-tiles").text_content() or ""
+                for token in ("28/28 slots", "0 shifts", "0 slots", "6/6 (100%)", "0 violations"):
+                    if token not in summary_text:
+                        errors.append(f"Constraint Engine coffee summary missing {token!r}: {summary_text[:240]!r}")
+                if page.locator(".ce-shift-card").count() != 14 or page.locator(".ce-cov-row").count() != 14 or page.locator(".ce-hours-row").count() != 8:
+                    errors.append(f"Constraint Engine coffee rendered rows unexpected: shifts={page.locator('.ce-shift-card').count()} cov={page.locator('.ce-cov-row').count()} hours={page.locator('.ce-hours-row').count()}")
+                if "All hard constraints independently satisfied" not in (page.locator("#violation-list").text_content() or ""):
+                    errors.append("Constraint Engine independent validation success message missing")
+                engine_text = page.locator("#engine-status").text_content() or ""
+                if "cold init" not in engine_text.lower():
+                    errors.append(f"Constraint Engine cold init telemetry missing after solve: {engine_text!r}")
+                if "crossOriginIsolated = true" not in (page.locator("#tel-isolation").text_content() or ""):
+                    errors.append(f"Constraint Engine isolation telemetry unexpected: {page.locator('#tel-isolation').text_content()!r}")
+                for sel, token in (("#tel-init", "total"), ("#tel-payload", "gzip"), ("#tel-model", "integer vars"), ("#tel-worker", "spawns"), ("#tel-solve", "optimize")):
+                    if token not in (page.locator(sel).text_content() or "").lower():
+                        errors.append(f"Constraint Engine telemetry {sel} missing {token!r}: {page.locator(sel).text_content()!r}")
+
+                # Manual adjustment → violations → valid manual → revert
+                page.locator("#manual-shift-select").select_option("mon-open")
+                page.locator("#manual-emp-select").select_option("omar")
+                page.locator("#btn-manual-assign").click()
+                page.wait_for_timeout(250)
+                if (page.locator("#status-badge").text_content() or "").strip() != "MANUAL · INVALID":
+                    errors.append(f"Constraint Engine manual invalid badge unexpected: {page.locator('#status-badge').text_content()!r}")
+                if page.locator(".ce-violation-item").count() < 2:
+                    errors.append(f"Constraint Engine manual violation list expected >=2 items, got {page.locator('.ce-violation-item').count()}")
+                vtext = page.locator("#violation-list").text_content() or ""
+                if "coverage_overstaffed" not in vtext or "unavailable" not in vtext:
+                    errors.append(f"Constraint Engine manual violations unexpected: {vtext[:200]!r}")
+                if page.locator("#btn-export-csv").is_enabled():
+                    errors.append("Constraint Engine export should be disabled while manual roster has violations")
+                page.locator("#btn-manual-unassign").click()
+                page.wait_for_timeout(250)
+                if (page.locator("#status-badge").text_content() or "").strip() != "MANUAL":
+                    errors.append(f"Constraint Engine manual valid badge unexpected: {page.locator('#status-badge').text_content()!r}")
+                if not page.locator("#btn-export-csv").is_enabled():
+                    errors.append("Constraint Engine export should be enabled after valid manual roster")
+                page.locator("#btn-revert-schedule").click()
+                page.wait_for_timeout(200)
+                if (page.locator("#status-badge").text_content() or "").strip() != "PROVEN OPTIMAL":
+                    errors.append(f"Constraint Engine revert did not restore PROVEN OPTIMAL: {page.locator('#status-badge').text_content()!r}")
+
+                # CSV export and printable action
+                with page.expect_download(timeout=10000) as dl_ce_csv:
+                    page.locator("#btn-export-csv").click()
+                ce_csv_dl = dl_ce_csv.value
+                ce_csv_text = pathlib.Path(ce_csv_dl.path()).read_text(encoding="utf-8")
+                ce_csv_lines = [ln for ln in ce_csv_text.splitlines() if ln]
+                if not ce_csv_lines[0].startswith("employee_id,employee_name,role,supervisor,shift_id,day,day_label,shift_label,start,end,duration_hours,assignment_status"):
+                    errors.append(f"Constraint Engine CSV header unexpected: {ce_csv_lines[0][:120]!r}")
+                if len(ce_csv_lines) != 29:
+                    errors.append(f"Constraint Engine CSV expected 29 lines (header + 28 assignments), got {len(ce_csv_lines)}")
+                if "Maya Chen" not in ce_csv_text or "fri-close" not in ce_csv_text:
+                    errors.append("Constraint Engine CSV missing expected employee/shift rows")
+                page.evaluate("() => { window.__printed = 0; window.print = () => { window.__printed += 1; }; }")
+                page.locator("#btn-print").click()
+                if page.evaluate("() => window.__printed") != 1:
+                    errors.append("Constraint Engine Print roster did not call window.print()")
+
+                # Zero-weight objective → FEASIBLE (never mislabeled optimal)
+                page.locator("#rules-editor summary").click()
+                for wid in ("weight-understaffing", "weight-avoid", "weight-prefer", "weight-imbalance"):
+                    page.locator(f"#{wid}").fill("0")
+                    page.locator(f"#{wid}").press("Tab")
+                    page.wait_for_timeout(120)
+                if "Model updated" not in (page.locator("#model-status").text_content() or ""):
+                    errors.append(f"Constraint Engine zero-weight edit status unexpected: {page.locator('#model-status').text_content()!r}")
+                page.locator("#btn-solve").click()
+                badge = wait_status_badge(page, {"PROVEN OPTIMAL", "FEASIBLE", "INFEASIBLE", "TIMED OUT", "UNKNOWN", "CANCELLED"}, 25.0)
+                if badge != "FEASIBLE":
+                    errors.append(f"Constraint Engine zero-weight solve expected FEASIBLE (not optimal), got {badge!r}: {page.locator('#status-message').text_content()!r}")
+                if "Feasible schedule found" not in (page.locator("#status-message").text_content() or ""):
+                    errors.append(f"Constraint Engine feasible wording unexpected: {page.locator('#status-message').text_content()!r}")
+                if "0.0 pts" not in (page.locator("#objective-total").text_content() or ""):
+                    errors.append(f"Constraint Engine zero-weight objective expected 0.0 pts, got {page.locator('#objective-total').text_content()!r}")
+                page.locator("#btn-reset-scenario").click()
+                page.wait_for_timeout(200)
+                if "Loaded" not in (page.locator("#model-status").text_content() or ""):
+                    errors.append(f"Constraint Engine reset scenario status unexpected: {page.locator('#model-status').text_content()!r}")
+
+                # Time limit → TIMED OUT; cancellation → CANCELLED; worker respawns for next solve
+                page.locator("#timeout-input").fill("100")
+                page.locator("#timeout-input").press("Tab")
+                page.locator("#btn-solve").click()
+                badge = wait_status_badge(page, {"PROVEN OPTIMAL", "FEASIBLE", "INFEASIBLE", "TIMED OUT", "UNKNOWN", "CANCELLED"}, 12.0)
+                if badge != "TIMED OUT":
+                    errors.append(f"Constraint Engine 100ms limit expected TIMED OUT, got {badge!r}: {page.locator('#status-message').text_content()!r}")
+                if "Time limit reached" not in (page.locator("#status-message").text_content() or ""):
+                    errors.append(f"Constraint Engine timeout message unexpected: {page.locator('#status-message').text_content()!r}")
+                page.locator("#timeout-input").fill("10000")
+                page.locator("#timeout-input").press("Tab")
+                page.locator("#btn-reset-scenario").click()
+                page.wait_for_timeout(200)
+                page.evaluate("() => { document.getElementById('btn-solve').click(); document.getElementById('btn-cancel-solve').click(); }")
+                badge = wait_status_badge(page, {"PROVEN OPTIMAL", "FEASIBLE", "INFEASIBLE", "TIMED OUT", "UNKNOWN", "CANCELLED"}, 8.0)
+                if badge != "CANCELLED":
+                    errors.append(f"Constraint Engine cancellation expected CANCELLED, got {badge!r}: {page.locator('#status-message').text_content()!r}")
+                if "cancel" not in (page.locator("#status-message").text_content() or "").lower():
+                    errors.append(f"Constraint Engine cancellation message unexpected: {page.locator('#status-message').text_content()!r}")
+                if "cancellations 0" in (page.locator("#tel-worker").text_content() or "") and "cancellations 1" not in (page.locator("#tel-worker").text_content() or ""):
+                    errors.append(f"Constraint Engine supervisor cancellation counter not updated: {page.locator('#tel-worker').text_content()!r}")
+                page.locator("#btn-solve").click()
+                badge = wait_status_badge(page, {"PROVEN OPTIMAL", "FEASIBLE", "INFEASIBLE", "TIMED OUT", "UNKNOWN", "CANCELLED"}, 25.0)
+                if badge != "PROVEN OPTIMAL":
+                    errors.append(f"Constraint Engine solve after cancellation/respawn expected PROVEN OPTIMAL, got {badge!r}: {page.locator('#status-message').text_content()!r}")
+
+                # Retail store → feasible/optimal around availability
+                page.locator('[data-scenario="retail-store"]').click()
+                page.wait_for_timeout(200)
+                page.locator("#btn-solve").click()
+                badge = wait_status_badge(page, {"PROVEN OPTIMAL", "TIMED OUT", "UNKNOWN"}, 20.0)
+                if badge not in ("PROVEN OPTIMAL", "TIMED OUT"):
+                    errors.append(f"Constraint Engine retail-store expected optimal or timed-out, got {badge!r}: {page.locator('#status-message').text_content()!r}")
+                if "0 violations" not in (page.locator("#validation-badge").text_content() or ""):
+                    errors.append(f"Constraint Engine retail-store schedule failed validation: {page.locator('#validation-badge').text_content()!r} msg={page.locator('#status-message').text_content()!r}")
+                if page.locator(".ce-shift-card").count() != 21:
+                    errors.append(f"Constraint Engine retail-store shift cards expected 21, got {page.locator('.ce-shift-card').count()}")
+                if "35/35 slots" not in (page.locator("#summary-tiles").text_content() or ""):
+                    errors.append(f"Constraint Engine retail-store coverage expected 35/35: {page.locator('#summary-tiles').text_content()[:200]!r}")
+                report["constraintEngineRetail"] = {"status": badge, "message": (page.locator("#status-message").text_content() or "")[:140]}
+
+                # Repair shop → specialized skills, optional understaffing, fast optimal
+                page.locator('[data-scenario="repair-shop"]').click()
+                page.wait_for_timeout(200)
+                page.locator("#btn-solve").click()
+                badge = wait_status_badge(page, {"PROVEN OPTIMAL", "FEASIBLE", "TIMED OUT", "INFEASIBLE", "UNKNOWN"}, 20.0)
+                if badge != "PROVEN OPTIMAL":
+                    errors.append(f"Constraint Engine repair-shop expected PROVEN OPTIMAL, got {badge!r}: {page.locator('#status-message').text_content()!r}")
+                if "0 violations" not in (page.locator("#validation-badge").text_content() or ""):
+                    errors.append(f"Constraint Engine repair-shop validation failed: {page.locator('#validation-badge').text_content()!r}")
+                repair_text = page.locator("#roster-grid").text_content() or ""
+                for token in ("Diagnostics", "Electronics Bench", "Overflow Bench (optional)", "UNDERSTAFFING ALLOWED"):
+                    if token not in repair_text:
+                        errors.append(f"Constraint Engine repair-shop roster missing {token!r}")
+                report["constraintEngineRepair"] = {"status": badge, "shifts": page.locator(".ce-shift-card").count()}
+
+                # Deliberately infeasible → business explanation + no silent relaxation
+                page.locator('[data-scenario="infeasible-friday"]').click()
+                page.wait_for_timeout(200)
+                page.locator("#btn-solve").click()
+                badge = wait_status_badge(page, {"INFEASIBLE", "UNKNOWN", "TIMED OUT"}, 10.0)
+                if badge != "INFEASIBLE":
+                    errors.append(f"Constraint Engine infeasible demo expected INFEASIBLE, got {badge!r}")
+                if not page.locator("#conflict-panel").is_visible():
+                    errors.append("Constraint Engine infeasible conflict panel is not visible")
+                conflict_text = page.locator("#conflict-list").text_content() or ""
+                for token in ("Friday · Closing", "requires 3", "only 2 are available and qualified", "Maya Chen", "Jonas Weber"):
+                    if token not in conflict_text:
+                        errors.append(f"Constraint Engine conflict explanation missing {token!r}: {conflict_text[:260]!r}")
+                suggestion_text = page.locator("#suggestion-list").text_content() or ""
+                for token in ("Allow understaffing", "Widen availability"):
+                    if token not in suggestion_text:
+                        errors.append(f"Constraint Engine suggestions missing {token!r}: {suggestion_text[:240]!r}")
+                if page.locator(".ce-core-tag").count() < 1:
+                    errors.append("Constraint Engine unsat core tags not shown")
+                if page.locator("#btn-manual-assign").is_enabled() or page.locator("#btn-export-csv").is_enabled():
+                    errors.append("Constraint Engine manual/export controls must be disabled for infeasible result")
+                report["constraintEngineInfeasible"] = {"coreTags": page.locator(".ce-core-tag").count(), "explanations": page.locator(".ce-conflict-item").count(), "suggestions": page.locator("#suggestion-list li").count()}
+
+                # Structured editor validation and add/remove
+                page.locator('[data-scenario="coffee-shop"]').click()
+                page.wait_for_timeout(200)
+                if page.locator("#rules-editor").get_attribute("open") is None:
+                    page.locator("#rules-editor summary").click()
+                page.locator("#btn-add-shift").click()
+                page.wait_for_timeout(250)
+                if page.locator("#shifts-editor .ce-shift-row").count() != 15:
+                    errors.append(f"Constraint Engine add shift failed: {page.locator('#shifts-editor .ce-shift-row').count()}")
+                page.locator('#shifts-editor [data-remove-shift="14"]').click()
+                page.wait_for_timeout(250)
+                if page.locator("#shifts-editor .ce-shift-row").count() != 14:
+                    errors.append(f"Constraint Engine remove shift failed: {page.locator('#shifts-editor .ce-shift-row').count()}")
+                page.locator("#weekly-editor summary").click()
+                page.locator("#btn-add-employee").click()
+                page.wait_for_timeout(250)
+                if page.locator("#employees-editor .ce-emp-row").count() != 9:
+                    errors.append(f"Constraint Engine add employee failed: {page.locator('#employees-editor .ce-emp-row').count()}")
+                page.locator('#employees-editor [data-remove-emp="8"]').click()
+                page.wait_for_timeout(250)
+                if page.locator("#employees-editor .ce-emp-row").count() != 8:
+                    errors.append(f"Constraint Engine remove employee failed: {page.locator('#employees-editor .ce-emp-row').count()}")
+                page.locator('[data-emp-index="0"] [data-emp-avail="mon"]').fill("bad-format")
+                page.locator('[data-emp-index="0"] [data-emp-avail="mon"]').press("Tab")
+                page.wait_for_timeout(250)
+                if "HH:MM-HH:MM" not in (page.locator("#model-status").text_content() or ""):
+                    errors.append(f"Constraint Engine invalid availability was not rejected: {page.locator('#model-status').text_content()!r}")
+                reverted_avail = page.locator('[data-emp-index="0"] [data-emp-avail="mon"]').input_value()
+                if reverted_avail != "06:00-22:00":
+                    errors.append(f"Constraint Engine invalid availability did not revert: {reverted_avail!r}")
+
+                # Save / export bundle, rules-only, weekly-only / delete / import round-trip / invalid import
+                page.locator("#btn-reset-scenario").click()
+                page.wait_for_timeout(200)
+                page.locator("#btn-save-model").click()
+                page.wait_for_timeout(200)
+                if page.locator("#saved-models-count").text_content() != "1 saved":
+                    errors.append(f"Constraint Engine save model failed: {page.locator('#saved-models-count').text_content()!r}")
+                if page.locator("#saved-models-panel").get_attribute("open") is None:
+                    page.locator("#saved-models-panel summary").click()
+                page.wait_for_timeout(100)
+                if page.locator("#saved-models .ce-saved-item").count() != 1:
+                    errors.append("Constraint Engine saved model list missing item")
+                with page.expect_download(timeout=10000) as dl_ce_model:
+                    page.locator("#btn-export-model").click()
+                ce_model_path = pathlib.Path(dl_ce_model.value.path())
+                ce_model_json = json.loads(ce_model_path.read_text(encoding="utf-8"))
+                if ce_model_json.get("schema") != "wasmtastic.constraint-model/v0.1" or len(ce_model_json.get("rules", {}).get("shifts", [])) != 14 or len(ce_model_json.get("weekly", {}).get("employees", [])) != 8:
+                    errors.append(f"Constraint Engine bundle export unexpected: schema={ce_model_json.get('schema')!r}")
+                with page.expect_download(timeout=10000) as dl_ce_rules:
+                    page.locator("#btn-export-rules").click()
+                ce_rules_json = json.loads(pathlib.Path(dl_ce_rules.value.path()).read_text(encoding="utf-8"))
+                if ce_rules_json.get("schema") != "wasmtastic.constraint-rules/v0.1" or "employees" in ce_rules_json or len(ce_rules_json.get("shifts", [])) != 14:
+                    errors.append("Constraint Engine rules-only export did not separate business rules from weekly data")
+                with page.expect_download(timeout=10000) as dl_ce_weekly:
+                    page.locator("#btn-export-weekly").click()
+                ce_weekly_json = json.loads(pathlib.Path(dl_ce_weekly.value.path()).read_text(encoding="utf-8"))
+                if ce_weekly_json.get("schema") != "wasmtastic.constraint-weekly/v0.1" or "shifts" in ce_weekly_json or len(ce_weekly_json.get("employees", [])) != 8:
+                    errors.append("Constraint Engine weekly-only export did not separate weekly data from rules")
+                page.locator("[data-saved-delete]").first.click()
+                page.wait_for_timeout(200)
+                if page.locator("#saved-models-count").text_content() != "0 saved":
+                    errors.append(f"Constraint Engine saved model delete failed: {page.locator('#saved-models-count').text_content()!r}")
+                original_rules_name = page.locator("#rules-name").input_value()
+                page.locator("#model-import").set_input_files(str(ce_model_path))
+                for _ in range(80):
+                    if "Imported model bundle" in (page.locator("#model-status").text_content() or ""):
+                        break
+                    page.wait_for_timeout(120)
+                if "Imported model bundle" not in (page.locator("#model-status").text_content() or ""):
+                    errors.append(f"Constraint Engine model bundle import failed: {page.locator('#model-status').text_content()!r}")
+                if (page.locator("#status-badge").text_content() or "").strip() != "READY":
+                    errors.append(f"Constraint Engine import did not clear previous solution: {page.locator('#status-badge').text_content()!r}")
+                bad_rules = json.loads(json.dumps(ce_rules_json))
+                bad_rules["shifts"][0]["requiredCount"] = 99
+                page.locator("#model-import").set_input_files(
+                    [{"name": "bad.rules.json", "mimeType": "application/json", "buffer": json.dumps(bad_rules).encode("utf-8")}]
+                )
+                for _ in range(60):
+                    if "Import failed" in (page.locator("#model-status").text_content() or ""):
+                        break
+                    page.wait_for_timeout(100)
+                if "Import failed" not in (page.locator("#model-status").text_content() or ""):
+                    errors.append(f"Constraint Engine invalid import was not rejected: {page.locator('#model-status').text_content()!r}")
+                if page.locator("#rules-name").input_value() != original_rules_name:
+                    errors.append("Constraint Engine invalid import replaced active rules")
+
+                # Experimental AI drafting: anonymized config, strict schema, review gate, no auto-run
+                if page.locator(".ce-ai-config").get_attribute("open") is None:
+                    page.locator(".ce-ai-config summary").click()
+                page.locator("#ce-ai-config #key-input").fill("sk-or-v1-" + "constrainttest0000")
+                page.locator("#ce-ai-config #save-btn").click()
+                page.wait_for_timeout(150)
+                if "0000" not in (page.locator("#ce-ai-config #fp").text_content() or ""):
+                    errors.append("Constraint Engine AI session key was not saved")
+                page.locator("#ai-request").fill("Require a supervisor on every opening and avoid employee-1 on Sunday closing")
+                openrouter_bodies.clear()
+                page.locator("#btn-ai-generate").click()
+                for _ in range(140):
+                    if page.locator("#btn-ai-apply").is_enabled():
+                        break
+                    page.wait_for_timeout(150)
+                if not page.locator("#ai-output").is_visible() or "AI coffee candidate" not in (page.locator("#ai-output").text_content() or ""):
+                    errors.append(f"Constraint Engine AI candidate output missing: {page.locator('#ai-status').text_content()!r}")
+                if not openrouter_bodies:
+                    errors.append("Constraint Engine AI generation did not send an OpenRouter request")
+                else:
+                    sent_ce = openrouter_bodies[-1]
+                    rf_ce = sent_ce.get("response_format", {})
+                    if rf_ce.get("type") != "json_schema" or rf_ce.get("json_schema", {}).get("name") != "constraint_engine_candidate":
+                        errors.append(f"Constraint Engine AI request missing strict constraint_engine_candidate schema: {rf_ce.get('type')}")
+                    sent_user_ce = ""
+                    for msg in sent_ce.get("messages", []):
+                        if msg.get("role") == "user":
+                            sent_user_ce += str(msg.get("content", ""))
+                    if "employee-1" not in sent_user_ce or "avoid employee-1" not in sent_user_ce:
+                        errors.append("Constraint Engine AI prompt missing anonymized employee token or user request")
+                    for leaked in ("Maya Chen", "Jonas Weber", "Priya Nair", "Tessa Brooks", "sk-or-v1", "constrainttest0000", "SMT-LIB"):
+                        if leaked in sent_user_ce:
+                            errors.append(f"Constraint Engine AI prompt leaked forbidden token {leaked!r}")
+                if page.locator("#rules-name").input_value() != original_rules_name:
+                    errors.append("Constraint Engine AI draft was applied before explicit Apply click")
+                if (page.locator("#status-badge").text_content() or "").strip() != "READY":
+                    errors.append("Constraint Engine AI draft solving appeared to run before explicit Apply")
+                page.locator("#btn-ai-apply").click()
+                for _ in range(80):
+                    if page.locator("#rules-name").input_value() == "AI coffee rules":
+                        break
+                    page.wait_for_timeout(120)
+                if page.locator("#rules-name").input_value() != "AI coffee rules":
+                    errors.append(f"Constraint Engine AI apply failed: {page.locator('#rules-name').input_value()!r}")
+                if page.locator("#shifts-editor .ce-shift-row").count() != 2:
+                    errors.append(f"Constraint Engine AI applied shift count unexpected: {page.locator('#shifts-editor .ce-shift-row').count()}")
+                if "Nothing was solved automatically" not in (page.locator("#ai-status").text_content() or ""):
+                    errors.append(f"Constraint Engine AI apply did not require manual solve: {page.locator('#ai-status').text_content()!r}")
+                if (page.locator("#status-badge").text_content() or "").strip() != "READY":
+                    errors.append("Constraint Engine AI apply should not auto-solve the model")
+                page.locator("#btn-solve").click()
+                badge = wait_status_badge(page, {"PROVEN OPTIMAL", "FEASIBLE", "INFEASIBLE", "TIMED OUT", "UNKNOWN", "CANCELLED"}, 20.0)
+                if badge != "PROVEN OPTIMAL":
+                    errors.append(f"Constraint Engine AI-applied model expected PROVEN OPTIMAL, got {badge!r}: {page.locator('#status-message').text_content()!r}")
+                if "4/4 slots" not in (page.locator("#summary-tiles").text_content() or ""):
+                    errors.append(f"Constraint Engine AI-applied model coverage unexpected: {page.locator('#summary-tiles').text_content()[:200]!r}")
+                report["constraintEngineAi"] = {
+                    "status": (page.locator("#ai-status").text_content() or "")[:150],
+                    "recipe": page.locator("#rules-name").input_value(),
+                    "solve": badge,
+                }
+
+                # Benchmark suite: progressive sizes, speed vs quality separated
+                ce_bench_start = time.monotonic()
+                page.locator("#btn-run-benchmark").click()
+                for _ in range(240):
+                    bs = page.locator("#benchmark-status").text_content() or ""
+                    if "Benchmark complete" in bs or "failed" in bs.lower() or "cancelled" in bs.lower():
+                        break
+                    page.wait_for_timeout(200)
+                ce_bench_secs = round(time.monotonic() - ce_bench_start, 2)
+                bench_status = page.locator("#benchmark-status").text_content() or ""
+                if "Benchmark complete" not in bench_status:
+                    errors.append(f"Constraint Engine benchmark did not complete: {bench_status!r}")
+                bench_rows = page.locator("#benchmark-table .ce-bench-row").count()
+                if bench_rows != 6:
+                    errors.append(f"Constraint Engine benchmark expected header + 5 rows, got {bench_rows}")
+                bench_text = page.locator("#benchmark-table").text_content() or ""
+                for token in ("Small shop", "Full week roster", "5 staff · 6 shifts", "50 staff · 14 shifts", "optimal", "feasible"):
+                    if token not in bench_text:
+                        errors.append(f"Constraint Engine benchmark table missing {token!r}")
+                first_row_text = page.locator("#benchmark-table .ce-bench-row").nth(1).text_content() or ""
+                if "optimal" not in first_row_text.lower():
+                    errors.append(f"Constraint Engine benchmark 5-employee case expected optimal: {first_row_text!r}")
+                report["constraintEngineBenchmark"] = {"seconds": ce_bench_secs, "rows": bench_rows - 1, "sample": bench_text[:260]}
+
+                # A11y / contrast / responsive for Constraint Engine after dynamic content
+                if page.locator("h1").count() != 1:
+                    errors.append(f"Constraint Engine expected 1 <h1>, got {page.locator('h1').count()}")
+                ce_skips = page.evaluate("""() => {
+                  const hs = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).map(h => Number(h.tagName[1]));
+                  const skipped = [];
+                  for (let i = 1; i < hs.length; i++) if (hs[i] > hs[i-1] + 1) skipped.push(`h${hs[i-1]}->h${hs[i]}`);
+                  return skipped;
+                }""")
+                if ce_skips:
+                    errors.append(f"Constraint Engine skipped heading levels: {ce_skips}")
+                ce_contrast = page.evaluate(CONTRAST_JS)
+                report["constraintEngineContrastChecked"] = ce_contrast["checked"]
+                if ce_contrast["failures"]:
+                    errors.append(f"Constraint Engine contrast failures: {ce_contrast['failures'][:8]}")
+                ce_overflows: dict[str, int] = {}
+                for w, h in VIEWPORTS:
+                    page.set_viewport_size({"width": w, "height": h})
+                    page.wait_for_timeout(140)
+                    diff = int(page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"))
+                    ce_overflows[f"{w}x{h}"] = diff
+                    if diff > 1:
+                        errors.append(f"Constraint Engine horizontal overflow at {w}x{h}: {diff}px")
+                    if w == 390:
+                        ce_bad_targets = page.evaluate("""() => {
+                          const bad = [];
+                          for (const el of document.querySelectorAll('button, input:not([type="hidden"]), select, textarea')) {
+                            if (el.type === 'checkbox' || el.type === 'radio') continue;
+                            const r = el.getBoundingClientRect();
+                            const cs = getComputedStyle(el);
+                            if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || cs.display === 'none') continue;
+                            if (r.height < 43.5) bad.push({ tag: el.tagName, id: el.id, type: el.type, text: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(r.height * 10) / 10 });
+                          }
+                          return bad;
+                        }""")
+                        if ce_bad_targets:
+                            errors.append(f"Constraint Engine mobile targets < 44px: {ce_bad_targets[:8]}")
+                report["constraintEngineOverflowPx"] = ce_overflows
+                page.set_viewport_size({"width": 1440, "height": 900})
+                ce_external = [u for u in ce_outbound if "openrouter.ai" not in u]
+                if ce_external:
+                    errors.append(f"Constraint Engine leaked external requests: {ce_external}")
+                report["constraintEngineExternalRequests"] = ce_external
+                report["constraintEngineCoffee"] = {"status": badge, "telemetry": (page.locator("#tel-proof").text_content() or "")[:140]}
             except Exception as exc:
                 errors.append(f"Browser verification exception: {type(exc).__name__}: {exc}")
                 try:

@@ -26,6 +26,15 @@ test('repository experiment manifests pass schema validation', () => {
   assert.equal(pf.status, 'alpha');
   assert.equal(pf.capabilities.wasm, true);
   assert.equal(pf.privacy.aiAuthoringOptional, true);
+  const ce = registry.experiments.find((e) => e.slug === 'constraint-engine');
+  assert.ok(ce, 'constraint-engine manifest must exist');
+  assert.equal(ce.catalogNo, 'WT-004');
+  assert.equal(ce.path, '/experiments/constraint-engine/');
+  assert.equal(ce.status, 'alpha');
+  assert.equal(ce.capabilities.wasm, true);
+  assert.equal(ce.capabilities.threads, true);
+  assert.equal(ce.capabilities.crossOriginIsolation, true);
+  assert.equal(ce.privacy.aiAuthoringOptional, true);
 });
 
 test('validateManifest rejects mismatched path and missing fields', () => {

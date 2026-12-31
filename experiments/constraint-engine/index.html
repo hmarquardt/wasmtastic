@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#1F292E" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Constraint Engine — Schedule // Solver | WASM//TASTIC</title>
+  <meta name="description" content="Public alpha: browser-native staff scheduling workbench powered by Z3 compiled to WebAssembly. Separate hard rules from soft preferences, solve locally in an isolated worker, inspect conflicts and reuse portable constraint models." />
+  <link rel="canonical" href="https://wasmtastic.elasticbanana.com/experiments/constraint-engine/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%231F292E%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%226%22%20width%3D%2224%22%20height%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%23F3ECDC%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M4%2013h24M12%2013v13M20%2013v13%22%20stroke%3D%22%23C8BCA2%22%20stroke-width%3D%221.2%22%2F%3E%3Ccircle%20cx%3D%2225%22%20cy%3D%229.5%22%20r%3D%222%22%20fill%3D%22%23D28A1F%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%2216%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%23782C25%22%2F%3E%3C%2Fsvg%3E" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="WASM//TASTIC" />
+  <meta property="og:title" content="Constraint Engine — Schedule // Solver | WASM//TASTIC" />
+  <meta property="og:description" content="Public alpha: browser-native staff scheduling workbench powered by Z3 compiled to WebAssembly. Separate hard rules from soft preferences, solve locally in an isolated worker, inspect conflicts and reuse portable constraint models." />
+  <meta property="og:url" content="https://wasmtastic.elasticbanana.com/experiments/constraint-engine/" />
+  <meta property="og:image" content="https://wasmtastic.elasticbanana.com/assets/og-constraintengine.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WASM//TASTIC — Constraint Engine staff scheduling workbench" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Constraint Engine — Schedule // Solver | WASM//TASTIC" />
+  <meta name="twitter:description" content="Public alpha: browser-native staff scheduling workbench powered by Z3 compiled to WebAssembly. Separate hard rules from soft preferences, solve locally in an isolated worker, inspect conflicts and reuse portable constraint models." />
+  <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-constraintengine.png" />
+  <meta name="twitter:image:alt" content="WASM//TASTIC — Constraint Engine staff scheduling workbench" />
+
+  <link rel="stylesheet" href="/experiments/constraint-engine/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <wt-shell-bar parent-href="/" lab="WT-004 · Constraint Engine" egress="EXECUTION: 0 B UPLOADED"></wt-shell-bar>
+
+  <header class="ce-masthead">
+    <div class="ce-wrap ce-masthead-inner">
+      <div class="ce-headline">
+        <p class="ce-kicker mono">WT-004 &middot; Public alpha &middot; Operations research workbench</p>
+        <h1>Constraint Engine</h1>
+        <p class="ce-subtitle">
+          Turn business requirements into hard constraints and weighted preferences. The Z3 solver finds a
+          feasible roster — or explains exactly which rules conflict. You own the portable model.
+        </p>
+        <p class="ce-disclaimer">
+          User-configured scheduling constraints, not legal or labor-regulation advice. Verify jurisdiction-specific
+          compliance separately.
+        </p>
+      </div>
+      <div class="ce-stamp mono" aria-label="Solver boundary">
+        <span>Engine</span>
+        <strong id="stamp-engine">Z3 5.5.0 &middot; WASM</strong>
+        <span>Status</span>
+        <strong id="stamp-solution">Awaiting solve</strong>
+        <span>Data uploaded</span>
+        <strong>0 B</strong>
+      </div>
+    </div>
+    <div class="ce-wrap">
+      <p class="ce-engine-status mono" id="engine-status" role="status" aria-live="polite">Preparing Z3 solver worker and cross-origin isolation check…</p>
+    </div>
+  </header>
+
+  <main id="main" class="ce-wrap">
+    <!-- 01 Scenario & solve console -->
+    <section class="ce-sheet" aria-labelledby="console-title">
+      <div class="ce-sheet-head">
+        <span class="ce-step mono">01</span>
+        <h2 id="console-title">Scenario &amp; solve console</h2>
+      </div>
+      <div class="ce-scenario-row">
+        <span class="ce-label-inline mono">Synthetic scenarios</span>
+        <div id="scenario-list" class="ce-scenario-list" role="group" aria-label="Demonstration scenarios"></div>
+      </div>
+      <div class="ce-console-bar">
+        <button type="button" class="ce-btn ce-btn-primary" id="btn-solve">Solve roster</button>
+        <button type="button" class="ce-btn" id="btn-cancel-solve" disabled>Cancel solve</button>
+        <label class="ce-inline-field" for="timeout-input">
+          <span>Time limit (ms)</span>
+          <input type="number" id="timeout-input" min="100" max="30000" step="100" value="10000" />
+        </label>
+        <button type="button" class="ce-btn" id="btn-export-csv" disabled>Export CSV</button>
+        <button type="button" class="ce-btn" id="btn-print" disabled>Print roster</button>
+        <button type="button" class="ce-btn" id="btn-reset-scenario">Reset scenario</button>
+      </div>
+
+      <div class="ce-status-banner" id="solve-status" role="status" aria-live="polite">
+        <div class="ce-status-main">
+          <span class="ce-status-badge mono" id="status-badge">READY</span>
+          <span id="status-message">Load a scenario and choose Solve roster. Solving runs locally in a dedicated worker.</span>
+        </div>
+        <div class="ce-validation-badge mono" id="validation-badge">Not yet validated</div>
+      </div>
+
+      <div class="ce-conflict-panel" id="conflict-panel" hidden>
+        <div class="ce-conflict-head">
+          <h3>Hard constraints conflict</h3>
+          <span class="ce-chip ce-chip-danger mono">INFEASIBLE</span>
+        </div>
+        <p class="ce-card-note" id="conflict-note">
+          The solver proved that no schedule can satisfy all hard constraints. Hard rules are never relaxed silently.
+        </p>
+        <div id="conflict-list" class="ce-conflict-list"></div>
+        <h4 class="ce-subhead">Possible adjustments — edit explicitly</h4>
+        <ul id="suggestion-list" class="ce-suggestion-list"></ul>
+        <details class="ce-core-details">
+          <summary>Solver unsat core <span class="mono" id="core-count"></span></summary>
+          <div id="core-tags" class="ce-core-tags mono"></div>
+        </details>
+      </div>
+    </section>
+
+    <!-- 02 Roster & results -->
+    <section class="ce-sheet" aria-labelledby="results-title">
+      <div class="ce-sheet-head">
+        <span class="ce-step mono">02</span>
+        <h2 id="results-title">Roster, coverage &amp; measurements</h2>
+        <span class="ce-count mono" id="results-meta">No solution yet</span>
+      </div>
+      <div class="ce-summary-tiles" id="summary-tiles" aria-live="polite"></div>
+
+      <div class="ce-results-grid">
+        <div class="ce-panel ce-roster-panel">
+          <div class="ce-panel-head">
+            <h3>Weekly roster timetable</h3>
+            <span class="ce-count mono" id="roster-meta">—</span>
+          </div>
+          <div id="roster-grid" class="ce-roster-grid"></div>
+        </div>
+        <div class="ce-side-stack">
+          <div class="ce-panel">
+            <div class="ce-panel-head">
+              <h3>Coverage by shift</h3>
+              <span class="ce-count mono" id="coverage-meta">—</span>
+            </div>
+            <div id="coverage-list" class="ce-coverage-list"></div>
+          </div>
+          <div class="ce-panel">
+            <div class="ce-panel-head">
+              <h3>Hours per employee</h3>
+              <span class="ce-count mono" id="hours-meta">—</span>
+            </div>
+            <div id="hours-list" class="ce-hours-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ce-three-col">
+        <div class="ce-panel">
+          <div class="ce-panel-head">
+            <h3>Preference satisfaction</h3>
+            <span class="ce-count mono" id="pref-summary">—</span>
+          </div>
+          <div id="pref-list" class="ce-pref-list"></div>
+        </div>
+        <div class="ce-panel">
+          <div class="ce-panel-head">
+            <h3>Objective &amp; solver proof</h3>
+            <span class="ce-count mono" id="objective-total">—</span>
+          </div>
+          <div id="objective-panel" class="ce-objective-list"></div>
+          <p class="ce-card-note" id="proof-note">No solve yet.</p>
+        </div>
+        <div class="ce-panel">
+          <div class="ce-panel-head">
+            <h3>Independent validation</h3>
+            <span class="ce-count mono" id="violation-count">—</span>
+          </div>
+          <div id="violation-list" class="ce-violation-list"></div>
+          <div class="ce-manual-box">
+            <h4 class="ce-subhead">Manual adjustment &amp; revalidation</h4>
+            <p class="ce-card-note">Assign or remove one employee, then revalidate against the same hard rules in the browser.</p>
+            <div class="ce-manual-controls">
+              <label class="ce-field" for="manual-shift-select">Shift
+                <select id="manual-shift-select"></select>
+              </label>
+              <label class="ce-field" for="manual-emp-select">Employee
+                <select id="manual-emp-select"></select>
+              </label>
+              <div class="ce-btn-row">
+                <button type="button" class="ce-btn" id="btn-manual-assign" disabled>Assign</button>
+                <button type="button" class="ce-btn" id="btn-manual-unassign" disabled>Unassign</button>
+                <button type="button" class="ce-btn" id="btn-revert-schedule" disabled>Revert to solver schedule</button>
+              </div>
+            </div>
+            <p class="ce-status" id="manual-status" role="status" aria-live="polite">Solve a roster to enable manual adjustments.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 Constraint model & AI -->
+    <section class="ce-sheet" aria-labelledby="model-title">
+      <div class="ce-sheet-head">
+        <span class="ce-step mono">03</span>
+        <h2 id="model-title">Constraint model, portable files &amp; AI drafting</h2>
+        <button type="button" class="ce-btn" id="btn-save-model">Save model</button>
+      </div>
+
+      <div class="ce-portable-row">
+        <span class="ce-label-inline mono">Portable JSON</span>
+        <button type="button" class="ce-btn" id="btn-export-model">Export model bundle</button>
+        <button type="button" class="ce-btn" id="btn-export-rules">Export rules only</button>
+        <button type="button" class="ce-btn" id="btn-export-weekly">Export weekly input only</button>
+        <label class="ce-file-btn" for="model-import">
+          Import JSON (bundle / rules / weekly)
+          <input type="file" id="model-import" accept=".json,application/json" />
+        </label>
+      </div>
+      <p class="ce-status" id="model-status" role="status" aria-live="polite">Rules and weekly input are validated separately. Replay against updated availability requires no AI inference.</p>
+
+      <div class="ce-editor-grid">
+        <details class="ce-details ce-editor" id="rules-editor">
+          <summary>
+            <span class="ce-summary-title">Business rules &amp; shift template</span>
+            <span class="ce-summary-meta mono" id="rules-editor-meta">—</span>
+          </summary>
+          <div class="ce-editor-body">
+            <div class="ce-field-grid">
+              <label class="ce-field" for="rules-name">Rule set name
+                <input type="text" id="rules-name" maxlength="120" />
+              </label>
+              <label class="ce-field" for="rules-min-hours">Default min hours
+                <input type="number" id="rules-min-hours" min="0" max="168" step="0.5" />
+              </label>
+              <label class="ce-field" for="rules-max-hours">Default max hours
+                <input type="number" id="rules-max-hours" min="0.5" max="168" step="0.5" />
+              </label>
+              <label class="ce-field" for="rules-rest-hours">Minimum rest (hours)
+                <input type="number" id="rules-rest-hours" min="0" max="24" step="0.5" />
+              </label>
+            </div>
+            <div class="ce-weights-grid" aria-label="Objective weights">
+              <label class="ce-field" for="weight-understaffing">Understaffing weight <span class="mono">pts / missing worker-shift</span>
+                <input type="number" id="weight-understaffing" min="0" max="1000" step="1" />
+              </label>
+              <label class="ce-field" for="weight-avoid">Avoid preference weight <span class="mono">pts / violation</span>
+                <input type="number" id="weight-avoid" min="0" max="1000" step="1" />
+              </label>
+              <label class="ce-field" for="weight-prefer">Prefer preference weight <span class="mono">pts / unmet request</span>
+                <input type="number" id="weight-prefer" min="0" max="1000" step="1" />
+              </label>
+              <label class="ce-field" for="weight-imbalance">Hours fairness weight <span class="mono">pts / hour spread</span>
+                <input type="number" id="weight-imbalance" min="0" max="1000" step="1" />
+              </label>
+            </div>
+            <div class="ce-panel-head">
+              <h3>Shifts</h3>
+              <button type="button" class="ce-btn" id="btn-add-shift">Add shift</button>
+            </div>
+            <div id="shifts-editor" class="ce-shift-editor"></div>
+          </div>
+        </details>
+
+        <details class="ce-details ce-editor" id="weekly-editor">
+          <summary>
+            <span class="ce-summary-title">Weekly input — people, availability, fixed &amp; preferences</span>
+            <span class="ce-summary-meta mono" id="weekly-editor-meta">—</span>
+          </summary>
+          <div class="ce-editor-body">
+            <div class="ce-field-grid">
+              <label class="ce-field" for="weekly-name">Weekly plan name
+                <input type="text" id="weekly-name" maxlength="120" />
+              </label>
+              <label class="ce-field" for="weekly-label">Week label
+                <input type="text" id="weekly-label" maxlength="80" />
+              </label>
+            </div>
+            <div class="ce-panel-head">
+              <h3>Employees &amp; availability</h3>
+              <button type="button" class="ce-btn" id="btn-add-employee">Add employee</button>
+            </div>
+            <p class="ce-card-note">Availability format per day: comma-separated <code>HH:MM-HH:MM</code> windows, e.g. <code>06:00-14:00, 14:00-22:00</code>. Empty means unavailable.</p>
+            <div id="employees-editor" class="ce-employee-editor"></div>
+
+            <div class="ce-two-col">
+              <div>
+                <div class="ce-panel-head"><h3>Fixed assignments (hard)</h3></div>
+                <div class="ce-inline-add">
+                  <label class="ce-field" for="fixed-emp-select">Employee<select id="fixed-emp-select"></select></label>
+                  <label class="ce-field" for="fixed-shift-select">Shift<select id="fixed-shift-select"></select></label>
+                  <button type="button" class="ce-btn" id="btn-add-fixed">Add fixed</button>
+                </div>
+                <div id="fixed-editor" class="ce-edit-list"></div>
+              </div>
+              <div>
+                <div class="ce-panel-head"><h3>Preferences (soft)</h3></div>
+                <div class="ce-inline-add">
+                  <label class="ce-field" for="pref-emp-select">Employee<select id="pref-emp-select"></select></label>
+                  <label class="ce-field" for="pref-shift-select">Shift<select id="pref-shift-select"></select></label>
+                  <label class="ce-field" for="pref-level-select">Level
+                    <select id="pref-level-select"><option value="avoid">Avoid</option><option value="prefer">Prefer</option></select>
+                  </label>
+                  <button type="button" class="ce-btn" id="btn-add-pref">Add preference</button>
+                </div>
+                <div id="prefs-editor" class="ce-edit-list"></div>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <details class="ce-details" id="saved-models-panel">
+        <summary>
+          <span class="ce-summary-title">Saved models in this browser</span>
+          <span class="ce-summary-meta mono" id="saved-models-count">0 saved</span>
+        </summary>
+        <div id="saved-models" class="ce-saved-list"></div>
+      </details>
+
+      <div class="ce-ai-box">
+        <div class="ce-panel-head">
+          <h3>Natural-language constraint drafting <span class="ce-experimental mono">experimental &middot; not live-verified</span></h3>
+        </div>
+        <p class="ce-card-note">
+          Optional BYOK OpenRouter drafting through <code>@wasmtastic/ai-runtime</code>. Configuration sent by default uses
+          anonymized employee tokens (<code>employee-1</code>…), never names or credentials. Drafts are validated
+          declarative JSON and require explicit review before applying; manual operation works without AI.
+        </p>
+        <details class="ce-ai-config">
+          <summary>OpenRouter configuration (session-scoped &middot; experimental &middot; not live-verified)</summary>
+          <wt-ai-config id="ce-ai-config" lab="constraint-engine"></wt-ai-config>
+        </details>
+        <label class="ce-field" for="ai-request">Describe the scheduling rules or changes you want
+          <textarea id="ai-request" rows="3" placeholder="e.g. Every opening shift needs a supervisor, cap part-timers at 24 hours, avoid scheduling employee-1 on Sunday, and allow understaffing on the optional overflow shift."></textarea>
+        </label>
+        <label class="ce-check-line" for="ai-include-config">
+          <input type="checkbox" id="ai-include-config" checked />
+          Include anonymized current rules and roster configuration (no names, no image/file payloads)
+        </label>
+        <div class="ce-btn-row">
+          <button type="button" class="ce-btn ce-btn-primary" id="btn-ai-generate">Generate constraint draft</button>
+          <button type="button" class="ce-btn" id="btn-ai-apply" disabled>Apply validated draft</button>
+          <button type="button" class="ce-btn" id="btn-ai-reject" disabled>Reject draft</button>
+        </div>
+        <p class="ce-status" id="ai-status" role="status" aria-live="polite">Configure a session key only if you want AI drafting. Manual rules and solving are unaffected.</p>
+        <div id="ai-output" class="ce-ai-output" hidden></div>
+      </div>
+    </section>
+
+    <!-- 04 Instrumentation & benchmarks -->
+    <section class="ce-sheet" aria-labelledby="instrument-title">
+      <div class="ce-sheet-head">
+        <span class="ce-step mono">04</span>
+        <h2 id="instrument-title">Instrumentation, resource limits &amp; benchmarks</h2>
+        <button type="button" class="ce-btn" id="btn-run-benchmark">Run benchmark suite</button>
+      </div>
+      <div class="ce-instrument-grid">
+        <dl class="ce-telemetry-list mono">
+          <div><dt>Engine / worker</dt><dd id="tel-engine">Z3 5.5.0 WASM in an isolated classic worker (pthread build)</dd></div>
+          <div><dt>Isolation / headers</dt><dd id="tel-isolation">Detecting cross-origin isolation…</dd></div>
+          <div><dt>Cold init</dt><dd id="tel-init">—</dd></div>
+          <div><dt>Z3 payload</dt><dd id="tel-payload">—</dd></div>
+          <div><dt>Model size</dt><dd id="tel-model">—</dd></div>
+          <div><dt>Solve timing</dt><dd id="tel-solve">—</dd></div>
+          <div><dt>Proof / status detail</dt><dd id="tel-proof">—</dd></div>
+          <div><dt>Independent validation</dt><dd id="tel-validation">—</dd></div>
+          <div><dt>Worker supervision</dt><dd id="tel-worker">—</dd></div>
+          <div><dt>Memory</dt><dd id="tel-memory">—</dd></div>
+        </dl>
+        <aside class="ce-panel">
+          <h3>Honest measurement notes</h3>
+          <ul class="ce-list">
+            <li>Z3 runs entirely in this browser inside a dedicated Web Worker and Emscripten pthread sub-workers. No employee, availability or schedule data leaves the device.</li>
+            <li>COOP/COEP cross-origin isolation headers are enabled only on <code>/experiments/constraint-engine/</code> because Z3 5.5.0 requires <code>SharedArrayBuffer</code>. Other WASMtastic labs keep their existing headers.</li>
+            <li>“Optimal” is shown only when Z3 Optimize returned sat or the Solver branch-and-bound proof closed the bound. Feasible schedules from a timeout are explicitly marked unproven.</li>
+            <li>Independent JavaScript validation re-checks coverage, qualifications, availability, overlap, rest, hours and fixed assignments after every solve and manual edit.</li>
+            <li>Benchmarks separate speed from quality. The greedy baseline is deterministic, fast and non-optimizing; it can leave hard violations or worse objective scores.</li>
+            <li>This workbench does not determine legal or labor-regulation compliance. Constraints are user-defined inputs.</li>
+          </ul>
+        </aside>
+      </div>
+      <div class="ce-benchmark-box">
+        <div class="ce-panel-head">
+          <h3>Progressive synthetic benchmarks</h3>
+          <span class="ce-status" id="benchmark-status" role="status" aria-live="polite">Not run yet. Suite runs 5 synthetic models from 5 to 50 employees with a bounded per-case limit.</span>
+        </div>
+        <div id="benchmark-table" class="ce-benchmark-table"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ce-foot">
+    <div class="ce-wrap ce-foot-inner">
+      <span><strong>Constraint Engine</strong> &middot; WT-004 &middot; Public alpha &middot; Synthetic scheduling scenarios only</span>
+      <div class="ce-foot-links">
+        <a href="/">Return to WASM//TASTIC</a>
+        <a href="/experiments/constraint-engine/">Permalink</a>
+      </div>
+      <span>Preview environment &middot; noindex &middot; Zero analytics</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/experiments/constraint-engine/app.js"></script>
+</body>
+</html>

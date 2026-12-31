@@ -19,6 +19,17 @@ packages (packaging under the MIT License; font software under the SIL Open Font
   Copyright 2019 IBM Corp. All rights reserved.
 - **Playfair Display** — `@fontsource/playfair-display` 5.3.1 (file: `playfair-display-latin-700-normal.woff2`)
   Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display)
+- **Barlow Condensed** — `@fontsource/barlow-condensed` 5.3.1 (files: `barlow-condensed-latin-600-normal.woff2`, `barlow-condensed-latin-700-normal.woff2`)
+  Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+
+## Constraint Engine (WT-004) Runtime Dependencies
+
+The Constraint Engine build vendors and self-hosts the following third-party runtime assets.
+Full license texts are preserved in `third_party/licenses/`:
+
+- **Z3** `z3-solver@5.5.0` (Z3 SMT solver compiled to WebAssembly with Emscripten pthreads): MIT, Copyright (c) Microsoft Corporation — `third_party/licenses/z3-LICENSE.txt`. Self-hosted as `assets/lib/z3/z3-built.js`, `assets/lib/z3/z3-api.js` (bundled from `z3-solver/build/browser.js` with esbuild) and `assets/lib/z3/z3-built.wasm.gz` (40,531,380 B raw WASM gzipped to 9,272,692 B to stay below the 25 MiB Cloudflare Workers per-asset limit; decompressed in the browser). No CDN is used. The pthread WASM build requires `SharedArrayBuffer`; COOP/COEP headers are enabled only on `/experiments/constraint-engine/` and its `/assets/lib/z3/` runtime assets. The gzipped WASM is fetched once by the solver worker and decompressed via `DecompressionStream('gzip')`.
+- **async-mutex** `0.3.2`: MIT, Copyright (c) 2016 Christian Speckner — `third_party/licenses/async-mutex-LICENSE.txt` (transitive dependency of `z3-solver`'s browser high-level API, bundled into `z3-api.js` by esbuild).
+- **esbuild** `0.28.2`: MIT — build-time bundler only, not shipped as standalone runtime code.
 
 ## Pixel Foundry (WT-003) Runtime Dependencies
 

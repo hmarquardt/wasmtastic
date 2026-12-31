@@ -21,6 +21,7 @@
   "devDependencies": {
     "@duckdb/duckdb-wasm": "1.29.0",
     "@fontsource/archivo": "^5.2.8",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@fontsource/playfair-display": "^5.3.1",
     "@fontsource/space-mono": "^5.2.9",
@@ -28,7 +29,8 @@
     "@silvia-odwyer/photon": "0.3.3",
     "esbuild": "0.28.2",
     "wabt": "^1.0.39",
-    "wrangler": "4.156.0"
+    "wrangler": "4.156.0",
+    "z3-solver": "5.5.0"
   },
   "engines": {
     "node": ">=22"

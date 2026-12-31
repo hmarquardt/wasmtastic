@@ -167,3 +167,18 @@ test('production worker redirects canonical host before asset fetch and serves p
   assert.equal(previewRes.headers.get('X-Robots-Tag'), 'noindex, nofollow');
   assert.doesNotMatch(previewRes.headers.get('Content-Security-Policy') || '', /analytics\.aismallbizguru\.com/);
 });
+
+test('COOP/COEP cross-origin isolation headers are scoped only to Constraint Engine routes and Z3 assets', () => {
+  const html = { 'Content-Type': 'text/html; charset=utf-8' };
+  const js = { 'Content-Type': 'text/javascript; charset=utf-8' };
+  const ce = secureResponse(new Response('<!doctype html>', { headers: html }), 'https://wasmtastic-preview.hmarquardt.workers.dev/experiments/constraint-engine/', { environment: 'preview' });
+  assert.equal(ce.headers.get('Cross-Origin-Embedder-Policy'), 'require-corp');
+  assert.equal(ce.headers.get('Cross-Origin-Opener-Policy'), 'same-origin');
+  const z3 = secureResponse(new Response('', { headers: js }), 'https://wasmtastic-preview.hmarquardt.workers.dev/assets/lib/z3/z3-built.js', { environment: 'preview' });
+  assert.equal(z3.headers.get('Cross-Origin-Embedder-Policy'), 'require-corp');
+  const pf = secureResponse(new Response('<!doctype html>', { headers: html }), 'https://wasmtastic-preview.hmarquardt.workers.dev/experiments/pixel-foundry/', { environment: 'preview' });
+  assert.equal(pf.headers.get('Cross-Origin-Embedder-Policy'), null);
+  assert.equal(pf.headers.get('Cross-Origin-Opener-Policy'), 'same-origin');
+  const home = secureResponse(new Response('<!doctype html>', { headers: html }), 'https://wasmtastic.elasticbanana.com/', { environment: 'production' });
+  assert.equal(home.headers.get('Cross-Origin-Embedder-Policy'), null);
+});
