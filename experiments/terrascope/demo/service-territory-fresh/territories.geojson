@@ -1,0 +1,85 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "zone_id": "F-NORTH",
+        "zone_name": "Fresh North",
+        "depot": "Fresh Depot A",
+        "capacity": 6
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -121.485,
+              44.44
+            ],
+            [
+              -121.32,
+              44.44
+            ],
+            [
+              -121.32,
+              44.34
+            ],
+            [
+              -121.5,
+              44.34
+            ],
+            [
+              -121.5,
+              44.425
+            ],
+            [
+              -121.485,
+              44.44
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "zone_id": "F-SOUTH",
+        "zone_name": "Fresh South",
+        "depot": "Fresh Depot B",
+        "capacity": 6
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -121.485,
+              44.31
+            ],
+            [
+              -121.32,
+              44.31
+            ],
+            [
+              -121.32,
+              44.22
+            ],
+            [
+              -121.5,
+              44.22
+            ],
+            [
+              -121.5,
+              44.295
+            ],
+            [
+              -121.485,
+              44.31
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

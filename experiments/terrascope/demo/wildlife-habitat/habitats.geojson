@@ -1,0 +1,122 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "habitat_id": "H-RIPARIAN",
+        "habitat_name": "Riparian Meadow",
+        "quality": "high"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -122.765,
+              45.59
+            ],
+            [
+              -122.6,
+              45.59
+            ],
+            [
+              -122.6,
+              45.48
+            ],
+            [
+              -122.78,
+              45.48
+            ],
+            [
+              -122.78,
+              45.575
+            ],
+            [
+              -122.765,
+              45.59
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "habitat_id": "H-OAK",
+        "habitat_name": "Oak Woodland",
+        "quality": "medium"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -122.76,
+              45.42
+            ],
+            [
+              -122.58,
+              45.42
+            ],
+            [
+              -122.58,
+              45.31
+            ],
+            [
+              -122.78,
+              45.31
+            ],
+            [
+              -122.78,
+              45.4
+            ],
+            [
+              -122.76,
+              45.42
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "habitat_id": "H-SCRUB",
+        "habitat_name": "Mixed Scrub",
+        "quality": "medium"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -122.53,
+              45.53
+            ],
+            [
+              -122.38,
+              45.53
+            ],
+            [
+              -122.38,
+              45.39
+            ],
+            [
+              -122.55,
+              45.39
+            ],
+            [
+              -122.55,
+              45.51
+            ],
+            [
+              -122.53,
+              45.53
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -175,6 +175,32 @@
       "identity": {
         "themeSummary": "Modular electronic patchbay meets industrial process-control diagram: deep navy (#07131F / #0F2235) and warm gray (#D8D4CA) with restrained category colors (steel blue input, patina teal extract, amber review, sand normalize, warm red reconcile, cyan analysis, sage image, pale violet export); Barlow Condensed display, IBM Plex Sans body, Space Mono data"
       }
+    },
+    {
+      "slug": "terrascope",
+      "catalogNo": "WT-008",
+      "title": "TerraScope — Spatial Intelligence",
+      "tagline": "Read local geodata, inspect layers on an offline cartographic canvas, and run browser-native spatial analysis with DuckDB Spatial WASM — no GIS server, no map tiles and no location uploads.",
+      "lane": "curiosity",
+      "status": "alpha",
+      "path": "/experiments/terrascope/",
+      "sideA": "Offline local vector map canvas (pan/zoom, graticule, scale bar, measure distance/area) with GeoJSON, CSV lat/lon, WKT, KML and multi-file Shapefile ingestion, layer styling, attribute coloring, heatmap, point clustering, linked attribute table and feature inspector; DuckDB Spatial v1.1.1 extension (SHA-256 verified, isolated worker) for point-in-polygon classification, spatial joins, metric buffers, nearest-feature distances, polygon intersection/union, aggregation and bbox/attribute filtering; portable versioned spatial recipes with replay; synthetic scenarios with independent ground truth; benchmarks separating initialization, spatial query and Canvas rendering",
+      "sideB": "Optional BYOK OpenRouter declarative spatial-recipe drafting with strict local schema/safety validation and explicit apply review (no coordinates, addresses or feature records sent by default; never invoked during replay or analysis)",
+      "capabilities": {
+        "wasm": true,
+        "simd": false,
+        "threads": false,
+        "webgpu": false,
+        "crossOriginIsolation": false
+      },
+      "privacy": {
+        "executionEgress": "Zero location or feature-record uploads; all parsing, rendering and spatial analysis run locally in the browser. Self-hosted DuckDB-Wasm core and pinned DuckDB Spatial extension load same-origin lazily on first spatial operation/Shapefile read. No external map tile service or external map resource is requested. Optional AI recipe drafting sends only typed request text and, when explicitly opted in, layer metadata (names, geometry types, attribute names/types); coordinates, addresses and feature records are never included.",
+        "aiAuthoringOptional": true,
+        "externalMapTiles": false
+      },
+      "identity": {
+        "themeSummary": "Vintage survey maps, scientific atlases and field notebooks: warm cartographic paper (#F4ECD9 / #FBF6EA) and deep forest green (#1F3B31), petrol blue (#204B58) graticules, ochre (#C58A3C) and rust (#A95335) stamps; Playfair Display editorial display, IBM Plex Sans body, Space Mono data"
+      }
     }
   ]
 }

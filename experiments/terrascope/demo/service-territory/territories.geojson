@@ -1,0 +1,165 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "zone_id": "T-NORTH",
+        "zone_name": "North District",
+        "depot": "Alder Depot",
+        "capacity": 12
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -122.78,
+              45.6
+            ],
+            [
+              -122.6,
+              45.6
+            ],
+            [
+              -122.6,
+              45.5
+            ],
+            [
+              -122.8,
+              45.5
+            ],
+            [
+              -122.8,
+              45.58
+            ],
+            [
+              -122.78,
+              45.6
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "zone_id": "T-SOUTH",
+        "zone_name": "South District",
+        "depot": "Mill Depot",
+        "capacity": 10
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -122.785,
+              45.43
+            ],
+            [
+              -122.6,
+              45.43
+            ],
+            [
+              -122.6,
+              45.33
+            ],
+            [
+              -122.8,
+              45.33
+            ],
+            [
+              -122.8,
+              45.415
+            ],
+            [
+              -122.785,
+              45.43
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "zone_id": "T-EAST",
+        "zone_name": "East District",
+        "depot": "Quarry Depot",
+        "capacity": 12
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -122.56,
+              45.56
+            ],
+            [
+              -122.42,
+              45.56
+            ],
+            [
+              -122.42,
+              45.4
+            ],
+            [
+              -122.58,
+              45.4
+            ],
+            [
+              -122.58,
+              45.54
+            ],
+            [
+              -122.56,
+              45.56
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "zone_id": "T-WEST",
+        "zone_name": "West District",
+        "depot": "Harbor Depot",
+        "capacity": 10
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -122.98,
+              45.52
+            ],
+            [
+              -122.82,
+              45.52
+            ],
+            [
+              -122.82,
+              45.38
+            ],
+            [
+              -123.0,
+              45.38
+            ],
+            [
+              -123.0,
+              45.5
+            ],
+            [
+              -122.98,
+              45.52
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

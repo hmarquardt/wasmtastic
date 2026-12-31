@@ -118,6 +118,31 @@ export function createScanWorkflow() {
   };
 }
 
+export function createSpatialAnalysisWorkflow() {
+  const nodes = [
+    createNode('wt/flow.spatial-input@1.0.0', { id: 'spatial-input', position: { x: 40, y: 260 }, label: 'Load synthetic spatial packet' }),
+    createNode('wt/terrascope.classify-points@1.0.0', { id: 'classify', position: { x: 280, y: 260 } }),
+    createNode('wt/localaudit.sql-query@1.0.0', { id: 'audit-sql', position: { x: 520, y: 260 } }),
+    createNode('wt/flow.export-analysis@1.0.0', { id: 'export', position: { x: 760, y: 260 }, params: { bundleLabel: 'service-territory-audit', includeCsv: true } }),
+  ];
+  const edges = [
+    makeEdge('e-input-classify', 'spatial-input', 'dataset', 'classify', 'dataset'),
+    makeEdge('e-classify-sql', 'classify', 'table', 'audit-sql', 'table'),
+    makeEdge('e-sql-export', 'audit-sql', 'table', 'export', 'table'),
+  ];
+  return {
+    schema: WORKFLOW_SCHEMA,
+    id: 'spatial-coverage-audit',
+    name: 'Spatial Coverage — TerraScope → Local Audit SQL',
+    description: 'Load a synthetic TerraScope spatial packet, classify customer points into service territories with DuckDB Spatial, summarize zone counts and totals through Local Audit Desk read-only SQL, and export a deterministic JSON/CSV analysis bundle.',
+    version: WORKFLOW_VERSION,
+    createdWith: { mode: 'example', model: null },
+    nodes,
+    edges,
+    settings: { ...SETTINGS_DEFAULTS },
+  };
+}
+
 export const WORKFLOW_TEMPLATES = Object.freeze([
   {
     id: 'ap-reconciliation',
@@ -134,6 +159,14 @@ export const WORKFLOW_TEMPLATES = Object.freeze([
     fixtureId: 'scan-invoice',
     fixtureLabel: 'Synthetic scanned invoice (PNG + ONNX OCR)',
     create: createScanWorkflow,
+  },
+  {
+    id: 'spatial-coverage-audit',
+    title: 'Spatial Coverage — TerraScope → Local Audit SQL',
+    short: 'Spatial coverage + SQL',
+    fixtureId: 'spatial-service-territory',
+    fixtureLabel: 'Synthetic service territory packet (4 territories + 26 customers)',
+    create: createSpatialAnalysisWorkflow,
   },
 ]);
 
@@ -523,6 +556,7 @@ export function fixtureForWorkflow(workflow) {
   const id = workflow?.id || '';
   if (id === 'ap-reconciliation') return 'ap-2026-q2';
   if (id === 'scan-prep-extract') return 'scan-invoice';
+  if (id === 'spatial-coverage-audit') return 'spatial-service-territory';
   return null;
 }
 

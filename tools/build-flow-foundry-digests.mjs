@@ -84,6 +84,33 @@ const GROUPS = {
   'wt/flow.export-consolidated@1.0.0': [
     'experiments/flow-foundry/src/runners/flow.js',
   ],
+  'wt/flow.spatial-input@1.0.0': [
+    'experiments/flow-foundry/src/runners/terrascope.js',
+    'experiments/terrascope/demo/service-territory/territories.geojson',
+    'experiments/terrascope/demo/service-territory/customers.csv',
+    'experiments/terrascope/demo/delivery-demand/territories.geojson',
+    'experiments/terrascope/demo/delivery-demand/orders.csv',
+  ],
+  'wt/terrascope.classify-points@1.0.0': [
+    'experiments/flow-foundry/src/runners/terrascope.js',
+    'experiments/terrascope/src/spatial-engine.js',
+    'experiments/terrascope/src/geo.js',
+    'experiments/terrascope/src/duckdb-sandbox-worker.js',
+    'vendor/duckdb-extensions/spatial.duckdb_extension.wasm.gz',
+  ],
+  'wt/localaudit.sql-query@1.0.0': [
+    'experiments/flow-foundry/src/runners/localaudit.js',
+    'experiments/local-audit-desk/src/duckdb-engine.js',
+    'experiments/local-audit-desk/src/duckdb-sandbox-worker.js',
+    'experiments/local-audit-desk/src/workflow.js',
+    'node_modules/@duckdb/duckdb-wasm/dist/duckdb-eh.wasm',
+    'node_modules/@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js',
+    'vendor/duckdb-extensions/parquet.duckdb_extension.wasm.gz',
+    'vendor/duckdb-extensions/json.duckdb_extension.wasm.gz',
+  ],
+  'wt/flow.export-analysis@1.0.0': [
+    'experiments/flow-foundry/src/runners/flow.js',
+  ],
   '__shared': [
     'experiments/flow-foundry/src/workflow.js',
     'experiments/flow-foundry/src/engine.js',

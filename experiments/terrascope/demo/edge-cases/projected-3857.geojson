@@ -1,0 +1,37 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:EPSG::3857"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Mercator Point A"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -13653335.544,
+          5700582.732
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Mercator Point B"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -13636637.62,
+          5687886.022
+        ]
+      }
+    }
+  ]
+}

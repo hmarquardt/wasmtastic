@@ -38,7 +38,15 @@ export const PORT_TYPES = Object.freeze({
   'exception-report': { label: 'Exception report', note: 'Aggregated exception rows, counts and safe CSV' },
   'analysis-table': { label: 'SQL analysis table', note: 'DuckDB-Wasm query result columns, rows and engine telemetry' },
   'export-bundle': { label: 'Export bundle', note: 'Consolidated downloadable outputs and provenance metadata' },
+  'spatial-dataset': { label: 'Spatial dataset', note: 'Local/synthetic point and polygon layers for deterministic spatial analysis (never embedded in portable workflow JSON)' },
 });
+
+const DEFAULT_SPATIAL_SQL = `SELECT zone_name,
+       COUNT(*) AS point_count,
+       CAST(COALESCE(SUM(metric_value), 0) AS DOUBLE) AS total_value
+FROM spatial_rows
+GROUP BY zone_name
+ORDER BY total_value DESC`;
 
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const isPlainObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
@@ -310,6 +318,99 @@ const CAPABILITY_LIST = [
       { key: 'includeCsv', label: 'Include CSV attachments', type: 'boolean', default: true },
     ],
     network: { initializationAssets: [], note: 'No network. Output files are generated locally and downloaded only on user action.' },
+  }),
+  defineCapability({
+    id: 'wt/flow.spatial-input@1.0.0',
+    title: 'Spatial Packet Input',
+    shortTitle: 'Spatial Input',
+    category: 'input',
+    sourceLab: 'TerraScope (WT-008) + Flow Foundry',
+    description: 'Binds a bundled synthetic TerraScope spatial packet (zones + point observations) as a typed spatial dataset. Fixtures are same-origin demo assets fetched at execution; dataset contents never enter portable workflow JSON.',
+    runtime: { kind: 'browser-main', label: 'Browser main thread (same-origin synthetic fixture fetch)' },
+    limits: { maxDurationMs: 10000, maxInputBytes: 4 * 1024 * 1024, maxItems: 2, maxOutputBytes: 8 * 1024 * 1024 },
+    inputs: [],
+    outputs: [{ id: 'dataset', label: 'Spatial dataset', type: 'spatial-dataset', description: 'Point layer and polygon zone layer from a named synthetic packet' }],
+    params: [
+      { key: 'dataset', label: 'Synthetic spatial packet', type: 'enum', default: 'service-territory', options: ['service-territory', 'delivery-demand'], description: 'Bundled synthetic TerraScope scenario to load locally.' },
+    ],
+    network: {
+      initializationAssets: [
+        { path: '/experiments/terrascope/demo/service-territory/territories.geojson', bytes: 2988, reason: 'Synthetic service-territory polygons (same-origin demo fixture)' },
+        { path: '/experiments/terrascope/demo/service-territory/customers.csv', bytes: 1314, reason: 'Synthetic customer points (same-origin demo fixture)' },
+        { path: '/experiments/terrascope/demo/delivery-demand/territories.geojson', bytes: 2988, reason: 'Synthetic delivery-zone polygons (same-origin demo fixture)' },
+        { path: '/experiments/terrascope/demo/delivery-demand/orders.csv', bytes: 878, reason: 'Synthetic delivery-order points (same-origin demo fixture)' },
+      ],
+      note: 'Only selected same-origin synthetic fixture files are fetched at execution; zero workflow data egress.',
+    },
+  }),
+  defineCapability({
+    id: 'wt/terrascope.classify-points@1.0.0',
+    title: 'TerraScope Classify Points',
+    shortTitle: 'TerraScope Classify',
+    category: 'analysis',
+    sourceLab: 'TerraScope (WT-008)',
+    description: 'Reuses the TerraScope DuckDB Spatial WASM engine in its isolated sandbox worker to classify points into polygon zones with ST_Intersects, compute per-zone counts and value totals, and emit a deterministic analysis table with unmatched feature reporting.',
+    runtime: { kind: 'worker-wasm', label: 'Isolated TerraScope DuckDB Spatial worker + verified spatial extension', requires: ['WebAssembly', 'DecompressionStream', 'ES module workers'] },
+    limits: { maxDurationMs: 90000, maxInputBytes: 8 * 1024 * 1024, maxRows: 12000, maxItems: 12000, maxOutputBytes: 8 * 1024 * 1024 },
+    inputs: [{ id: 'dataset', label: 'Spatial dataset', type: 'spatial-dataset', description: 'Point layer plus polygon zone layer' }],
+    outputs: [{ id: 'table', label: 'Classification table', type: 'analysis-table', description: 'One row per point with zone assignment, match status and metric value, plus summary metadata' }],
+    params: [
+      { key: 'valueField', label: 'Numeric value attribute', type: 'enum', default: 'monthly_value', options: ['monthly_value', 'order_value'], description: 'Point attribute summed per zone.' },
+      { key: 'labelField', label: 'Zone label attribute', type: 'enum', default: 'zone_name', options: ['zone_name'], description: 'Zone polygon attribute used as the human-readable label.' },
+      { key: 'outputName', label: 'Output label', type: 'string', default: 'spatial-classification', maxLength: 60 },
+    ],
+    network: {
+      initializationAssets: [
+        { path: '/assets/lib/terrascope/manifest.json', bytes: 2600, reason: 'TerraScope runtime manifest listing pinned assets and hashes' },
+        { path: '/assets/lib/terrascope/spatial.duckdb_extension.wasm', bytes: 22808679, reason: 'Pinned DuckDB Spatial v1.1.1 extension (SHA-256 verified at runtime)' },
+        { path: '/assets/lib/duckdb/duckdb-eh.wasm.gz', bytes: 7033686, reason: 'DuckDB-Wasm core (gzip, decompressed in sandbox worker)' },
+        { path: '/assets/lib/duckdb/duckdb-browser-eh.worker.js', bytes: 760530, reason: 'DuckDB-Wasm worker engine' },
+        { path: '/assets/lib/duckdb/duckdb-browser.mjs', bytes: 225361, reason: 'DuckDB-Wasm browser API module' },
+      ],
+      note: 'Same-origin self-hosted DuckDB context only; TerraScope sandbox worker allows only the pinned spatial extension; zero workflow data egress.',
+    },
+  }),
+  defineCapability({
+    id: 'wt/localaudit.sql-query@1.0.0',
+    title: 'Local Audit SQL over Analysis Tables',
+    shortTitle: 'Local Audit SQL Query',
+    category: 'analysis',
+    sourceLab: 'Local Audit Desk (WT-002)',
+    description: 'Reuses the Local Audit Desk DuckDB-Wasm AuditEngine and SQL policy to load an upstream analysis table into local table spatial_rows and run one validated read-only analytical query (for example zone counts and totals) with no external network.',
+    runtime: { kind: 'worker-wasm', label: 'Local Audit Desk sandboxed DuckDB-Wasm worker', requires: ['WebAssembly', 'DecompressionStream'] },
+    limits: { maxDurationMs: 60000, maxInputBytes: 4 * 1024 * 1024, maxRows: 12000, maxOutputBytes: 4 * 1024 * 1024 },
+    inputs: [{ id: 'table', label: 'Analysis table', type: 'analysis-table', description: 'Rows loaded into local table spatial_rows' }],
+    outputs: [{ id: 'table', label: 'Analysis table', type: 'analysis-table', description: 'Validated SQL result columns, rows and DuckDB telemetry' }],
+    params: [
+      { key: 'sql', label: 'Read-only analytical SQL', type: 'string', default: DEFAULT_SPATIAL_SQL, multiline: true, maxLength: 2000, validate: validateSqlPolicy, description: 'Single SELECT/WITH query over local table spatial_rows.' },
+    ],
+    network: {
+      initializationAssets: [
+        { path: '/assets/lib/duckdb/duckdb-eh.wasm.gz', bytes: 7033686, reason: 'DuckDB-Wasm core (compressed; decompressed in sandbox worker)' },
+        { path: '/assets/lib/duckdb/duckdb-browser.mjs', bytes: 225361, reason: 'DuckDB-Wasm browser API' },
+        { path: '/assets/lib/duckdb/duckdb-browser-eh.worker.js', bytes: 760530, reason: 'DuckDB-Wasm worker engine' },
+        { path: '/assets/lib/duckdb/extensions/parquet.duckdb_extension.wasm', bytes: 0, reason: 'Self-hosted signed extension (approx. size recorded in runtime manifest)' },
+        { path: '/assets/lib/duckdb/extensions/json.duckdb_extension.wasm', bytes: 0, reason: 'Self-hosted signed extension (approx. size recorded in runtime manifest)' },
+      ],
+      note: 'Same-origin DuckDB runtime only; sandbox worker blocks external network, URLs and write SQL; zero workflow data egress.',
+    },
+  }),
+  defineCapability({
+    id: 'wt/flow.export-analysis@1.0.0',
+    title: 'Export Analysis Table',
+    shortTitle: 'Export Analysis',
+    category: 'export',
+    sourceLab: 'Flow Foundry (WT-007)',
+    description: 'Packages a final analysis table (for example TerraScope classification summarized through Local Audit Desk SQL) into a portable JSON and formula-safe CSV export bundle with query, column, provenance and telemetry metadata.',
+    runtime: { kind: 'browser-main', label: 'Browser main thread' },
+    limits: { maxDurationMs: 10000, maxInputBytes: 8 * 1024 * 1024, maxRows: 12000, maxOutputBytes: 8 * 1024 * 1024 },
+    inputs: [{ id: 'table', label: 'Analysis table', type: 'analysis-table', description: 'Final table to export' }],
+    outputs: [{ id: 'bundle', label: 'Export bundle', type: 'export-bundle', description: 'JSON/CSV bundle with query and provenance metadata' }],
+    params: [
+      { key: 'bundleLabel', label: 'Bundle label', type: 'string', default: 'spatial-analysis', maxLength: 60 },
+      { key: 'includeCsv', label: 'Include CSV file', type: 'boolean', default: true },
+    ],
+    network: { initializationAssets: [], note: 'No network. Files are generated locally and downloaded only on user action.' },
   }),
 ];
 

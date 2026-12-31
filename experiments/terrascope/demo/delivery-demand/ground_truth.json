@@ -1,0 +1,66 @@
+{
+  "fixtureId": "delivery-demand",
+  "label": "Synthetic delivery-zone demand",
+  "synthetic": true,
+  "operation": "classify-points",
+  "points": "orders.csv",
+  "zones": "territories.geojson",
+  "valueField": "order_value",
+  "expectedAssignments": {
+    "ORD-101": "T-NORTH",
+    "ORD-102": "T-NORTH",
+    "ORD-103": "T-NORTH",
+    "ORD-104": "T-NORTH",
+    "ORD-105": "T-NORTH",
+    "ORD-106": "T-NORTH",
+    "ORD-107": "T-SOUTH",
+    "ORD-108": "T-SOUTH",
+    "ORD-109": "T-SOUTH",
+    "ORD-110": "T-SOUTH",
+    "ORD-111": "T-SOUTH",
+    "ORD-112": "T-SOUTH",
+    "ORD-113": "T-EAST",
+    "ORD-114": "T-EAST",
+    "ORD-115": "T-EAST",
+    "ORD-116": "T-EAST",
+    "ORD-117": "T-EAST",
+    "ORD-118": "T-EAST",
+    "ORD-119": "T-WEST",
+    "ORD-120": "T-WEST",
+    "ORD-121": "T-WEST",
+    "ORD-122": "T-WEST",
+    "ORD-123": null,
+    "ORD-124": null,
+    "ORD-125": null,
+    "ORD-126": null
+  },
+  "expectedZoneTotals": {
+    "T-NORTH": {
+      "zone_name": "North District",
+      "count": 6,
+      "total_value": 703
+    },
+    "T-SOUTH": {
+      "zone_name": "South District",
+      "count": 6,
+      "total_value": 672
+    },
+    "T-EAST": {
+      "zone_name": "East District",
+      "count": 6,
+      "total_value": 1068
+    },
+    "T-WEST": {
+      "zone_name": "West District",
+      "count": 4,
+      "total_value": 459
+    }
+  },
+  "expectedUnmatched": [
+    "ORD-123",
+    "ORD-124",
+    "ORD-125",
+    "ORD-126"
+  ],
+  "expectedMatchedCount": 22
+}

@@ -1,0 +1,60 @@
+{
+  "fixtureId": "waterway-proximity",
+  "label": "Synthetic observation proximity to waterways",
+  "synthetic": true,
+  "notice": "Synthetic streams and observations for demonstration only; distances are local approximations, not a hydrological analysis.",
+  "operation": "nearest",
+  "points": "observations.csv",
+  "targets": "waterways.geojson",
+  "expectedNearest": {
+    "OBS-001": {
+      "waterway_id": "W-ALDER",
+      "distance_m": 1564.96
+    },
+    "OBS-002": {
+      "waterway_id": "W-ALDER",
+      "distance_m": 362.08
+    },
+    "OBS-003": {
+      "waterway_id": "W-ALDER",
+      "distance_m": 135.81
+    },
+    "OBS-004": {
+      "waterway_id": "W-ALDER",
+      "distance_m": 898.37
+    },
+    "OBS-005": {
+      "waterway_id": "W-ALDER",
+      "distance_m": 2844.47
+    },
+    "OBS-006": {
+      "waterway_id": "W-MILL",
+      "distance_m": 427.77
+    },
+    "OBS-007": {
+      "waterway_id": "W-MILL",
+      "distance_m": 550.42
+    },
+    "OBS-008": {
+      "waterway_id": "W-MILL",
+      "distance_m": 550.42
+    },
+    "OBS-009": {
+      "waterway_id": "W-MILL",
+      "distance_m": 511.21
+    },
+    "OBS-010": {
+      "waterway_id": "W-SOUTH",
+      "distance_m": 88.27
+    },
+    "OBS-011": {
+      "waterway_id": "W-SOUTH",
+      "distance_m": 711.55
+    },
+    "OBS-012": {
+      "waterway_id": "W-SOUTH",
+      "distance_m": 1251.86
+    }
+  },
+  "expectedCount": 12
+}

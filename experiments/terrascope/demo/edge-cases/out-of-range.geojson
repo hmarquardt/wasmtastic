@@ -1,0 +1,31 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "meters mistaken for degrees"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          523000.0,
+          5038000.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "valid fixture point"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -122.65,
+          45.5
+        ]
+      }
+    }
+  ]
+}

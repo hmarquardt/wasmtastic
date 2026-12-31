@@ -2,7 +2,7 @@
 // Reproducible SHA-256 digests over reused WASMtastic lab artifacts and Flow Foundry adapters.
 
 export const ARTIFACT_DIGESTS = Object.freeze({
-  "experiments/flow-foundry/src/runners/flow.js": "f708c050956c42261cad14e867a99846d43ac537d4e3bcc6a0fa051ecd73c7d2",
+  "experiments/flow-foundry/src/runners/flow.js": "aac113a5ccab761216e4e4eb269530b3d019690163b1a9b094ef51c59048f5fd",
   "experiments/flow-foundry/src/runners/paper-signal.js": "03dbd8ff35189cbc8f99fdd3151effd98a81fb05705099436e7d7962226830d8",
   "experiments/papersignal/RUNTIME_MANIFEST.json": "9e555793508b3c4d331af60628e3622e15e96bf1d0aec06815fb424a951ead33",
   "experiments/papersignal/models/MODEL_MANIFEST.json": "4ed1850f2d1a5e8e78247d27c87da36e430f6b2996d6e140bc86cbc54c325026",
@@ -29,7 +29,7 @@ export const ARTIFACT_DIGESTS = Object.freeze({
   "experiments/agentforge/src/workflow.js": "8013e064d7c12d65f62768a3fe5f60e664fcc80930eac363460af742e8abfb50",
   "experiments/agentforge/wasm/reconcile_core.wasm": "b0683e14adc6d251f399460473441af41f957021641f2ef19de4df5cacb81573",
   "experiments/flow-foundry/src/workers/reconcile-worker.js": "b5fc19fa65d9ea2f867a01e486309db1b8754bd9950cdfca56821b1a9dc9d988",
-  "experiments/flow-foundry/src/runners/localaudit.js": "8263ba3b1726299401e9295d3220908b7f60a3e82434f86722552e0364e81e5c",
+  "experiments/flow-foundry/src/runners/localaudit.js": "f7407a782780f9346953f1fd5f91cc7b68245c72e2b85dc72bd0bad78575d37e",
   "experiments/local-audit-desk/src/duckdb-engine.js": "09d18ab8f330bcd6239c61b10ab5de189d72e40de96bc87425c4839a9d788e2e",
   "experiments/local-audit-desk/src/duckdb-sandbox-worker.js": "9303b8ab8c060b3eca49a03e0906777e1bbb67cc2cd5a2e854ae66c9ed14d7d1",
   "experiments/local-audit-desk/src/workflow.js": "c7809c5e2f045c5ddd2e415ae09e4219899187f786ee82f8fc5c45f385954cd8",
@@ -43,18 +43,27 @@ export const ARTIFACT_DIGESTS = Object.freeze({
   "experiments/pixel-foundry/src/recipe.js": "9f6ff29f0af1dae106c75d18f25c970b070344f12d9d2195b5c34ab94e10094c",
   "node_modules/@silvia-odwyer/photon/photon_rs.js": "d51ba7a7ef9c23fbfec5423e01afd3fa9f6ad9c7ac4c20789aa9e4b3f9e0c157",
   "node_modules/@silvia-odwyer/photon/photon_rs_bg.wasm": "06e9f6b245d53b488244e04dfe30e6731c029526101c6400e6490057fcfbdd04",
+  "experiments/flow-foundry/src/runners/terrascope.js": "1c106f3d983dc476c09e8a1238ba23a5c0f37cf6c930073be0f434e0689ec2fd",
+  "experiments/terrascope/demo/delivery-demand/orders.csv": "ce7d572bf57e6b1b1b2912d0bac3a856b865ea1380c1ceb649bd259a9cf96cad",
+  "experiments/terrascope/demo/delivery-demand/territories.geojson": "6031da1b16c1b9de39cd2ba9960f410d266e1de89a8c55fa8a56c5067a566a1e",
+  "experiments/terrascope/demo/service-territory/customers.csv": "b6ef729011952c484c7ed7f4ed49feb6423781f9f3fecb31a3e6f6a05197e1f1",
+  "experiments/terrascope/demo/service-territory/territories.geojson": "6031da1b16c1b9de39cd2ba9960f410d266e1de89a8c55fa8a56c5067a566a1e",
+  "experiments/terrascope/src/duckdb-sandbox-worker.js": "98848433cff3450a4d88cd7f0cb5811575065f07eafa8f99070df71640c7a9ec",
+  "experiments/terrascope/src/geo.js": "1d5adcfd055514c1bee041417dcc7f86f398ad19198e4e17b51176a651bc0145",
+  "experiments/terrascope/src/spatial-engine.js": "f53eaeae47cbbb970de098edd91b48ea5c2e5d8933d62102e2b8da53ae3dc6d4",
+  "vendor/duckdb-extensions/spatial.duckdb_extension.wasm.gz": "8e4dc79c73fc904c23877c5da8c20b456adcfe7cabcfe3dd6ef946a1e24f6ace",
   "experiments/flow-foundry/src/ai.js": "a59914fb6284941e6f63521557fbc466a28a84086875ea2832446e8ca9bb3501",
   "experiments/flow-foundry/src/engine.js": "181e0e7efa0573853533d0db476b727ad45350d654b156446f98875b3eb0b608",
-  "experiments/flow-foundry/src/workflow.js": "b0664cf7bac05dfeb13e1b5a14805e06678a97d831178f8121e1896b29f55de5"
+  "experiments/flow-foundry/src/workflow.js": "c0e82e72589242c253cd47ffa9129356d743d28948f135958767e31f8066de4b"
 });
 
 export const ARTIFACT_GROUPS = Object.freeze({
   "wt/flow.documents-input@1.0.0": {
-    "digest": "sha256-49d5924217e1c23ac53acad8e429537063d0d27c72f5c343855df64fc9c75aff",
+    "digest": "sha256-c7566f34823ed39b917abe3242516c4b2b633bb48cf4416246c5971cec7f84c0",
     "artifacts": [
       {
         "path": "experiments/flow-foundry/src/runners/flow.js",
-        "sha256": "f708c050956c42261cad14e867a99846d43ac537d4e3bcc6a0fa051ecd73c7d2"
+        "sha256": "aac113a5ccab761216e4e4eb269530b3d019690163b1a9b094ef51c59048f5fd"
       }
     ]
   },
@@ -124,11 +133,11 @@ export const ARTIFACT_GROUPS = Object.freeze({
     ]
   },
   "wt/flow.human-approval@1.0.0": {
-    "digest": "sha256-49d5924217e1c23ac53acad8e429537063d0d27c72f5c343855df64fc9c75aff",
+    "digest": "sha256-c7566f34823ed39b917abe3242516c4b2b633bb48cf4416246c5971cec7f84c0",
     "artifacts": [
       {
         "path": "experiments/flow-foundry/src/runners/flow.js",
-        "sha256": "f708c050956c42261cad14e867a99846d43ac537d4e3bcc6a0fa051ecd73c7d2"
+        "sha256": "aac113a5ccab761216e4e4eb269530b3d019690163b1a9b094ef51c59048f5fd"
       }
     ]
   },
@@ -216,11 +225,11 @@ export const ARTIFACT_GROUPS = Object.freeze({
     ]
   },
   "wt/localaudit.sql-report@1.0.0": {
-    "digest": "sha256-eda96a139f85d73fd37a054a8e112c5a4edb58824aaec6d45adfe5761d370f4b",
+    "digest": "sha256-89d7d73a63c484365052af13ef21dd17437ec1da1f34ddea9edb6c21bf437577",
     "artifacts": [
       {
         "path": "experiments/flow-foundry/src/runners/localaudit.js",
-        "sha256": "8263ba3b1726299401e9295d3220908b7f60a3e82434f86722552e0364e81e5c"
+        "sha256": "f7407a782780f9346953f1fd5f91cc7b68245c72e2b85dc72bd0bad78575d37e"
       },
       {
         "path": "experiments/local-audit-desk/src/duckdb-engine.js",
@@ -282,25 +291,121 @@ export const ARTIFACT_GROUPS = Object.freeze({
     ]
   },
   "wt/flow.export-records@1.0.0": {
-    "digest": "sha256-49d5924217e1c23ac53acad8e429537063d0d27c72f5c343855df64fc9c75aff",
+    "digest": "sha256-c7566f34823ed39b917abe3242516c4b2b633bb48cf4416246c5971cec7f84c0",
     "artifacts": [
       {
         "path": "experiments/flow-foundry/src/runners/flow.js",
-        "sha256": "f708c050956c42261cad14e867a99846d43ac537d4e3bcc6a0fa051ecd73c7d2"
+        "sha256": "aac113a5ccab761216e4e4eb269530b3d019690163b1a9b094ef51c59048f5fd"
       }
     ]
   },
   "wt/flow.export-consolidated@1.0.0": {
-    "digest": "sha256-49d5924217e1c23ac53acad8e429537063d0d27c72f5c343855df64fc9c75aff",
+    "digest": "sha256-c7566f34823ed39b917abe3242516c4b2b633bb48cf4416246c5971cec7f84c0",
     "artifacts": [
       {
         "path": "experiments/flow-foundry/src/runners/flow.js",
-        "sha256": "f708c050956c42261cad14e867a99846d43ac537d4e3bcc6a0fa051ecd73c7d2"
+        "sha256": "aac113a5ccab761216e4e4eb269530b3d019690163b1a9b094ef51c59048f5fd"
+      }
+    ]
+  },
+  "wt/flow.spatial-input@1.0.0": {
+    "digest": "sha256-d1d1882678bbd2e37b7f3ab03115235cb832261fc3f7e9112c6d9f5a5db93a89",
+    "artifacts": [
+      {
+        "path": "experiments/flow-foundry/src/runners/terrascope.js",
+        "sha256": "1c106f3d983dc476c09e8a1238ba23a5c0f37cf6c930073be0f434e0689ec2fd"
+      },
+      {
+        "path": "experiments/terrascope/demo/delivery-demand/orders.csv",
+        "sha256": "ce7d572bf57e6b1b1b2912d0bac3a856b865ea1380c1ceb649bd259a9cf96cad"
+      },
+      {
+        "path": "experiments/terrascope/demo/delivery-demand/territories.geojson",
+        "sha256": "6031da1b16c1b9de39cd2ba9960f410d266e1de89a8c55fa8a56c5067a566a1e"
+      },
+      {
+        "path": "experiments/terrascope/demo/service-territory/customers.csv",
+        "sha256": "b6ef729011952c484c7ed7f4ed49feb6423781f9f3fecb31a3e6f6a05197e1f1"
+      },
+      {
+        "path": "experiments/terrascope/demo/service-territory/territories.geojson",
+        "sha256": "6031da1b16c1b9de39cd2ba9960f410d266e1de89a8c55fa8a56c5067a566a1e"
+      }
+    ]
+  },
+  "wt/terrascope.classify-points@1.0.0": {
+    "digest": "sha256-6e13ae319eefd0148b639b2c06cce7aee3e926af886b4ff3501835830e12653b",
+    "artifacts": [
+      {
+        "path": "experiments/flow-foundry/src/runners/terrascope.js",
+        "sha256": "1c106f3d983dc476c09e8a1238ba23a5c0f37cf6c930073be0f434e0689ec2fd"
+      },
+      {
+        "path": "experiments/terrascope/src/duckdb-sandbox-worker.js",
+        "sha256": "98848433cff3450a4d88cd7f0cb5811575065f07eafa8f99070df71640c7a9ec"
+      },
+      {
+        "path": "experiments/terrascope/src/geo.js",
+        "sha256": "1d5adcfd055514c1bee041417dcc7f86f398ad19198e4e17b51176a651bc0145"
+      },
+      {
+        "path": "experiments/terrascope/src/spatial-engine.js",
+        "sha256": "f53eaeae47cbbb970de098edd91b48ea5c2e5d8933d62102e2b8da53ae3dc6d4"
+      },
+      {
+        "path": "vendor/duckdb-extensions/spatial.duckdb_extension.wasm.gz",
+        "sha256": "8e4dc79c73fc904c23877c5da8c20b456adcfe7cabcfe3dd6ef946a1e24f6ace"
+      }
+    ]
+  },
+  "wt/localaudit.sql-query@1.0.0": {
+    "digest": "sha256-89d7d73a63c484365052af13ef21dd17437ec1da1f34ddea9edb6c21bf437577",
+    "artifacts": [
+      {
+        "path": "experiments/flow-foundry/src/runners/localaudit.js",
+        "sha256": "f7407a782780f9346953f1fd5f91cc7b68245c72e2b85dc72bd0bad78575d37e"
+      },
+      {
+        "path": "experiments/local-audit-desk/src/duckdb-engine.js",
+        "sha256": "09d18ab8f330bcd6239c61b10ab5de189d72e40de96bc87425c4839a9d788e2e"
+      },
+      {
+        "path": "experiments/local-audit-desk/src/duckdb-sandbox-worker.js",
+        "sha256": "9303b8ab8c060b3eca49a03e0906777e1bbb67cc2cd5a2e854ae66c9ed14d7d1"
+      },
+      {
+        "path": "experiments/local-audit-desk/src/workflow.js",
+        "sha256": "c7809c5e2f045c5ddd2e415ae09e4219899187f786ee82f8fc5c45f385954cd8"
+      },
+      {
+        "path": "node_modules/@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js",
+        "sha256": "260b4773d2d78e5ab1106bc163ffd5b0b6eaeddedacf23190e9cafc9cc010d3d"
+      },
+      {
+        "path": "node_modules/@duckdb/duckdb-wasm/dist/duckdb-eh.wasm",
+        "sha256": "00d45e5e074b7f7e17e45daabacb0fb67248eac8bd638a72cd1b42dad23788e4"
+      },
+      {
+        "path": "vendor/duckdb-extensions/json.duckdb_extension.wasm.gz",
+        "sha256": "78ea443d30d9c1429384c9613c04a7243645643cd331ee75db7565e0e33912d6"
+      },
+      {
+        "path": "vendor/duckdb-extensions/parquet.duckdb_extension.wasm.gz",
+        "sha256": "65c05cf0ed42d9ba5b0ac5c75df287c3aa5425285aebb9089621a51fa1ca42f4"
+      }
+    ]
+  },
+  "wt/flow.export-analysis@1.0.0": {
+    "digest": "sha256-c7566f34823ed39b917abe3242516c4b2b633bb48cf4416246c5971cec7f84c0",
+    "artifacts": [
+      {
+        "path": "experiments/flow-foundry/src/runners/flow.js",
+        "sha256": "aac113a5ccab761216e4e4eb269530b3d019690163b1a9b094ef51c59048f5fd"
       }
     ]
   },
   "__shared": {
-    "digest": "sha256-8af953a8e0f9fc20cc3e18ecf1f1df10c03853b7868cfbb445cc082d74cd2877",
+    "digest": "sha256-cbb4d5edc40ed2bb0714ac8863dbd44cd7ea3e75fa15046cfd5a599e6ff9439e",
     "artifacts": [
       {
         "path": "experiments/flow-foundry/src/ai.js",
@@ -312,7 +417,7 @@ export const ARTIFACT_GROUPS = Object.freeze({
       },
       {
         "path": "experiments/flow-foundry/src/workflow.js",
-        "sha256": "b0664cf7bac05dfeb13e1b5a14805e06678a97d831178f8121e1896b29f55de5"
+        "sha256": "c0e82e72589242c253cd47ffa9129356d743d28948f135958767e31f8066de4b"
       }
     ]
   }

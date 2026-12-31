@@ -1,0 +1,65 @@
+{
+  "fixtureId": "service-territory",
+  "label": "Synthetic service territory coverage",
+  "synthetic": true,
+  "notice": "Fictional region, customers and coordinates for demonstration only; no real customers or actual service areas.",
+  "operation": "classify-points",
+  "points": "customers.csv",
+  "zones": "territories.geojson",
+  "valueField": "monthly_value",
+  "expectedAssignments": {
+    "C-001": "T-NORTH",
+    "C-002": "T-NORTH",
+    "C-003": "T-NORTH",
+    "C-004": "T-NORTH",
+    "C-005": "T-NORTH",
+    "C-006": "T-SOUTH",
+    "C-007": "T-SOUTH",
+    "C-008": "T-SOUTH",
+    "C-009": "T-SOUTH",
+    "C-010": "T-SOUTH",
+    "C-011": "T-EAST",
+    "C-012": "T-EAST",
+    "C-013": "T-EAST",
+    "C-014": "T-EAST",
+    "C-015": "T-EAST",
+    "C-016": "T-EAST",
+    "C-017": "T-EAST",
+    "C-018": "T-EAST",
+    "C-019": "T-WEST",
+    "C-020": "T-WEST",
+    "C-021": "T-WEST",
+    "C-022": "T-WEST",
+    "C-023": "T-WEST",
+    "C-024": null,
+    "C-025": null,
+    "C-026": "T-SOUTH"
+  },
+  "expectedZoneTotals": {
+    "T-NORTH": {
+      "zone_name": "North District",
+      "count": 5,
+      "total_value": 1720
+    },
+    "T-SOUTH": {
+      "zone_name": "South District",
+      "count": 6,
+      "total_value": 2440
+    },
+    "T-EAST": {
+      "zone_name": "East District",
+      "count": 8,
+      "total_value": 3900
+    },
+    "T-WEST": {
+      "zone_name": "West District",
+      "count": 5,
+      "total_value": 2220
+    }
+  },
+  "expectedUnmatched": [
+    "C-024",
+    "C-025"
+  ],
+  "expectedMatchedCount": 24
+}

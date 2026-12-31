@@ -311,6 +311,69 @@ async function buildLocalAuditVendor(outDir) {
   );
 }
 
+async function buildTerraScopeVendor(outDir) {
+  const spatialGzPath = path.join(ROOT, 'vendor', 'duckdb-extensions', 'spatial.duckdb_extension.wasm.gz');
+  if (!fs.existsSync(spatialGzPath)) throw new Error('Missing pinned DuckDB spatial extension archive.');
+  const compressed = fs.readFileSync(spatialGzPath);
+  const raw = zlib.gunzipSync(compressed);
+  const expectedSha = '1d5f88e12cba094f1f75ec35aa75429fe0bf431f759b36358af0615b6836103d';
+  const rawSha = crypto.createHash('sha256').update(raw).digest('hex');
+  if (rawSha !== expectedSha) throw new Error(`DuckDB spatial extension SHA-256 mismatch: ${rawSha}`);
+  if (raw.byteLength > WORKERS_ASSET_LIMIT_BYTES) throw new Error(`DuckDB spatial extension exceeds 25 MiB Workers asset limit: ${raw.byteLength}`);
+  const terOut = path.join(outDir, 'assets', 'lib', 'terrascope');
+  fs.mkdirSync(terOut, { recursive: true });
+  const spatialOut = path.join(terOut, 'spatial.duckdb_extension.wasm');
+  fs.writeFileSync(spatialOut, raw);
+  const duckDir = path.join(outDir, 'assets', 'lib', 'duckdb');
+  const assetInfo = (role, rel, verified) => {
+    const abs = path.join(outDir, rel);
+    const bytes = fs.readFileSync(abs);
+    return { role, path: `/${rel.split(path.sep).join('/')}`, bytes: bytes.byteLength, sha256: crypto.createHash('sha256').update(bytes).digest('hex'), verified };
+  };
+  const manifest = {
+    schema: 'wasmtastic.terrascope-runtime/v0.1',
+    engine: {
+      name: 'DuckDB Spatial (DuckDB-Wasm)',
+      duckdbVersion: '1.1.1',
+      package: '@duckdb/duckdb-wasm',
+      packageVersion: '1.29.0',
+      license: 'MIT',
+      spatialExtensionVersion: 'v1.1.1 (wasm_eh)',
+      spatialExtensionLicense: 'MIT (bundles GEOS LGPL-2.1, GDAL MIT, PROJ MIT, Expat MIT, OpenSSL Apache-2.0)',
+    },
+    vendorEvaluation: {
+      chosen: 'DuckDB Spatial extension v1.1.1 with existing DuckDB-Wasm 1.29.0',
+      rejected: [
+        { name: 'GDAL-WASM (gdal3.js 2.8.1)', reason: '27 MB WASM + 11 MB data exceeds Cloudflare 25 MiB per-asset limit; 42 MB unpacked; heavy driver surface', license: 'LGPL-2.1-or-later' },
+        { name: 'GEOS-WASM 4.2.0', reason: '1.9 MB WASM / 2.4 MB JS, geometry operations only; no SQL engine or GDAL/Shapefile reader; LGPL-3.0-or-later', license: 'LGPL-3.0-or-later' },
+      ],
+    },
+    assets: [
+      assetInfo('spatial-extension', path.join('assets', 'lib', 'terrascope', 'spatial.duckdb_extension.wasm'), true),
+      assetInfo('duckdb-core-wasm-gz', path.join('assets', 'lib', 'duckdb', 'duckdb-eh.wasm.gz'), false),
+      assetInfo('duckdb-worker', path.join('assets', 'lib', 'duckdb', 'duckdb-browser-eh.worker.js'), false),
+      assetInfo('duckdb-browser', path.join('assets', 'lib', 'duckdb', 'duckdb-browser.mjs'), false),
+    ],
+    spatialExtensionArchive: {
+      source: 'vendor/duckdb-extensions/spatial.duckdb_extension.wasm.gz',
+      compressedBytes: compressed.byteLength,
+      decompressedBytes: raw.byteLength,
+      decodedSha256: rawSha,
+      upstream: 'https://extensions.duckdb.org/v1.1.1/wasm_eh/spatial.duckdb_extension.wasm',
+    },
+    licenses: {
+      spatialExtension: 'third_party/licenses/duckdb-spatial-LICENSE.txt',
+      geos: 'third_party/licenses/geos-COPYING.txt',
+      gdal: 'third_party/licenses/gdal-LICENSE.txt',
+      proj: 'third_party/licenses/proj-COPYING.txt',
+      expat: 'third_party/licenses/expat-COPYING.txt',
+      openssl: 'third_party/licenses/openssl-LICENSE.txt',
+    },
+  };
+  fs.writeFileSync(path.join(terOut, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  console.log(`TerraScope vendored: DuckDB spatial ${raw.byteLength} B (sha256 ${rawSha.slice(0, 16)}…), compressed ${compressed.byteLength} B; manifest assets ${manifest.assets.length}`);
+}
+
 // 2. Clean target dir
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
@@ -412,6 +475,7 @@ await buildPixelFoundryVendor(outDir);
 await buildConstraintEngineVendor(outDir);
 await buildEmergenceVendor(outDir);
 await buildPaperSignalVendor(outDir);
+await buildTerraScopeVendor(outDir);
 
 // 5b. Compile AgentForge WASM kernel and copy experiment static bundle
 await compileAgentForgeWasm();
@@ -460,6 +524,10 @@ const ffSrc = path.join(ROOT, 'experiments', 'flow-foundry');
 if (fs.existsSync(ffSrc)) {
   copyDir(ffSrc, path.join(outDir, 'experiments', 'flow-foundry'));
 }
+const tsSrc = path.join(ROOT, 'experiments', 'terrascope');
+if (fs.existsSync(tsSrc)) {
+  copyDir(tsSrc, path.join(outDir, 'experiments', 'terrascope'));
+}
 
 // 5c. Environment-specific HTML, analytics, robots, sitemap
 const ANALYTICS_TAG = (siteId) =>
@@ -484,13 +552,14 @@ if (isProduction) {
     'experiments/emergence-lab/index.html',
     'experiments/papersignal/index.html',
     'experiments/flow-foundry/index.html',
+    'experiments/terrascope/index.html',
     'runtime/ai-config/index.html',
   ];
   for (const rel of htmlFiles) {
     const full = path.join(outDir, rel);
     if (!fs.existsSync(full)) continue;
     let html = fs.readFileSync(full, 'utf8');
-    const indexable = rel === 'index.html' || rel === 'experiments/agentforge/index.html' || rel === 'experiments/local-audit-desk/index.html' || rel === 'experiments/pixel-foundry/index.html' || rel === 'experiments/constraint-engine/index.html' || rel === 'experiments/emergence-lab/index.html' || rel === 'experiments/papersignal/index.html' || rel === 'experiments/flow-foundry/index.html';
+    const indexable = rel === 'index.html' || rel === 'experiments/agentforge/index.html' || rel === 'experiments/local-audit-desk/index.html' || rel === 'experiments/pixel-foundry/index.html' || rel === 'experiments/constraint-engine/index.html' || rel === 'experiments/emergence-lab/index.html' || rel === 'experiments/papersignal/index.html' || rel === 'experiments/flow-foundry/index.html' || rel === 'experiments/terrascope/index.html';
     if (indexable) {
       html = stripNoindexMeta(html);
       html = html.replace(

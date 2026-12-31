@@ -8,6 +8,7 @@ import { PAPERSIGNAL_RUNNERS } from './runners/paper-signal.js';
 import { AGENTFORGE_RUNNERS } from './runners/agentforge.js';
 import { LOCALAUDIT_RUNNERS } from './runners/localaudit.js';
 import { PIXELFOUNDRY_RUNNERS } from './runners/pixelfoundry.js';
+import { TERRASCOPE_RUNNERS } from './runners/terrascope.js';
 
 export const FLOW_CAPABILITY_RUNNERS = Object.freeze({
   ...FLOW_RUNNERS,
@@ -15,6 +16,7 @@ export const FLOW_CAPABILITY_RUNNERS = Object.freeze({
   ...AGENTFORGE_RUNNERS,
   ...LOCALAUDIT_RUNNERS,
   ...PIXELFOUNDRY_RUNNERS,
+  ...TERRASCOPE_RUNNERS,
 });
 
 export function listRunnerCapabilities() {

@@ -1,0 +1,27 @@
+customer_id,name,segment,monthly_value,lat,lon
+C-001,Alder & Co.,retail,420,45.545,-122.72
+C-002,Birch Bistro,hospitality,310,45.575,-122.66
+C-003,Cedar Clinic,services,520,45.515,-122.69
+C-004,Dockside Deli,hospitality,280,45.555,-122.76
+C-005,Elm Street Books,retail,190,45.535,-122.63
+C-006,Fern & Frame,retail,240,45.365,-122.73
+C-007,Grove Grocers,retail,680,45.395,-122.67
+C-008,Harbor Hotel,hospitality,790,45.405,-122.75
+C-009,Ivy Interiors,services,350,45.415,-122.63
+C-010,Juniper Cafe,hospitality,260,45.35,-122.7
+C-011,Kestrel Legal,services,450,45.445,-122.46
+C-012,Larch Lumber,industrial,830,45.5,-122.5
+C-013,Moss Movers,services,380,45.535,-122.48
+C-014,Nettle Nursery,retail,290,45.415,-122.55
+C-015,Orchard Ovens,hospitality,540,45.475,-122.53
+C-016,Pine Pharmacy,services,610,45.545,-122.52
+C-017,Quarry Fitness,services,330,45.42,-122.45
+C-018,Ridge Roasters,hospitality,470,45.515,-122.47
+C-019,Sage Salon,services,220,45.405,-122.96
+C-020,Thistle Toys,retail,310,45.44,-122.9
+C-021,Umber Upholstery,industrial,560,45.48,-122.94
+C-022,Vale Vet,services,490,45.505,-122.88
+C-023,Willow Works,industrial,640,45.425,-122.84
+C-024,Gap Corner Store,retail,150,45.465,-122.7
+C-025,Gap Workshop,industrial,275,45.445,-122.68
+C-026,East Gap Kiosk,retail,120,45.385,-122.61

@@ -1,0 +1,67 @@
+{
+  "fixtureId": "wildlife-habitat",
+  "label": "Synthetic wildlife observations by habitat",
+  "synthetic": true,
+  "notice": "Synthetic species names and fabricated observations for a scientific-computing demonstration only \u2014 not real ecological data or conclusions.",
+  "operation": "classify-points",
+  "points": "observations.csv",
+  "zones": "habitats.geojson",
+  "valueField": "count",
+  "expectedAssignments": {
+    "OBS-001": "H-RIPARIAN",
+    "OBS-002": "H-RIPARIAN",
+    "OBS-003": "H-RIPARIAN",
+    "OBS-004": "H-RIPARIAN",
+    "OBS-005": "H-RIPARIAN",
+    "OBS-006": "H-RIPARIAN",
+    "OBS-007": "H-RIPARIAN",
+    "OBS-008": "H-RIPARIAN",
+    "OBS-009": "H-RIPARIAN",
+    "OBS-010": "H-OAK",
+    "OBS-011": "H-OAK",
+    "OBS-012": "H-OAK",
+    "OBS-013": "H-OAK",
+    "OBS-014": "H-OAK",
+    "OBS-015": "H-OAK",
+    "OBS-016": "H-OAK",
+    "OBS-017": "H-OAK",
+    "OBS-018": "H-OAK",
+    "OBS-019": "H-SCRUB",
+    "OBS-020": "H-SCRUB",
+    "OBS-021": "H-SCRUB",
+    "OBS-022": "H-SCRUB",
+    "OBS-023": "H-SCRUB",
+    "OBS-024": "H-SCRUB",
+    "OBS-025": "H-SCRUB",
+    "OBS-026": "H-SCRUB",
+    "OBS-027": null,
+    "OBS-028": null,
+    "OBS-029": null
+  },
+  "expectedZoneTotals": {
+    "H-RIPARIAN": {
+      "habitat_name": "Riparian Meadow",
+      "count": 9,
+      "observations": 9,
+      "individuals": 21
+    },
+    "H-OAK": {
+      "habitat_name": "Oak Woodland",
+      "count": 9,
+      "observations": 9,
+      "individuals": 22
+    },
+    "H-SCRUB": {
+      "habitat_name": "Mixed Scrub",
+      "count": 8,
+      "observations": 8,
+      "individuals": 20
+    }
+  },
+  "expectedUnmatched": [
+    "OBS-027",
+    "OBS-028",
+    "OBS-029"
+  ],
+  "expectedMatchedCount": 26
+}

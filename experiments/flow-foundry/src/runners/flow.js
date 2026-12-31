@@ -230,9 +230,52 @@ export async function runExportConsolidated(ctx) {
   };
 }
 
+export async function runExportAnalysis(ctx) {
+  const table = ctx.inputs.table;
+  if (!table || !Array.isArray(table.rows) || !Array.isArray(table.columns) || !table.columns.length) {
+    throw new FlowRunError('Export analysis requires an analysis-table artifact with columns and rows.', 'INVALID_INPUT', ctx.node.id);
+  }
+  if (table.rows.length > 12000) throw new FlowRunError(`Analysis table has ${table.rows.length} rows; max is 12000.`, 'INPUT_LIMIT', ctx.node.id);
+  const label = String(ctx.params.bundleLabel || 'spatial-analysis').replace(/[^a-zA-Z0-9._-]+/g, '-').slice(0, 60) || 'spatial-analysis';
+  const headers = table.columns.map((c) => String(c.name));
+  const rows = table.rows.map((row) => Object.fromEntries(headers.map((name) => [name, neutralizeCsvCell(row[name] ?? '')])));
+  const csv = toSafeCsv(headers, rows);
+  const files = [
+    { name: `${label}-analysis.json`, mime: 'application/json', text: JSON.stringify(table, null, 2) },
+    ...(ctx.params.includeCsv ? [{ name: `${label}-analysis.csv`, mime: 'text/csv', text: csv }] : []),
+  ];
+  const bundle = {
+    schema: 'wasmtastic.flow-export-analysis/v0.1',
+    workflowId: ctx.runContext.workflowId,
+    label,
+    tableKind: table.kind || 'analysis-table',
+    sql: table.sql || null,
+    columns: table.columns,
+    rows: table.rows,
+    rowCount: table.rows.length,
+    sourceRowCount: table.sourceRowCount ?? null,
+    summary: table.summary || null,
+    engine: table.engine || null,
+    source: table.source || null,
+    files,
+  };
+  const exportBytes = JSON.stringify(bundle).length + files.reduce((a, f) => a + f.text.length, 0);
+  return {
+    outputs: { bundle },
+    telemetry: {
+      rows: table.rows.length,
+      files: files.length,
+      exportBytes,
+      dataEgressBytes: 0,
+      assetDownloads: [],
+    },
+  };
+}
+
 export const FLOW_RUNNERS = {
   'wt/flow.documents-input@1.0.0': runDocumentsInput,
   'wt/flow.human-approval@1.0.0': runHumanApproval,
   'wt/flow.export-records@1.0.0': runExportRecords,
   'wt/flow.export-consolidated@1.0.0': runExportConsolidated,
+  'wt/flow.export-analysis@1.0.0': runExportAnalysis,
 };

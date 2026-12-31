@@ -9,7 +9,7 @@ WASMtastic is an experimental personal project. Routine improvements, bug fixes,
 | Environment | Worker Name | Config | Public URL | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Preview** | `wasmtastic-preview` | `wrangler.preview.json` | `https://wasmtastic-preview.hmarquardt.workers.dev/` | Active through `.github/workflows/preview.yml` on `main` |
-| **Production** | `wasmtastic` | `wrangler.json` | `https://wasmtastic.elasticbanana.com/` (apex; `www` 308 → apex) | **Active public alpha** — WT-001 AgentForge + WT-002 Local Audit Desk + WT-003 Pixel Foundry + WT-004 Constraint Engine + WT-005 Emergence Lab + WT-006 Paper Signal + WT-007 Flow Foundry, released through `.github/workflows/production.yml` |
+| **Production** | `wasmtastic` | `wrangler.json` | `https://wasmtastic.elasticbanana.com/` (apex; `www` 308 → apex) | **Active public alpha** — WT-001 AgentForge + WT-002 Local Audit Desk + WT-003 Pixel Foundry + WT-004 Constraint Engine + WT-005 Emergence Lab + WT-006 Paper Signal + WT-007 Flow Foundry + WT-008 TerraScope, released through `.github/workflows/production.yml` |
 
 **Route-scoped cross-origin isolation (WT-004):** `worker/index.mjs` adds `Cross-Origin-Embedder-Policy: require-corp` and `Cross-Origin-Opener-Policy: same-origin` only to responses whose path starts with `/experiments/constraint-engine/` or `/assets/lib/z3/`. This enables `SharedArrayBuffer` for Z3's pthread WASM build without changing headers for other experiments; local verification servers mirror the same route scoping.
 
@@ -75,7 +75,7 @@ Production build `node tools/build.mjs --env production --analytics-site-id as_.
 - Removes `noindex` meta from `/` and `/experiments/agentforge/`; keeps `noindex` on `/runtime/ai-config/` and `/404.html`.
 - Injects the self-hosted `<script defer src="/assets/analytics.js" data-site="as_...">` tag on production pages (never on `404.html`; preview build removes `analytics.js` entirely).
 - Emits production `/robots.txt` (`Allow: /`, `Disallow: /runtime/`, `Sitemap: https://wasmtastic.elasticbanana.com/sitemap.xml`).
-- Emits `/sitemap.xml` containing only canonical indexable URLs (`/` and `/experiments/agentforge/`).
+- Emits `/sitemap.xml` containing only canonical indexable URLs (homepage and all published lab routes, including `/experiments/terrascope/`).
 - Emits `/version.json` with `environment: "production"`, `worker: "wasmtastic"`, exact commit SHA.
 - Ships `og-wasmtastic.png` (Direction C) and `og-agentforge.png` (Direction B1), both deterministic `1200×630` rasters.
 
@@ -146,7 +146,7 @@ python3 tools/web_standard_check.py check-build \
   --origin https://wasmtastic.elasticbanana.com \
   --analytics-site-id "$CFLAB_ANALYTICS_SITE_ID" \
   --project-dir /Users/hmarquardt/wasmtastic \
-  --browser --routes /,/experiments/agentforge/,/runtime/ai-config/,/experiments/local-audit-desk/,/experiments/pixel-foundry/,/experiments/constraint-engine/,/experiments/emergence-lab/,/experiments/papersignal/,/experiments/flow-foundry/
+  --browser --routes /,/experiments/agentforge/,/runtime/ai-config/,/experiments/local-audit-desk/,/experiments/pixel-foundry/,/experiments/constraint-engine/,/experiments/emergence-lab/,/experiments/papersignal/,/experiments/flow-foundry/,/experiments/terrascope/
 ```
 
 ## 6. Rollback Procedures (Non-Destructive)

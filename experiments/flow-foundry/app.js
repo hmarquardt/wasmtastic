@@ -86,6 +86,7 @@ const state = {
   inputs: {}, // nodeId -> { fixtureId, label, files: [{id,name,mime,format,bytes}] }
   fixtures: {}, // fixtureId -> { groundTruth, files }
   groundTruth: null,
+  spatialGroundTruth: null,
   groundTruthFixtureId: null,
   validation: null,
   invalidNodeIds: new Set(),
@@ -270,7 +271,11 @@ function renderInputPanel() {
   select.disabled = nodes.length === 0;
   const { binding } = currentBinding();
   if (!binding || !binding.files.length) {
-    $('ff-input-summary').textContent = nodes.length ? 'This input node has no files bound. Load a synthetic fixture or choose local files before running.' : 'Add a Documents Input capability to bind documents.';
+    if (state.workflow?.id === 'spatial-coverage-audit') {
+      $('ff-input-summary').textContent = 'Spatial template: the Spatial Packet Input node loads the bundled synthetic service-territory fixture at run time (no local file binding needed).';
+    } else {
+      $('ff-input-summary').textContent = nodes.length ? 'This input node has no files bound. Load a synthetic fixture or choose local files before running.' : 'Add a Documents Input capability to bind documents.';
+    }
     $('ff-input-files').innerHTML = '';
   } else {
     const total = binding.files.reduce((a, f) => a + f.bytes.byteLength, 0);
@@ -807,14 +812,28 @@ async function loadTemplate(id) {
   state.pendingConnect = null;
   state.inputs = {};
   state.groundTruth = null;
+  state.spatialGroundTruth = null;
   state.groundTruthFixtureId = null;
   syncTemplateSelect();
   $('ff-workflow-name').value = state.workflow.name;
   const inputNode = inputNodeIds()[0];
-  if (inputNode && template.fixtureId) await bindFixture(inputNode, template.fixtureId, { silent: true });
+  const isSpatialTemplate = template.id === 'spatial-coverage-audit';
+  if (isSpatialTemplate) {
+    try {
+      const gtRes = await fetch('/experiments/terrascope/demo/service-territory/ground_truth.json', { credentials: 'same-origin' });
+      if (gtRes.ok) state.spatialGroundTruth = await gtRes.json();
+    } catch { state.spatialGroundTruth = null; }
+  } else if (inputNode && template.fixtureId) {
+    await bindFixture(inputNode, template.fixtureId, { silent: true });
+  }
   renderAll();
-  setStatus($('ff-status'), `Loaded template “${template.title}”. Input node ${inputNode || '—'} bound to ${template.fixtureLabel}.`, 'ok');
-  setInputStatusOK(template);
+  if (isSpatialTemplate) {
+    setStatus($('ff-status'), `Loaded template “${template.title}”. Spatial input node “spatial-input” loads ${template.fixtureLabel} at run time (same-origin synthetic fixture).`, 'ok');
+    setStatus($('ff-input-status'), `No local document binding needed: ${template.fixtureLabel} loads as a typed spatial dataset when Run workflow executes. TerraScope classification + Local Audit SQL run locally.`, 'ok');
+  } else {
+    setStatus($('ff-status'), `Loaded template “${template.title}”. Input node ${inputNode || '—'} bound to ${template.fixtureLabel}.`, 'ok');
+    setInputStatusOK(template);
+  }
 }
 function setInputStatusOK(template) {
   setStatus($('ff-input-status'), `Bound ${template.fixtureLabel} (synthetic same-origin fixture). Replace with local files for a fresh-input replay; no AI inference is needed.`, 'ok');
@@ -1294,6 +1313,10 @@ function renderArtifacts(result) {
       <details class="ff-details"><summary>SQL analysis result</summary><pre>${esc(JSON.stringify({ sql: analysis.sql, columns: analysis.columns, rows: analysis.rows, engine: analysis.engine }, null, 2))}</pre></details>`;
   } else if (bundle.schema === 'wasmtastic.flow-export-records/v0.1') {
     detail = `<p class="ff-card-note">Approved records export from stage <span class="mono">${esc(bundleNodeId)}</span>: ${esc(bundle.recordCount)} record(s), ${files.length} file(s).</p><details class="ff-details"><summary>Approved records export JSON</summary><pre>${esc(JSON.stringify(bundle, null, 2))}</pre></details>`;
+  } else if (bundle.schema === 'wasmtastic.flow-export-analysis/v0.1') {
+    detail = `<p class="ff-card-note">Analysis export from stage <span class="mono">${esc(bundleNodeId)}</span>: ${esc(bundle.rowCount)} row(s) from ${esc(bundle.sourceRowCount ?? '—')} source row(s), ${files.length} file(s). Files: ${files.map((f) => esc(f.name)).join(', ')}</p>
+      <details class="ff-details" open><summary>Local Audit SQL result</summary><pre>${esc(JSON.stringify({ sql: bundle.sql, columns: bundle.columns, rows: bundle.rows, engine: bundle.engine }, null, 2))}</pre></details>
+      <details class="ff-details"><summary>Upstream TerraScope classification summary</summary><pre>${esc(JSON.stringify(bundle.source?.summary || {}, null, 2))}</pre></details>`;
   }
   el.innerHTML = `<div class="ff-artifact-buttons">${buttons.join('')}</div>${detail}`;
 }
@@ -1311,9 +1334,88 @@ function compareFieldValue(field, expected, actual) {
   return exp.toLowerCase() === act.toLowerCase();
 }
 
+function renderSpatialGroundTruthCheck(result) {
+  const badge = $('ff-groundtruth-badge');
+  const el = $('ff-groundtruth');
+  const gt = state.spatialGroundTruth;
+  if (!gt) {
+    badge.textContent = 'no fixture';
+    badge.className = 'ff-badge mono';
+    el.textContent = 'Spatial synthetic ground truth could not be loaded. Receipt and provenance remain available.';
+    state.lastGroundTruthCheck = null;
+    return;
+  }
+  if (!result || !result.receipt) {
+    badge.textContent = 'awaiting run';
+    badge.className = 'ff-badge mono';
+    el.textContent = `${gt.label}: independent ground truth for ${Object.keys(gt.expectedAssignments).length} point assignments and ${Object.keys(gt.expectedZoneTotals).length} zone totals. Run workflow to compare TerraScope classification and Local Audit Desk SQL summary.`;
+    state.lastGroundTruthCheck = null;
+    return;
+  }
+  const checks = [];
+  let classTable = null;
+  let sqlTable = null;
+  for (const node of state.workflow.nodes) {
+    const store = result.artifacts.get(node.id);
+    if (node.capability.startsWith('wt/terrascope.classify-points') && store?.table) classTable = store.table;
+    if (node.capability.startsWith('wt/localaudit.sql-query') && store?.table) sqlTable = store.table;
+  }
+  if (!classTable) {
+    checks.push({ label: 'Spatial classification', value: 'no table', ok: false, detail: 'TerraScope classify stage did not produce a table.' });
+  } else {
+    const actual = Object.fromEntries((classTable.rows || []).map((r) => [r.feature_id, r.zone_id || null]));
+    const expected = gt.expectedAssignments || {};
+    let matched = 0;
+    const diffs = [];
+    for (const [id, zone] of Object.entries(expected)) {
+      if ((actual[id] ?? null) === zone) matched += 1;
+      else diffs.push(`${id}: expected ${zone || 'unmatched'}, got ${actual[id] || 'unmatched'}`);
+    }
+    checks.push({ label: 'Point assignments (TerraScope ST_Intersects)', value: `${matched}/${Object.keys(expected).length}${diffs.length ? ` · ${diffs.length} diff` : ' ✓'}`, ok: matched === Object.keys(expected).length && diffs.length === 0, detail: diffs.slice(0, 3).join('; ') });
+    const unmatchedIds = (classTable.rows || []).filter((r) => r.match_status === 'unmatched').map((r) => r.feature_id).sort();
+    const expUn = [...(gt.expectedUnmatched || [])].sort();
+    const unOk = JSON.stringify(unmatchedIds) === JSON.stringify(expUn);
+    checks.push({ label: 'Unmatched features', value: `${unmatchedIds.length}/${expUn.length}${unOk ? ' ✓' : ' diff'}`, ok: unOk, detail: unOk ? '' : `expected ${expUn.join(', ') || 'none'}, got ${unmatchedIds.join(', ') || 'none'}` });
+    const zoneTotals = classTable.summary?.zoneTotals || [];
+    const totalDiffs = [];
+    for (const [zid, exp] of Object.entries(gt.expectedZoneTotals || {})) {
+      const got = zoneTotals.find((z) => z.zone_id === zid);
+      if (!got || got.point_count !== exp.count || got.total_value !== exp.total_value) {
+        totalDiffs.push(`${zid}: expected ${exp.count}/${exp.total_value}, got ${got ? `${got.point_count}/${got.total_value}` : 'missing'}`);
+      }
+    }
+    checks.push({ label: 'Zone counts & value totals', value: totalDiffs.length ? 'diff' : `${Object.keys(gt.expectedZoneTotals || {}).length} zone(s) exact ✓`, ok: totalDiffs.length === 0, detail: totalDiffs.slice(0, 2).join('; ') });
+  }
+  if (!sqlTable) {
+    checks.push({ label: 'Local Audit SQL reporting', value: 'no SQL output', ok: false, detail: 'Local Audit SQL stage did not produce a table.' });
+  } else {
+    const rows = sqlTable.rows || [];
+    const byName = new Map(rows.map((r) => [String(r.zone_name), r]));
+    const diffs = [];
+    for (const [zid, exp] of Object.entries(gt.expectedZoneTotals || {})) {
+      const got = byName.get(String(exp.zone_name));
+      if (!got || Number(got.point_count) !== exp.count || Number(got.total_value) !== exp.total_value) {
+        diffs.push(`${zid}: expected ${exp.zone_name} ${exp.count}/${exp.total_value}, got ${got ? `${got.point_count}/${got.total_value}` : 'missing'}`);
+      }
+    }
+    const expectedRows = Object.keys(gt.expectedZoneTotals || {}).length + ((gt.expectedUnmatched || []).length ? 1 : 0);
+    const unmatchedRow = byName.get('Unmatched');
+    const unmatchedOk = !(gt.expectedUnmatched || []).length || (unmatchedRow && Number(unmatchedRow.point_count) === gt.expectedUnmatched.length);
+    checks.push({ label: 'Local Audit SQL zone report', value: `${rows.length}/${expectedRows} rows${diffs.length || !unmatchedOk ? ' · diff' : ' ✓'}`, ok: rows.length === expectedRows && diffs.length === 0 && Boolean(unmatchedOk), detail: diffs.slice(0, 3).join('; ') || (!unmatchedOk ? 'Unmatched row count differs from ground truth.' : '') });
+  }
+  const allOk = checks.length > 0 && checks.every((c) => c.ok);
+  state.lastGroundTruthCheck = { fixtureId: 'spatial-service-territory', overallOk: allOk, checks };
+  badge.textContent = allOk ? `PASS · ${checks.length} check(s)` : 'DIFF';
+  badge.className = `ff-badge mono ${allOk ? 'is-ok' : 'is-error'}`;
+  el.innerHTML = `<p class="ff-card-note">Independent synthetic ground truth for <strong>${esc(gt.label)}</strong> (never embedded in portable workflow exports).</p>${checks
+    .map((c) => `<div class="ff-gt-check ${c.ok ? 'is-ok' : 'is-fail'}"><span>${esc(c.label)}${c.detail ? `<br /><small>${esc(c.detail)}</small>` : ''}</span><span>${esc(c.value)}</span></div>`)
+    .join('')}`;
+}
+
 function renderGroundTruthCheck(result) {
   const badge = $('ff-groundtruth-badge');
   const el = $('ff-groundtruth');
+  if (state.workflow?.id === 'spatial-coverage-audit') return renderSpatialGroundTruthCheck(result);
   const gt = state.groundTruth;
   if (!gt) {
     badge.textContent = 'no fixture';
@@ -1949,7 +2051,7 @@ async function init() {
     renderAll();
     setStatus($('ff-input-status'), 'Bound Synthetic AP packet — Spring/Q2 2026 (5 PDFs) to input-docs. Synthetic same-origin fixture; replace with local files for fresh replay.', 'ok');
     setStatus($('ff-status'), 'Flagship AP template loaded with synthetic fixture and independent ground truth. Validate or edit the graph, then press Run workflow. Human approval will pause execution.', 'ok');
-    setEngineStatus('Flow Foundry ready. Typed DAG patchbay loaded with 10 versioned capability contracts; workflow data egress 0 B; no AI inference during execution.', 'ok');
+    setEngineStatus(`Flow Foundry ready. Typed DAG patchbay loaded with ${CAPABILITIES.length} versioned capability contracts; workflow data egress 0 B; no AI inference during execution.`, 'ok');
   } catch (err) {
     renderAll();
     const msg = err instanceof Error ? err.message : String(err);

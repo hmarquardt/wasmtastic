@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Edge sample</name>
+<Placemark><name>KML Point</name><description>synthetic</description><ExtendedData><Data name="kind"><value>test</value></Data></ExtendedData><Point><coordinates>-122.65,45.50,0</coordinates></Point></Placemark>
+<Placemark><name>KML Line</name><LineString><coordinates>-122.7,45.4,0 -122.6,45.5,0</coordinates></LineString></Placemark>
+<Placemark><name>KML Polygon</name><Polygon><outerBoundaryIs><LinearRing><coordinates>-122.7,45.4,0 -122.6,45.4,0 -122.6,45.5,0 -122.7,45.5,0 -122.7,45.4,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>
+</Document></kml>

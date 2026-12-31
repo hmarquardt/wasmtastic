@@ -63,6 +63,16 @@ test('repository experiment manifests pass schema validation', () => {
   assert.equal(ff.capabilities.wasm, true);
   assert.equal(ff.capabilities.crossOriginIsolation, false);
   assert.equal(ff.privacy.aiAuthoringOptional, true);
+  const ts = registry.experiments.find((e) => e.slug === 'terrascope');
+  assert.ok(ts, 'terrascope manifest must exist');
+  assert.equal(ts.catalogNo, 'WT-008');
+  assert.equal(ts.lane, 'curiosity');
+  assert.equal(ts.path, '/experiments/terrascope/');
+  assert.equal(ts.status, 'alpha');
+  assert.equal(ts.capabilities.wasm, true);
+  assert.equal(ts.capabilities.crossOriginIsolation, false);
+  assert.equal(ts.privacy.aiAuthoringOptional, true);
+  assert.equal(ts.privacy.externalMapTiles, false);
 });
 
 test('validateManifest rejects mismatched path and missing fields', () => {

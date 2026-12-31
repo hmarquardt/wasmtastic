@@ -1,0 +1,4 @@
+id,name,lat,lon
+E1,Valid,45.5,-122.65
+E2,Missing latitude,,-122.6
+E3,Out of range,95.0,-122.6

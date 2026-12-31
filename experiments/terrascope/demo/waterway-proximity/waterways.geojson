@@ -1,0 +1,100 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "waterway_id": "W-ALDER",
+        "name": "Alder Creek",
+        "order": 2
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -122.82,
+            45.58
+          ],
+          [
+            -122.73,
+            45.55
+          ],
+          [
+            -122.64,
+            45.51
+          ],
+          [
+            -122.56,
+            45.47
+          ],
+          [
+            -122.48,
+            45.42
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "waterway_id": "W-MILL",
+        "name": "Mill Race",
+        "order": 1
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -122.82,
+            45.37
+          ],
+          [
+            -122.72,
+            45.39
+          ],
+          [
+            -122.62,
+            45.4
+          ],
+          [
+            -122.52,
+            45.41
+          ],
+          [
+            -122.42,
+            45.44
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "waterway_id": "W-SOUTH",
+        "name": "South Fork",
+        "order": 3
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -122.95,
+            45.44
+          ],
+          [
+            -122.88,
+            45.46
+          ],
+          [
+            -122.8,
+            45.47
+          ],
+          [
+            -122.72,
+            45.45
+          ]
+        ]
+      }
+    }
+  ]
+}

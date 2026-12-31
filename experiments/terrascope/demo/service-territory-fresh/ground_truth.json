@@ -1,0 +1,38 @@
+{
+  "fixtureId": "service-territory-fresh",
+  "label": "Synthetic fresh territory replay",
+  "synthetic": true,
+  "operation": "classify-points",
+  "points": "customers.csv",
+  "zones": "territories.geojson",
+  "valueField": "monthly_value",
+  "expectedAssignments": {
+    "FC-01": "F-NORTH",
+    "FC-02": "F-NORTH",
+    "FC-03": "F-NORTH",
+    "FC-04": "F-NORTH",
+    "FC-05": "F-SOUTH",
+    "FC-06": "F-SOUTH",
+    "FC-07": "F-SOUTH",
+    "FC-08": "F-SOUTH",
+    "FC-09": null,
+    "FC-10": null
+  },
+  "expectedZoneTotals": {
+    "F-NORTH": {
+      "zone_name": "Fresh North",
+      "count": 4,
+      "total_value": 1280
+    },
+    "F-SOUTH": {
+      "zone_name": "Fresh South",
+      "count": 4,
+      "total_value": 1700
+    }
+  },
+  "expectedUnmatched": [
+    "FC-09",
+    "FC-10"
+  ],
+  "expectedMatchedCount": 8
+}

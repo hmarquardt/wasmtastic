@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#f4ecd9" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>TerraScope — Spatial Intelligence | WASM//TASTIC</title>
+  <meta name="description" content="Public alpha: browser-native geospatial analysis laboratory. Import local GeoJSON, CSV, WKT, KML and Shapefiles, inspect layers on an offline cartographic canvas, and run DuckDB Spatial WASM joins, buffers, distances, overlays and aggregation without uploading location data." />
+  <link rel="canonical" href="https://wasmtastic.elasticbanana.com/experiments/terrascope/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%23f4ecd9%22%2F%3E%3Cpath%20d%3D%22M4%2024c6-10%2011-13%2018-8%202%201.5%204%204%206%208M4%2016c5-6%2012-8%2020-4%22%20fill%3D%22none%22%20stroke%3D%22%23204b58%22%20stroke-width%3D%221.8%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2210%22%20r%3D%223%22%20fill%3D%22%23a95335%22%2F%3E%3C%2Fsvg%3E" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="WASM//TASTIC" />
+  <meta property="og:title" content="TerraScope — Spatial Intelligence | WASM//TASTIC" />
+  <meta property="og:description" content="Public alpha: local geospatial analysis laboratory with an offline cartographic canvas and DuckDB Spatial WASM. Territory coverage, wildlife habitat joins, waterway proximity, portable recipes and Flow Foundry integration. Zero location uploads." />
+  <meta property="og:url" content="https://wasmtastic.elasticbanana.com/experiments/terrascope/" />
+  <meta property="og:image" content="https://wasmtastic.elasticbanana.com/assets/og-terrascope.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WASM//TASTIC — TerraScope spatial intelligence field atlas" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="TerraScope — Spatial Intelligence | WASM//TASTIC" />
+  <meta name="twitter:description" content="Public alpha: browser-native geospatial analysis. Offline map canvas, DuckDB Spatial WASM operations, portable recipes and zero location uploads." />
+  <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-terrascope.png" />
+  <meta name="twitter:image:alt" content="WASM//TASTIC — TerraScope spatial intelligence field atlas" />
+
+  <link rel="stylesheet" href="/experiments/terrascope/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <wt-shell-bar parent-href="/" lab="WT-008 · TerraScope" egress="EXECUTION: LOCAL SPATIAL WASM"></wt-shell-bar>
+
+  <header class="ts-masthead">
+    <div class="ts-wrap ts-masthead-inner">
+      <div class="ts-headline">
+        <p class="ts-kicker mono">WASM//TASTIC &middot; FIELD SHEET 08 &middot; SPATIAL INTELLIGENCE</p>
+        <h1><span>Terra</span><em>Scope</em></h1>
+        <p class="ts-subtitle">
+          A browser-native geospatial field atlas. Read local map data, inspect layers and attributes,
+          measure and explore an offline cartographic canvas, and run spatial analysis with a verified
+          local DuckDB Spatial WebAssembly engine &mdash; without a GIS server or uploading a single coordinate.
+        </p>
+        <p class="ts-disclaimer">
+          Experimental public alpha. Synthetic demonstration regions and independent ground truth are included for evaluation; maps are local graticule canvases with no external tile services, and no location data leaves this browser tab.
+        </p>
+      </div>
+      <div class="ts-specimen-stamp mono" aria-label="Survey plate">
+        <span>Plate</span><strong>WT-008 / spatial intelligence</strong>
+        <span>Engine</span><strong>DuckDB Spatial &middot; WASM</strong>
+        <span>Map</span><strong>Offline vector &middot; 0 tile requests</strong>
+        <span>Layers</span><strong id="stamp-layers">0 layers</strong>
+        <span>Egress</span><strong id="stamp-egress">0 B location data</strong>
+      </div>
+    </div>
+    <div class="ts-wrap">
+      <p class="ts-engine-status mono" id="ts-engine-status" role="status" aria-live="polite">Preparing field atlas and loading synthetic survey fixtures&hellip;</p>
+    </div>
+  </header>
+
+  <main id="main" class="ts-wrap">
+    <!-- 01 Map & layers -->
+    <section class="ts-sheet" aria-labelledby="map-title">
+      <div class="ts-sheet-head">
+        <span class="ts-step mono">01</span>
+        <h2 id="map-title">Field atlas &amp; layers</h2>
+        <span class="ts-sheet-meta mono" id="ts-map-meta">Offline cartographic canvas · WGS84</span>
+      </div>
+      <div class="ts-toolbar" role="toolbar" aria-label="Spatial data and map tools">
+        <label class="ts-inline-field" for="ts-scenario-select">Synthetic scenario
+          <select id="ts-scenario-select">
+            <option value="service-territory">Service territory coverage</option>
+            <option value="delivery-demand">Delivery-zone demand</option>
+            <option value="wildlife-habitat">Wildlife observations by habitat</option>
+            <option value="waterway-proximity">Waterway proximity</option>
+            <option value="service-territory-fresh">Fresh territory replay packet</option>
+          </select>
+        </label>
+        <button type="button" class="ts-btn ts-btn-primary" id="btn-load-scenario">Load scenario</button>
+        <label class="ts-file-btn" for="ts-file-upload">Add local files (GeoJSON, CSV, WKT, KML, SHP set, max 20 MiB each)
+          <input type="file" id="ts-file-upload" multiple accept=".geojson,.json,.csv,.wkt,.txt,.kml,.shp,.shx,.dbf,.prj,.cpg" />
+        </label>
+        <button type="button" class="ts-btn ts-btn-quiet" id="btn-clear-layers">Clear layers</button>
+        <div class="ts-tool-group">
+          <button type="button" class="ts-btn ts-btn-small" id="btn-zoom-in" aria-label="Zoom in">Zoom +</button>
+          <button type="button" class="ts-btn ts-btn-small" id="btn-zoom-out" aria-label="Zoom out">Zoom −</button>
+          <button type="button" class="ts-btn ts-btn-small" id="btn-fit-map">Fit layers</button>
+        </div>
+        <div class="ts-tool-group">
+          <button type="button" class="ts-btn ts-btn-small is-active" id="btn-tool-pan" aria-pressed="true">Pan / select</button>
+          <button type="button" class="ts-btn ts-btn-small" id="btn-tool-distance" aria-pressed="false">Measure distance</button>
+          <button type="button" class="ts-btn ts-btn-small" id="btn-tool-area" aria-pressed="false">Measure area</button>
+          <button type="button" class="ts-btn ts-btn-small ts-btn-quiet" id="btn-clear-measure">Clear measure</button>
+        </div>
+        <button type="button" class="ts-btn ts-btn-small" id="btn-download-map">Download map PNG</button>
+      </div>
+      <p class="ts-status" id="ts-ingest-status" role="status" aria-live="polite">Loading synthetic service territory scenario…</p>
+
+      <div class="ts-map-grid">
+        <div class="ts-map-panel">
+          <div class="ts-map-frame" id="ts-map-frame">
+            <canvas id="ts-map" tabindex="0" aria-label="Offline cartographic map canvas showing local layers. Drag to pan; wheel or buttons to zoom; click features to inspect; use measurement tools to measure distances and areas."></canvas>
+            <div class="ts-map-legend" id="map-legend" aria-live="polite"></div>
+            <div class="ts-map-readout mono">
+              <span id="coord-readout">lon — · lat —</span>
+              <span id="measure-readout">measure: off</span>
+              <span id="scale-readout">scale —</span>
+            </div>
+          </div>
+          <p class="ts-card-note">Offline vector map: warm-paper graticule basemap drawn locally; no tile requests, no external map resources, no coordinates transmitted. Pan by drag; zoom by wheel/buttons; measure great-circle distances and spherical polygon areas.</p>
+          <div class="ts-panel ts-attribute-panel">
+            <div class="ts-panel-head">
+              <h3>Attribute table <span class="mono" id="ts-attr-title">—</span></h3>
+              <div class="ts-head-actions">
+                <button type="button" class="ts-btn ts-btn-small" id="btn-export-layer-geojson">Export GeoJSON</button>
+                <button type="button" class="ts-btn ts-btn-small" id="btn-export-layer-csv">Export CSV</button>
+              </div>
+            </div>
+            <p class="ts-card-note" id="ts-attr-note">Select a layer below to inspect its linked attribute table.</p>
+            <div class="ts-table-wrap">
+              <table class="ts-attr-table">
+                <thead id="ts-attr-head"></thead>
+                <tbody id="ts-attr-body"><tr><td>No layer loaded.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <aside class="ts-map-side">
+          <div class="ts-panel">
+            <div class="ts-panel-head">
+              <h3>Layers</h3>
+              <span class="ts-badge mono" id="ts-layer-count">0 layers</span>
+            </div>
+            <div id="ts-layers-list" class="ts-layers-list"></div>
+          </div>
+          <div class="ts-panel">
+            <div class="ts-panel-head">
+              <h3>Feature inspector</h3>
+              <span class="ts-badge mono" id="ts-inspector-badge">no selection</span>
+            </div>
+            <div id="ts-feature-inspector" class="ts-feature-inspector">Click a feature on the map or a row in the attribute table to inspect it.</div>
+          </div>
+          <div class="ts-panel">
+            <div class="ts-panel-head">
+              <h3>Independent ground truth</h3>
+              <span class="ts-badge mono" id="ts-groundtruth-badge">waiting</span>
+            </div>
+            <div id="ts-groundtruth" class="ts-groundtruth">Load a synthetic scenario then run its analysis or recipe to compare against independent expected results.</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 02 Spatial analysis -->
+    <section class="ts-sheet" aria-labelledby="analysis-title">
+      <div class="ts-sheet-head">
+        <span class="ts-step mono">02</span>
+        <h2 id="analysis-title">Spatial analysis workbench</h2>
+        <span class="ts-sheet-meta mono" id="ts-analysis-meta">DuckDB Spatial &middot; local worker</span>
+      </div>
+      <div class="ts-analysis-grid">
+        <div class="ts-panel">
+          <div class="ts-panel-head">
+            <h3>Analysis operation</h3>
+            <span class="ts-badge mono" id="ts-engine-badge">engine lazy</span>
+          </div>
+          <label class="ts-field" for="ts-op-select">Operation
+            <select id="ts-op-select">
+              <option value="classify-points">Point-in-polygon classification</option>
+              <option value="spatial-join">Spatial join</option>
+              <option value="buffer">Buffer zones (meters)</option>
+              <option value="nearest">Nearest feature &amp; distance</option>
+              <option value="intersection">Polygon intersection</option>
+              <option value="union">Polygon union</option>
+              <option value="aggregate">Attribute / geographic aggregation</option>
+              <option value="filter">Bounding-box &amp; attribute filter</option>
+            </select>
+          </label>
+          <div id="ts-op-params" class="ts-op-params"></div>
+          <div class="ts-run-actions">
+            <button type="button" class="ts-btn ts-btn-primary" id="btn-run-op">Run spatial operation</button>
+            <button type="button" class="ts-btn ts-btn-danger" id="btn-cancel-op" disabled>Cancel operation</button>
+          </div>
+          <p class="ts-status" id="ts-analysis-status" role="status" aria-live="polite">Choose compatible layers and an operation, then run it locally in the DuckDB Spatial worker.</p>
+          <p class="ts-card-note" id="ts-engine-gate">Engine assets are self-hosted and lazy-loaded on the first spatial operation or Shapefile read: ~30.6 MB raw same-origin (DuckDB core gzip 7.03 MB + spatial extension 22.81 MB + worker/module).</p>
+        </div>
+        <div class="ts-panel">
+          <div class="ts-panel-head">
+            <h3>Analysis results</h3>
+            <span class="ts-badge mono" id="ts-results-badge">no result</span>
+          </div>
+          <div id="ts-analysis-results" class="ts-analysis-results">Run an operation to view summaries, zone totals, unmatched features and export links.</div>
+          <div class="ts-head-actions ts-result-actions">
+            <button type="button" class="ts-btn ts-btn-small" id="btn-export-result-geojson" disabled>Export result GeoJSON</button>
+            <button type="button" class="ts-btn ts-btn-small" id="btn-export-result-csv" disabled>Export result CSV</button>
+            <button type="button" class="ts-btn ts-btn-small" id="btn-export-result-json" disabled>Export summary JSON</button>
+            <button type="button" class="ts-btn ts-btn-small ts-btn-quiet" id="btn-export-history" disabled>Export analysis receipt</button>
+          </div>
+          <details class="ts-details" id="ts-history-details">
+            <summary>Analysis history / receipts <span class="mono" id="ts-history-count">(0)</span></summary>
+            <div id="ts-analysis-history" class="ts-analysis-history"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 Recipes & AI -->
+    <section class="ts-sheet" aria-labelledby="recipe-title">
+      <div class="ts-sheet-head">
+        <span class="ts-step mono">03</span>
+        <h2 id="recipe-title">Portable recipes &amp; optional AI drafting</h2>
+        <span class="ts-sheet-meta mono" id="ts-recipe-meta">wasmtastic.terrascope-recipe/v0.1</span>
+      </div>
+      <div class="ts-recipe-grid">
+        <div class="ts-panel">
+          <div class="ts-panel-head">
+            <h3>Declarative spatial recipe</h3>
+            <div class="ts-head-actions">
+              <button type="button" class="ts-btn ts-btn-primary ts-btn-small" id="btn-apply-recipe">Validate &amp; apply</button>
+              <button type="button" class="ts-btn ts-btn-small" id="btn-replay-recipe">Replay recipe</button>
+              <button type="button" class="ts-btn ts-btn-small ts-btn-quiet" id="btn-reset-recipe">Reset template</button>
+              <button type="button" class="ts-btn ts-btn-small" id="btn-export-recipe">Export</button>
+            </div>
+          </div>
+          <p class="ts-card-note">Recipes contain input roles, ordered operation steps and parameters only — never coordinates, addresses, feature records or code. Map each input role to a current layer, preview, export, and replay against new datasets without AI inference.</p>
+          <label class="ts-field" for="ts-recipe-template">Recipe template
+            <select id="ts-recipe-template">
+              <option value="service-territory-coverage">Service territory coverage</option>
+              <option value="delivery-zone-demand">Delivery-zone demand</option>
+              <option value="wildlife-habitat-summary">Wildlife habitat summary</option>
+              <option value="waterway-proximity">Waterway proximity</option>
+            </select>
+          </label>
+          <div id="ts-recipe-roles" class="ts-recipe-roles"></div>
+          <label class="ts-field" for="ts-recipe-json">Recipe JSON
+            <textarea id="ts-recipe-json" rows="15" spellcheck="false" aria-label="TerraScope recipe JSON"></textarea>
+          </label>
+          <label class="ts-field" for="ts-recipe-import">Import recipe file
+            <input type="file" id="ts-recipe-import" accept=".json,application/json" />
+          </label>
+          <p class="ts-status" id="ts-recipe-status" role="status" aria-live="polite">Recipe ready. Load a scenario and replay, or edit the JSON and validate.</p>
+          <details class="ts-details" id="ts-recipe-results-details">
+            <summary>Recipe replay results <span class="mono" id="ts-recipe-result-count">(0)</span></summary>
+            <div id="ts-recipe-results" class="ts-recipe-results"></div>
+          </details>
+        </div>
+
+        <div class="ts-panel ts-ai-panel">
+          <div class="ts-panel-head">
+            <h3>Optional AI recipe drafting</h3>
+            <span class="ts-badge mono">BYOK &middot; manual</span>
+          </div>
+          <p class="ts-card-note">Experimental and never automatic. Bring your own OpenRouter key below. AI drafting sends only your typed request and — only if you opt in — layer metadata (names, geometry types, attribute names/types); it never sends coordinates, addresses or feature records by default. Candidates are validated locally and require explicit Apply; replay never calls AI. Zero paid inference calls are made to execute spatial operations.</p>
+          <details class="ts-ai-config">
+            <summary>OpenRouter configuration (BYOK, session-only)</summary>
+            <wt-ai-config id="ts-ai-config" lab="terrascope"></wt-ai-config>
+          </details>
+          <label class="ts-field" for="ai-request">Spatial recipe request
+            <textarea id="ai-request" rows="4" placeholder="e.g. Build a recipe that classifies delivery points into territories and totals order value by zone."></textarea>
+          </label>
+          <label class="ts-check-line" for="ai-include-layers">
+            <input type="checkbox" id="ai-include-layers" /> Include layer metadata in the prompt (names, geometry types, attribute names only — no coordinates or feature records)
+          </label>
+          <div class="ts-run-actions">
+            <button type="button" class="ts-btn ts-btn-primary" id="btn-ai-generate">Generate recipe candidate</button>
+            <button type="button" class="ts-btn" id="btn-ai-apply" disabled>Apply validated recipe</button>
+            <button type="button" class="ts-btn ts-btn-quiet" id="btn-ai-reject" disabled>Reject</button>
+          </div>
+          <p class="ts-status" id="ai-status" role="status" aria-live="polite">Configure a session key only for optional AI drafting. All map, spatial analysis and recipe replay work without AI.</p>
+          <div id="ai-output" class="ts-ai-output" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 Engine, benchmark & limits -->
+    <section class="ts-sheet" aria-labelledby="engine-title">
+      <div class="ts-sheet-head">
+        <span class="ts-step mono">04</span>
+        <h2 id="engine-title">Engine provenance, benchmarks &amp; boundaries</h2>
+        <span class="ts-sheet-meta mono" id="ts-engine-meta">DuckDB-Wasm 1.29.0 · DuckDB 1.1.1 · Spatial v1.1.1</span>
+      </div>
+      <div class="ts-engine-grid">
+        <div class="ts-panel">
+          <div class="ts-panel-head">
+            <h3>Spatial engine &amp; integrity</h3>
+            <button type="button" class="ts-btn ts-btn-small" id="btn-init-engine">Initialize engine</button>
+          </div>
+          <p class="ts-status" id="ts-engine-info" role="status" aria-live="polite">Reading self-hosted runtime manifest…</p>
+          <div id="ts-engine-assets" class="ts-engine-assets"></div>
+          <div class="ts-panel-head ts-bench-head">
+            <h3>Benchmark realistic feature counts</h3>
+            <div class="ts-head-actions">
+              <button type="button" class="ts-btn ts-btn-small ts-btn-primary" id="btn-run-benchmark">Run benchmark</button>
+              <button type="button" class="ts-btn ts-btn-small" id="btn-export-benchmark" disabled>Export benchmark JSON</button>
+            </div>
+          </div>
+          <p class="ts-status" id="ts-benchmark-status" role="status" aria-live="polite">Benchmark measures engine initialization (once), DuckDB spatial query throughput at 250 / 1,000 / 4,000 points, and Canvas rendering separately at 500 / 2,000 / 5,000 points.</p>
+          <div id="ts-benchmark-summary" class="ts-benchmark-summary"></div>
+          <div class="ts-table-wrap">
+            <table class="ts-bench-table">
+              <thead><tr><th scope="col">Phase</th><th scope="col">Features</th><th scope="col">Median / query</th><th scope="col">Throughput</th><th scope="col">Notes</th></tr></thead>
+              <tbody id="ts-benchmark-table"><tr><td colspan="5">No benchmark yet.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <aside class="ts-panel">
+          <h3>Engine evaluation &amp; licensing</h3>
+          <div class="ts-table-wrap">
+            <table class="ts-engine-eval-table">
+              <thead><tr><th scope="col">Candidate</th><th scope="col">Payload / license</th><th scope="col">Decision</th></tr></thead>
+              <tbody id="ts-engine-eval"></tbody>
+            </table>
+          </div>
+          <h3>Honest boundaries</h3>
+          <ul class="ts-list">
+            <li>Locations are synthetic test data; service territories, wildlife observations and waterways are not real-world ecological or business conclusions.</li>
+            <li>CRS support is explicit: WGS84/CRS84 and Web Mercator EPSG:3857 (reprojected) are accepted; other CRSs and out-of-range projected coordinates are rejected or flagged invalid — degrees are never silently treated as meters.</li>
+            <li>Metric buffers and nearest distances use a documented local equirectangular projection around the dataset bounds center; small-extent approximation. Point distances use haversine; polygon/ring areas use a spherical formula.</li>
+            <li>Topological predicates/overlays run on WGS84 lon/lat with planar DuckDB Spatial geometry; boundary points count as intersecting; overlapping zones resolve to first zone in layer order and report overlap counts.</li>
+            <li>Geometry validation checks structure, rings, finite coordinates and WGS84 ranges; full OGC topological validity is not exhaustively certified. Invalid features are counted and excluded from analysis.</li>
+            <li>Spatial analysis and Shapefile reads run in an isolated DuckDB worker with a strict same-origin sandbox and pinned extension; no external map tiles, no external network, no uploaded location data.</li>
+            <li>Resource bounds: 20 MiB per file, 25,000 features per layer (≤60,000 total features, ≤14 layers), ≤10 recipe steps, filter/analysis outputs bounded by layer limits. No arbitrary code, loops or unbounded agent execution.</li>
+            <li>AI drafting is optional, experimental and not live-verified with a real key; tests intercept provider requests and make zero paid inference calls.</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ts-foot">
+    <div class="ts-wrap ts-foot-inner">
+      <span><strong>TerraScope</strong> &middot; WT-008 &middot; Public alpha &middot; Spatial intelligence field atlas &middot; Synthetic locations only</span>
+      <div class="ts-foot-links">
+        <a href="/">Return to WASM//TASTIC</a>
+        <a href="/experiments/terrascope/">Permalink</a>
+      </div>
+      <span>Preview environment &middot; noindex &middot; Zero analytics</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/experiments/terrascope/app.js"></script>
+</body>
+</html>

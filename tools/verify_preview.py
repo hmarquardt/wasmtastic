@@ -312,6 +312,18 @@ def main(argv: list[str] | None = None) -> int:
                 ("/experiments/flow-foundry/demo/ap-2026-q2/po-0501.pdf", "pdf"),
                 ("/experiments/flow-foundry/demo/scan-invoice/scan-invoice.png", "image/png"),
                 ("/assets/og-flowfoundry.png", "image/png"),
+                ("/experiments/terrascope/", "text/html"),
+                ("/experiments/terrascope/app.js", "javascript"),
+                ("/experiments/terrascope/styles.css", "text/css"),
+                ("/experiments/terrascope/src/spatial-engine.js", "javascript"),
+                ("/experiments/terrascope/src/geo.js", "javascript"),
+                ("/experiments/terrascope/src/recipe.js", "javascript"),
+                ("/experiments/terrascope/src/ingest-worker.js", "javascript"),
+                ("/experiments/terrascope/src/duckdb-sandbox-worker.js", "javascript"),
+                ("/assets/lib/terrascope/manifest.json", "json"),
+                ("/assets/lib/terrascope/spatial.duckdb_extension.wasm", "application/wasm"),
+                ("/experiments/terrascope/demo/service-territory/ground_truth.json", "json"),
+                ("/assets/og-terrascope.png", "image/png"),
             ]
             if is_production:
                 required_ready.extend(
@@ -499,6 +511,25 @@ def main(argv: list[str] | None = None) -> int:
                     errors.append("Production Flow Foundry must not claim Preview environment")
                 if "experimental" not in ff_html.lower():
                     errors.append("Production Flow Foundry must label AI drafting experimental")
+            st_ts, _, body_ts = fetch(f"{base}/experiments/terrascope/")
+            if st_ts != 200:
+                errors.append(f"GET /experiments/terrascope/ returned {st_ts}")
+            else:
+                ts_html = body_ts.decode("utf-8", errors="ignore")
+                if 'name="robots" content="noindex' in ts_html.lower():
+                    errors.append("Production TerraScope must not declare noindex meta")
+                if f'data-site="{args.analytics_site_id}"' not in ts_html:
+                    errors.append("Production TerraScope missing CFLab analytics tag/Site ID")
+                if "og-terrascope.png" not in ts_html:
+                    errors.append("Production TerraScope missing og-terrascope.png social card")
+                if "public alpha" not in ts_html.lower():
+                    errors.append("Production TerraScope must identify the public alpha")
+                if "preview environment" in ts_html.lower():
+                    errors.append("Production TerraScope must not claim Preview environment")
+                if "experimental" not in ts_html.lower() and "not yet live-verified" not in ts_html.lower():
+                    errors.append("Production TerraScope must label AI drafting experimental")
+                if "no external tile" not in ts_html.lower() and "no external map tiles" not in ts_html.lower():
+                    errors.append("Production TerraScope must disclose offline/no-external-tile map behavior")
             st_sm, _, body_sm = fetch(f"{base}/sitemap.xml")
             if st_sm != 200:
                 errors.append(f"Production /sitemap.xml returned {st_sm}")
@@ -523,6 +554,8 @@ def main(argv: list[str] | None = None) -> int:
                         errors.append("Production sitemap missing Paper Signal URL")
                     if f"{PRODUCTION_ORIGIN}/experiments/flow-foundry/" not in locs:
                         errors.append("Production sitemap missing Flow Foundry URL")
+                    if f"{PRODUCTION_ORIGIN}/experiments/terrascope/" not in locs:
+                        errors.append("Production sitemap missing TerraScope URL")
                     for loc in locs:
                         if not loc.startswith(PRODUCTION_ORIGIN + "/"):
                             errors.append(f"Production sitemap has foreign URL: {loc}")
@@ -582,6 +615,9 @@ def main(argv: list[str] | None = None) -> int:
                 st_ff_h, hdrs_ff, _ = fetch(f"{base}/experiments/flow-foundry/")
                 if st_ff_h == 200 and hdrs_ff.get("cross-origin-embedder-policy"):
                     errors.append("COEP must stay scoped to the Constraint Engine route and must not affect Flow Foundry")
+                st_ts_h, hdrs_ts, _ = fetch(f"{base}/experiments/terrascope/")
+                if st_ts_h == 200 and hdrs_ts.get("cross-origin-embedder-policy"):
+                    errors.append("COEP must stay scoped to the Constraint Engine route and must not affect TerraScope")
                 if args.check_www:
                     host = "wasmtastic.elasticbanana.com"
                     st_w, hdrs_w, _ = fetch_no_redirect(f"https://www.{host}/")
@@ -627,6 +663,7 @@ def main(argv: list[str] | None = None) -> int:
             ("/assets/og-emergencelab.png", "ogEmergenceLabImage"),
             ("/assets/og-papersignal.png", "ogPaperSignalImage"),
             ("/assets/og-flowfoundry.png", "ogFlowFoundryImage"),
+            ("/assets/og-terrascope.png", "ogTerraScopeImage"),
         ):
             st_og, hdrs_og, body_og = fetch(f"{base}{card_path}")
             if st_og != 200 or not hdrs_og.get("content-type", "").startswith("image/png"):
@@ -804,6 +841,30 @@ def main(argv: list[str] | None = None) -> int:
                                 "settings": {"maxDurationMs": 30000, "failurePolicy": "fail-fast"},
                             },
                         }
+                    elif "terrascope_recipe_candidate" in raw_post:
+                        ts_bad = "BAD_RECIPE" in raw_post
+                        ts_steps = [
+                            {"id": "classify", "op": "classify-points", "params": {"points": "input:points", "zones": "input:zones", "valueField": "monthly_value", "labelField": "zone_name", "outputName": "customers-assigned"}},
+                            {"id": "summary", "op": "aggregate", "params": {"layerRef": "classify", "groupBy": "zone_name", "valueField": "monthly_value", "outputName": "zone-summary", "includeUnmatched": True}},
+                        ]
+                        if ts_bad:
+                            ts_steps.append({"id": "evil", "op": "exec", "params": {"code": "alert(1)"}})
+                        draft: dict[str, Any] = {
+                            "name": "AI territory coverage recipe",
+                            "description": "Classify synthetic customer points into service territories and aggregate monthly value by zone.",
+                            "recipe": {
+                                "schema": "wasmtastic.terrascope-recipe/v0.1",
+                                "id": "ai-territory-coverage",
+                                "name": "AI territory coverage recipe",
+                                "description": "Classify points into territories and total monthly value by zone.",
+                                "version": "1.0.0",
+                                "inputs": [
+                                    {"id": "points", "label": "Customer points", "geometry": "Point", "required": True},
+                                    {"id": "zones", "label": "Service territories", "geometry": "Polygon", "required": True},
+                                ],
+                                "steps": ts_steps,
+                            },
+                        }
                     elif "pixel_foundry_recipe" in raw_post:
                         draft: dict[str, Any] = {
                             "name": "Moody web export",
@@ -846,6 +907,7 @@ def main(argv: list[str] | None = None) -> int:
                 url = r.url
                 return "ERR_ABORTED" in failure and (
                     "src/image-worker.js" in url
+                    or "/experiments/terrascope/" in url
                     or "/experiments/constraint-engine/" in url
                     or "/assets/lib/z3/" in url
                     or "/experiments/papersignal/corpus/thumbs/" in url
@@ -3190,7 +3252,7 @@ def main(argv: list[str] | None = None) -> int:
                     errors.append(f"Flow Foundry did not load flagship AP workflow: {page.locator('#ff-engine-status').text_content()!r}")
                 if page.locator("h1").count() != 1 or "Flow Foundry" not in (page.locator("h1").text_content() or ""):
                     errors.append(f"Flow Foundry <h1> unexpected: {page.locator('h1').text_content()!r}")
-                if page.locator(".ff-palette-btn").count() != 10 or page.locator("#ff-contracts-table tr").count() != 10:
+                if page.locator(".ff-palette-btn").count() != 14 or page.locator("#ff-contracts-table tr").count() != 14:
                     errors.append(f"Flow Foundry capability catalog counts unexpected: palette={page.locator('.ff-palette-btn').count()} contracts={page.locator('#ff-contracts-table tr').count()}")
                 if page.locator(".ff-node").count() != 8 or page.locator(".ff-edges-svg g.ff-edge").count() != 10:
                     errors.append(f"Flow Foundry initial graph render unexpected: nodes={page.locator('.ff-node').count()} edges={page.locator('.ff-edges-svg g.ff-edge').count()}")
@@ -3441,6 +3503,72 @@ def main(argv: list[str] | None = None) -> int:
                         errors.append(f"Flow Foundry scan initialization asset accounting unexpected: {ff_scan['assets']}")
                     report["flowFoundryScan"] = {"status": ff_scan["status"], "groundTruth": ff_scan["gt"].get("overallOk"), "ocrMs": ff_scan["extractTelemetry"].get("totalOcrMs"), "ocrBackend": ff_scan["extractTelemetry"].get("ocrBackend"), "photonInitMs": ff_scan["preTelemetry"].get("photonInitMs"), "initAssetBytes": sum(int(a.get("bytes", 0)) for a in ff_scan["assets"]), "dataEgressBytes": ff_scan["egress"]}
 
+                # Spatial Coverage template: TerraScope classify -> Local Audit SQL -> analysis export (WT-008 integration).
+                page.locator("#ff-template").select_option("spatial-coverage-audit")
+                if not wait_js_condition(page, "() => window.__flowFoundry.state.workflow.id === 'spatial-coverage-audit' && window.__flowFoundry.state.spatialGroundTruth !== null && window.__flowFoundry.state.workflow.nodes.length === 4", 15):
+                    errors.append(f"Flow Foundry spatial template failed to load: {page.locator('#ff-status').text_content()!r}")
+                else:
+                    ff_sp_validation = page.evaluate("() => { const v = window.__flowFoundry.validate(); return { ok: v.ok, errors: v.errors }; }")
+                    if not ff_sp_validation.get("ok"):
+                        errors.append(f"Flow Foundry spatial template validation failed: {ff_sp_validation}")
+                    if "terrascope" not in (page.locator("#ff-input-status").text_content() or "").lower():
+                        errors.append(f"Flow Foundry spatial template input status missing spatial disclosure: {page.locator('#ff-input-status').text_content()!r}")
+                    page.locator("#btn-run").click()
+                    if not wait_js_condition(page, "() => window.__flowFoundry.state.run.status !== 'running' && Boolean(window.__flowFoundry.state.run.receipt)", 45):
+                        errors.append(f"Flow Foundry spatial workflow did not finish: {page.locator('#ff-run-status').text_content()!r}")
+                    else:
+                        ff_sp = page.evaluate("""() => {
+                          const st = window.__flowFoundry.state;
+                          const r = st.run.receipt;
+                          const res = st.run.result;
+                          const cls = res.artifacts.get('classify')?.table;
+                          const sql = res.artifacts.get('audit-sql')?.table;
+                          const bundle = res.artifacts.get('export')?.bundle;
+                          return {
+                            status: r.status,
+                            egress: r.network.workflowDataEgressBytes,
+                            approvals: r.approvals.length,
+                            transfers: r.transfers.map(t => t.type),
+                            nodes: Object.fromEntries(r.nodes.map(n => [n.nodeId, n.status])),
+                            clsRows: cls?.rows?.length,
+                            clsSummary: cls?.summary,
+                            sqlRows: sql?.rows,
+                            sqlEngine: sql?.engine,
+                            bundleSchema: bundle?.schema,
+                            bundleFiles: bundle?.files?.map(f => f.name),
+                            gt: st.lastGroundTruthCheck,
+                            assets: r.network.initializationAssetDownloads,
+                            error: r.error,
+                          };
+                        }""")
+                        if ff_sp["status"] != "succeeded" or ff_sp["egress"] != 0 or ff_sp["approvals"] != 0:
+                            errors.append(f"Flow Foundry spatial workflow execution unexpected: {ff_sp}")
+                        if ff_sp["transfers"] != ["spatial-dataset", "analysis-table", "analysis-table"]:
+                            errors.append(f"Flow Foundry spatial transfers unexpected: {ff_sp['transfers']}")
+                        if ff_sp["clsRows"] != 26 or not ff_sp.get("sqlRows") or len(ff_sp["sqlRows"]) != 5:
+                            errors.append(f"Flow Foundry spatial classification/SQL row counts unexpected: cls={ff_sp['clsRows']} sql={len(ff_sp.get('sqlRows') or [])}")
+                        sql_by_name = {r.get("zone_name"): r for r in (ff_sp.get("sqlRows") or [])}
+                        expected_sql = {"North District": (5, 1720), "South District": (6, 2440), "East District": (8, 3900), "West District": (5, 2220), "Unmatched": (2, 425)}
+                        for zname, (cnt, val) in expected_sql.items():
+                            got = sql_by_name.get(zname)
+                            if not got or int(got.get("point_count", -1)) != cnt or float(got.get("total_value", -1)) != val:
+                                errors.append(f"Flow Foundry spatial SQL row mismatch for {zname}: {got}")
+                        if not ff_sp["gt"] or ff_sp["gt"].get("overallOk") is not True:
+                            errors.append(f"Flow Foundry spatial ground truth failed: {ff_sp.get('gt')}")
+                        if ff_sp["bundleSchema"] != "wasmtastic.flow-export-analysis/v0.1" or len(ff_sp["bundleFiles"] or []) != 2:
+                            errors.append(f"Flow Foundry spatial export bundle unexpected: {ff_sp['bundleSchema']} {ff_sp['bundleFiles']}")
+                        if not any("terrascope" in str(a.get("path", "")) for a in ff_sp["assets"]) or any(a.get("source") != "same-origin" for a in ff_sp["assets"]):
+                            errors.append(f"Flow Foundry spatial initialization asset accounting unexpected: {ff_sp['assets']}")
+                        report["flowFoundrySpatial"] = {
+                            "status": ff_sp["status"],
+                            "groundTruth": ff_sp["gt"].get("overallOk") if ff_sp["gt"] else False,
+                            "transfers": ff_sp["transfers"],
+                            "classificationRows": ff_sp["clsRows"],
+                            "sqlRows": len(ff_sp.get("sqlRows") or []),
+                            "sqlEngine": ff_sp.get("sqlEngine", {}).get("name"),
+                            "dataEgressBytes": ff_sp["egress"],
+                        }
+
                 # Optional AI workflow drafting (intercepted BYOK): strict schema, local validation, no document data, review gate.
                 page.locator("#ff-template").select_option("ap-reconciliation")
                 if not wait_js_condition(page, "() => window.__flowFoundry.state.workflow.id === 'ap-reconciliation' && window.__flowFoundry.state.inputs['input-docs'] && window.__flowFoundry.state.inputs['input-docs'].files.length === 5", 12):
@@ -3549,6 +3677,606 @@ def main(argv: list[str] | None = None) -> int:
                 if ff_external:
                     errors.append(f"Flow Foundry leaked external requests: {ff_external}")
                 report["flowFoundryExternalRequests"] = ff_external
+
+                # E2E Check I: TerraScope (WT-008)
+                ts_outbound: list[str] = []
+                ts_requests: list[str] = []
+
+                def ts_track_request(r: Any) -> None:
+                    url = r.url
+                    ts_requests.append(url)
+                    if url.startswith(base) or url.startswith("data:") or url.startswith("blob:"):
+                        return
+                    if is_production and url.startswith("https://analytics.aismallbizguru.com/"):
+                        return
+                    ts_outbound.append(url)
+
+                page.on("request", ts_track_request)
+                page.set_viewport_size({"width": 1440, "height": 900})
+                page.goto(f"{base}/experiments/terrascope/", wait_until="load", timeout=30000)
+                page.evaluate("() => document.fonts.ready")
+                if not wait_js_condition(page, "() => Boolean(window.__terraScope && window.__terraScope.state.layers.length === 2 && window.__terraScope.state.activeFixtureId === 'service-territory')", 25):
+                    errors.append(f"TerraScope did not load synthetic service-territory scenario: {page.locator('#ts-ingest-status').text_content()!r}")
+                if page.locator("h1").count() != 1 or "TerraScope" not in (page.locator("h1").text_content() or ""):
+                    errors.append(f"TerraScope <h1> unexpected: {page.locator('h1').text_content()!r}")
+                ts_initial = page.evaluate("""() => ({
+                  engineReady: window.__terraScope.state.engineReady,
+                  engine: window.__terraScope.state.engineInfo,
+                  layers: window.__terraScope.getLayerSummary(),
+                  manifest: window.__terraScope.state.engineManifest,
+                  html: document.querySelector('.ts-disclaimer')?.textContent || '',
+                  canvas: (() => { const c = document.getElementById('ts-map'); const r = c.getBoundingClientRect(); return { w: r.width, h: r.height, bw: c.width, bh: c.height }; })(),
+                })""")
+                if ts_initial["engineReady"] is not False:
+                    errors.append("TerraScope spatial engine must lazy-load on first operation/Shapefile read")
+                if [u for u in ts_requests if "spatial.duckdb_extension" in u]:
+                    errors.append("TerraScope downloaded spatial extension before engine initialization")
+                if not ts_initial["manifest"] or ts_initial["manifest"].get("schema") != "wasmtastic.terrascope-runtime/v0.1":
+                    errors.append(f"TerraScope runtime manifest missing/unexpected: {str(ts_initial.get('manifest'))[:160]}")
+                if ts_initial["canvas"]["w"] < 300 or ts_initial["canvas"]["h"] < 250:
+                    errors.append(f"TerraScope map canvas not laid out: {ts_initial['canvas']}")
+                if "no external tile" not in (page.locator(".ts-disclaimer").text_content() or "").lower() and "no external tile" not in (page.locator("#ts-ingest-status").text_content() or "").lower():
+                    errors.append("TerraScope offline/no-external-tile disclosure missing from UI")
+                ts_layer_summary0 = ts_initial["layers"]
+                if len(ts_layer_summary0) != 2 or {l["family"] for l in ts_layer_summary0} != {"Polygon", "Point"}:
+                    errors.append(f"TerraScope initial layers unexpected: {ts_layer_summary0}")
+
+                # Point-in-polygon classification, independent ground truth, engine integrity.
+                page.locator("#ts-op-select").select_option("classify-points")
+                page.wait_for_timeout(150)
+                page.locator("#btn-run-op").click()
+                if not wait_js_condition(page, "() => Boolean(window.__terraScope.state.analysis.result) && !window.__terraScope.state.analysis.running && window.__terraScope.state.analysis.result.op === 'classify-points'", 45):
+                    errors.append(f"TerraScope classify-points did not complete: {page.locator('#ts-analysis-status').text_content()!r}")
+                ts_cls = page.evaluate("""() => {
+                  const s = window.__terraScope.state;
+                  const o = s.analysis.result;
+                  const l = o ? s.layers.find(x => x.id === o.resultLayerId) : null;
+                  return {
+                    op: o?.op,
+                    summary: o?.summary,
+                    engine: s.engineInfo,
+                    gt: s.lastGroundTruthCheck,
+                    gtBadge: document.querySelector('#ts-groundtruth-badge')?.textContent,
+                    status: document.querySelector('#ts-analysis-status')?.textContent,
+                    layer: l ? { name: l.name, count: l.features.length, family: l.summary?.geometryFamily, bounds: l.summary?.bounds } : null,
+                    history: s.analysis.history.length,
+                  };
+                }""")
+                if not ts_cls.get("summary") or ts_cls["summary"].get("matchedCount") != 24 or ts_cls["summary"].get("unmatchedCount") != 2 or ts_cls["summary"].get("unmatchedIds") != ["C-024", "C-025"]:
+                    errors.append(f"TerraScope classification counts unexpected: {ts_cls.get('summary')}")
+                if not ts_cls.get("gt") or ts_cls["gt"].get("overallOk") is not True or "PASS" not in (ts_cls.get("gtBadge") or ""):
+                    errors.append(f"TerraScope classification ground truth failed: {ts_cls.get('gt')} badge={ts_cls.get('gtBadge')!r}")
+                if not ts_cls.get("engine") or ts_cls["engine"].get("duckdbVersion") != "v1.1.1" or ts_cls["engine"].get("verifiedSpatialSha256") != "1d5f88e12cba094f1f75ec35aa75429fe0bf431f759b36358af0615b6836103d":
+                    errors.append(f"TerraScope engine provenance unexpected: {ts_cls.get('engine')}")
+                if not ts_cls.get("layer") or ts_cls["layer"].get("count") != 26 or ts_cls["layer"].get("family") != "Point":
+                    errors.append(f"TerraScope classification result layer unexpected: {ts_cls.get('layer')}")
+                ts_ext_reqs = [u for u in ts_requests if "spatial.duckdb_extension.wasm" in u]
+                if not ts_ext_reqs or any(not u.startswith(base) for u in ts_ext_reqs):
+                    errors.append(f"TerraScope spatial extension was not loaded same-origin: {ts_ext_reqs}")
+                ts_cls_layer_id = page.evaluate("() => window.__terraScope.state.analysis.result.resultLayerId")
+
+                # Attribute table ↔ map selection and inspector linkage.
+                page.locator("#ts-attr-body tr").first.click()
+                page.wait_for_timeout(150)
+                ts_inspector = page.locator("#ts-feature-inspector").text_content() or ""
+                if "C-001" not in ts_inspector or "Point" not in ts_inspector or "bounds" not in ts_inspector:
+                    errors.append(f"TerraScope attribute-row selection did not populate inspector: {ts_inspector[:160]!r}")
+                if page.locator("#ts-attr-body tr.is-selected").count() != 1:
+                    errors.append("TerraScope attribute table does not mark selected row")
+
+                # Offline map measurement (meters / square km), pan, zoom, fit.
+                page.locator("#ts-map-frame").scroll_into_view_if_needed()
+                page.wait_for_timeout(120)
+                ts_map_box = page.locator("#ts-map").bounding_box()
+                if not ts_map_box:
+                    errors.append("TerraScope map bounding box unavailable")
+                else:
+                    page.locator("#btn-tool-distance").click()
+                    page.wait_for_timeout(120)
+                    ts_map_box = page.locator("#ts-map").bounding_box()
+                    page.mouse.click(ts_map_box["x"] + ts_map_box["width"] * 0.40, ts_map_box["y"] + ts_map_box["height"] * 0.5)
+                    page.mouse.click(ts_map_box["x"] + ts_map_box["width"] * 0.60, ts_map_box["y"] + ts_map_box["height"] * 0.5)
+                    page.wait_for_timeout(180)
+                    ts_dist = page.evaluate("() => window.__terraScope.getMeasurement()")
+                    if not ts_dist or ts_dist.get("tool") != "distance" or not (1000 < ts_dist.get("meters", 0) < 100000):
+                        errors.append(f"TerraScope distance measurement unexpected (must be meters, not degrees): {ts_dist}")
+                    if "km" not in (page.locator("#measure-readout").text_content() or ""):
+                        errors.append(f"TerraScope distance readout unexpected: {page.locator('#measure-readout').text_content()!r}")
+                    page.locator("#btn-tool-area").click()
+                    page.wait_for_timeout(120)
+                    ts_map_box = page.locator("#ts-map").bounding_box()
+                    for fx, fy in ((0.35, 0.32), (0.62, 0.34), (0.47, 0.62)):
+                        page.mouse.click(ts_map_box["x"] + ts_map_box["width"] * fx, ts_map_box["y"] + ts_map_box["height"] * fy)
+                    page.wait_for_timeout(180)
+                    ts_area = page.evaluate("() => window.__terraScope.getMeasurement()")
+                    if not ts_area or ts_area.get("tool") != "area" or not (ts_area.get("areaM2", 0) > 1e5):
+                        errors.append(f"TerraScope area measurement unexpected: {ts_area}")
+                    if "km²" not in (page.locator("#measure-readout").text_content() or ""):
+                        errors.append(f"TerraScope area readout unexpected: {page.locator('#measure-readout').text_content()!r}")
+                    page.locator("#btn-clear-measure").click()
+                    page.locator("#btn-tool-pan").click()
+                    page.wait_for_timeout(120)
+                    page.locator("#ts-map-frame").scroll_into_view_if_needed()
+                    page.wait_for_timeout(100)
+                    ts_scale_before = page.evaluate("() => window.__terraScope.state.view.scale")
+                    page.locator("#btn-zoom-in").click()
+                    page.wait_for_timeout(140)
+                    ts_scale_after = page.evaluate("() => window.__terraScope.state.view.scale")
+                    if not (ts_scale_after > ts_scale_before * 1.1):
+                        errors.append(f"TerraScope zoom-in did not change map scale: {ts_scale_before} -> {ts_scale_after}")
+                    ts_center_before = page.evaluate("() => ({...window.__terraScope.state.view})")
+                    ts_map_box = page.locator("#ts-map").bounding_box()
+                    page.mouse.move(ts_map_box["x"] + ts_map_box["width"] * 0.5, ts_map_box["y"] + ts_map_box["height"] * 0.5)
+                    page.mouse.down()
+                    page.mouse.move(ts_map_box["x"] + ts_map_box["width"] * 0.5 + 70, ts_map_box["y"] + ts_map_box["height"] * 0.5 + 30, steps=6)
+                    page.mouse.up()
+                    page.wait_for_timeout(180)
+                    ts_center_after = page.evaluate("() => ({...window.__terraScope.state.view})")
+                    if abs(ts_center_after["centerLon"] - ts_center_before["centerLon"]) < 1e-6 and abs(ts_center_after["centerLat"] - ts_center_before["centerLat"]) < 1e-6:
+                        errors.append("TerraScope map drag pan did not change view center")
+                    page.locator("#btn-fit-map").click()
+                    page.wait_for_timeout(150)
+
+                # Layer styling: attribute coloring, heatmap, point clustering, visibility.
+                page.locator('[data-layer-color-field="customers-2"]').select_option("segment")
+                page.wait_for_timeout(120)
+                page.locator('[data-layer-render-mode="customers-2"]').select_option("heatmap")
+                page.wait_for_timeout(150)
+                if "heatmap" not in (page.locator("#map-legend").text_content() or "").lower():
+                    errors.append(f"TerraScope heatmap legend/state missing: {page.locator('#map-legend').text_content()!r}")
+                page.locator('[data-layer-render-mode="customers-2"]').select_option("clusters")
+                page.wait_for_timeout(180)
+                ts_cluster_info = page.evaluate("() => ({ mode: window.__terraScope.state.layers.find(l => l.id === 'customers-2').renderMode, clusters: window.__terraScope.state.ui.rendering.clusters, colorField: window.__terraScope.state.layers.find(l => l.id === 'customers-2').colorField })")
+                if ts_cluster_info.get("mode") != "clusters" or ts_cluster_info.get("colorField") != "segment":
+                    errors.append(f"TerraScope layer styling state unexpected: {ts_cluster_info}")
+                if ts_cluster_info.get("clusters", 0) < 1:
+                    errors.append(f"TerraScope point clustering produced no clusters at fit extent: {ts_cluster_info}")
+                if "cluster" not in (page.locator("#map-legend").text_content() or "").lower():
+                    errors.append("TerraScope cluster legend missing")
+                page.locator('[data-layer-render-mode="customers-2"]').select_option("normal")
+                page.wait_for_timeout(120)
+
+                # Local exports: map PNG, layer GeoJSON/CSV, result outputs, recipe JSON.
+                with page.expect_download(timeout=15000) as dl_ts_map:
+                    page.locator("#btn-download-map").click()
+                ts_png_path = pathlib.Path(dl_ts_map.value.path())
+                if dl_ts_map.value.suggested_filename != "terrascope-map.png" or ts_png_path.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
+                    errors.append("TerraScope map PNG download invalid")
+                else:
+                    ts_im = Image.open(io.BytesIO(ts_png_path.read_bytes()))
+                    if ts_im.width < 500 or ts_im.height < 300:
+                        errors.append(f"TerraScope map PNG dimensions unexpected: {ts_im.size}")
+                with page.expect_download(timeout=15000) as dl_ts_lgj:
+                    page.locator("#btn-export-layer-geojson").click()
+                ts_lgj = json.loads(pathlib.Path(dl_ts_lgj.value.path()).read_text(encoding="utf-8"))
+                if ts_lgj.get("type") != "FeatureCollection" or len(ts_lgj.get("features", [])) != 26:
+                    errors.append("TerraScope layer GeoJSON export unexpected")
+                with page.expect_download(timeout=15000) as dl_ts_lcsv:
+                    page.locator("#btn-export-layer-csv").click()
+                ts_lcsv_text = pathlib.Path(dl_ts_lcsv.value.path()).read_text(encoding="utf-8")
+                if not ts_lcsv_text.startswith("feature_id,geometry_type,") or "POINT (" not in ts_lcsv_text:
+                    errors.append("TerraScope layer CSV export unexpected")
+                for btn, key, expected_schema in (
+                    ("#btn-export-result-geojson", "resultGeoJson", None),
+                    ("#btn-export-result-csv", "resultCsv", None),
+                    ("#btn-export-result-json", "resultSummary", "wasmtastic.terrascope-analysis-receipt/v0.1"),
+                    ("#btn-export-history", "history", "wasmtastic.terrascope-analysis-history/v0.1"),
+                ):
+                    with page.expect_download(timeout=15000) as dl_ts_res:
+                        page.locator(btn).click()
+                    if expected_schema:
+                        parsed = json.loads(pathlib.Path(dl_ts_res.value.path()).read_text(encoding="utf-8"))
+                        if parsed.get("schema") != expected_schema:
+                            errors.append(f"TerraScope {key} download schema unexpected: {parsed.get('schema')}")
+                with page.expect_download(timeout=15000) as dl_ts_recipe:
+                    page.locator("#btn-export-recipe").click()
+                ts_recipe_export_text = pathlib.Path(dl_ts_recipe.value.path()).read_text(encoding="utf-8")
+                ts_recipe_export = json.loads(ts_recipe_export_text)
+                if ts_recipe_export.get("schema") != "wasmtastic.terrascope-recipe/v0.1":
+                    errors.append("TerraScope recipe export schema unexpected")
+                for leak in ("C-001", "-122.", "coordinates", "properties"):
+                    if leak in ts_recipe_export_text:
+                        errors.append(f"TerraScope recipe export leaked feature data token {leak!r}")
+
+                # Remaining spatial operations.
+                def ts_run_op(op_name: str, setup: Any = None) -> dict[str, Any]:
+                    page.locator("#ts-op-select").select_option(op_name)
+                    page.wait_for_timeout(140)
+                    if setup:
+                        setup()
+                    page.locator("#btn-run-op").click()
+                    ok = wait_js_condition(
+                        page,
+                        "() => { const s = window.__terraScope.state; const t = document.querySelector('#ts-analysis-status').textContent || ''; return !s.analysis.running && ((s.analysis.result && s.analysis.result.op === " + json.dumps(op_name) + ") || /failed|rejected|Select a valid|must |needs |requires /.test(t)); }",
+                        45,
+                    )
+                    if not ok:
+                        errors.append(f"TerraScope operation {op_name} did not settle: {page.locator('#ts-analysis-status').text_content()!r}")
+                    return page.evaluate("""() => { const s = window.__terraScope.state; const o = s.analysis.result; return { op: o?.op || null, summary: o?.summary || null, resultLayerId: o?.resultLayerId || null, status: document.querySelector('#ts-analysis-status')?.textContent || '' }; }""")
+
+                ts_sj = ts_run_op("spatial-join")
+                if not ts_sj.get("summary") or ts_sj["summary"].get("matchedCount") != 24 or ts_sj["summary"].get("unmatchedCount") != 2:
+                    errors.append(f"TerraScope spatial-join unexpected: {ts_sj.get('summary')} {ts_sj.get('status')}")
+
+                def ts_buffer_setup() -> None:
+                    page.locator("#ts-op-input").select_option("customers-2")
+                    page.locator("#ts-op-radius").fill("500")
+
+                ts_buf = ts_run_op("buffer", ts_buffer_setup)
+                ts_buf_summary = ts_buf.get("summary") or {}
+                if ts_buf_summary.get("outputFeatures") != 26 or not (20.0 < float(ts_buf_summary.get("totalBufferAreaKm2", 0)) < 21.0):
+                    errors.append(f"TerraScope 500 m buffer area unexpected (must be metric): {ts_buf_summary}")
+                ts_buf_layer = page.evaluate("""(id) => { const l = window.__terraScope.state.layers.find(x => x.id === id); if (!l) return null; const f = l.features[0]; return { count: l.features.length, type: f?.geometry?.type, area: f?.properties?.buffer_area_km2, coordSample: f?.geometry?.coordinates?.[0]?.[0], ringLen: f?.geometry?.coordinates?.[0]?.length }; }""", ts_buf.get("resultLayerId"))
+                if not ts_buf_layer or ts_buf_layer.get("type") != "Polygon" or not (0.7 < float(ts_buf_layer.get("area", 0)) < 0.9) or not (-123 < (ts_buf_layer.get("coordSample") or [0])[0] < -122):
+                    errors.append(f"TerraScope buffer result geometry unexpected: {ts_buf_layer}")
+                ts_buf_id = ts_buf.get("resultLayerId")
+
+                def ts_intersection_setup() -> None:
+                    page.locator("#ts-op-layera").select_option("territories-1")
+                    page.locator("#ts-op-layerb").select_option(ts_buf_id)
+
+                ts_int = ts_run_op("intersection", ts_intersection_setup)
+                ts_int_summary = ts_int.get("summary") or {}
+                if not (ts_int_summary.get("intersections", 0) > 0) or not (0.1 < float(ts_int_summary.get("totalAreaKm2", 0)) < 30):
+                    errors.append(f"TerraScope polygon intersection unexpected: {ts_int_summary} {ts_int.get('status')}")
+
+                def ts_union_setup() -> None:
+                    page.locator("#ts-op-layer").select_option("territories-1")
+
+                ts_union = ts_run_op("union", ts_union_setup)
+                ts_union_summary = ts_union.get("summary") or {}
+                if ts_union_summary.get("outputFeatures") != 1 or not (400 < float(ts_union_summary.get("unionAreaKm2", 0)) < 1500):
+                    errors.append(f"TerraScope polygon union unexpected: {ts_union_summary}")
+
+                def ts_agg_setup() -> None:
+                    page.locator("#ts-op-layer").select_option(ts_cls_layer_id)
+                    page.wait_for_timeout(140)
+                    page.locator("#ts-op-group").select_option("zone_name")
+                    page.locator("#ts-op-value").select_option("monthly_value")
+
+                ts_agg = ts_run_op("aggregate", ts_agg_setup)
+                ts_groups = {g.get("group_key"): g for g in ((ts_agg.get("summary") or {}).get("groups") or [])}
+                if len(ts_groups) != 5 or ts_groups.get("East District", {}).get("feature_count") != 8 or ts_groups.get("East District", {}).get("total_value") != 3900:
+                    errors.append(f"TerraScope aggregation unexpected: {list(ts_groups.keys())}")
+
+                def ts_filter_setup() -> None:
+                    page.locator("#ts-op-layer").select_option(ts_cls_layer_id)
+                    page.wait_for_timeout(140)
+                    page.locator("#ts-op-attr-field").select_option("zone_name")
+                    page.locator("#ts-op-attr-op").select_option("=")
+                    page.locator("#ts-op-attr-value").fill("North District")
+                    page.locator("#ts-op-west").fill("-122.8")
+                    page.locator("#ts-op-south").fill("45.5")
+                    page.locator("#ts-op-east").fill("-122.5")
+                    page.locator("#ts-op-north").fill("45.65")
+
+                ts_flt = ts_run_op("filter", ts_filter_setup)
+                if (ts_flt.get("summary") or {}).get("kept") != 5:
+                    errors.append(f"TerraScope bbox+attribute filter unexpected: {ts_flt.get('summary')} {ts_flt.get('status')}")
+
+                # Scenario: synthetic waterway proximity (nearest distance) with ground truth.
+                page.locator("#ts-scenario-select").select_option("waterway-proximity")
+                if not wait_js_condition(page, "() => window.__terraScope.state.activeFixtureId === 'waterway-proximity' && window.__terraScope.state.layers.length === 2 && window.__terraScope.state.recipeTemplateId === 'waterway-proximity'", 25):
+                    errors.append("TerraScope waterway-proximity scenario did not load")
+                ts_near = ts_run_op("nearest")
+                if (ts_near.get("summary") or {}).get("sourceCount") != 12 or not (ts_near.get("summary") or {}).get("meanNearestDistanceMeters"):
+                    errors.append(f"TerraScope nearest result unexpected: {ts_near.get('summary')} {ts_near.get('status')}")
+                ts_near_gt = page.evaluate("() => ({ badge: document.querySelector('#ts-groundtruth-badge')?.textContent, gt: window.__terraScope.state.lastGroundTruthCheck })")
+                if not ts_near_gt.get("gt") or ts_near_gt["gt"].get("overallOk") is not True:
+                    errors.append(f"TerraScope waterway proximity ground truth failed: {ts_near_gt}")
+
+                # Scenario: synthetic wildlife-by-habitat (different id/value columns) with ground truth.
+                page.locator("#ts-scenario-select").select_option("wildlife-habitat")
+                if not wait_js_condition(page, "() => window.__terraScope.state.activeFixtureId === 'wildlife-habitat' && window.__terraScope.state.layers.length === 2 && window.__terraScope.state.recipeTemplateId === 'wildlife-habitat-summary'", 25):
+                    errors.append("TerraScope wildlife-habitat scenario did not load")
+                ts_wild = ts_run_op("classify-points")
+                if (ts_wild.get("summary") or {}).get("matchedCount") != 26 or (ts_wild.get("summary") or {}).get("unmatchedCount") != 3:
+                    errors.append(f"TerraScope wildlife classification unexpected: {ts_wild.get('summary')}")
+                ts_wild_gt = page.evaluate("() => ({ badge: document.querySelector('#ts-groundtruth-badge')?.textContent, gt: window.__terraScope.state.lastGroundTruthCheck })")
+                if not ts_wild_gt.get("gt") or ts_wild_gt["gt"].get("overallOk") is not True:
+                    errors.append(f"TerraScope wildlife ground truth failed: {ts_wild_gt}")
+
+                # Scenario: synthetic delivery-zone demand with boundary-clear unmatched points.
+                page.locator("#ts-scenario-select").select_option("delivery-demand")
+                if not wait_js_condition(page, "() => window.__terraScope.state.activeFixtureId === 'delivery-demand' && window.__terraScope.state.layers.length === 2 && window.__terraScope.state.recipeTemplateId === 'delivery-zone-demand'", 25):
+                    errors.append("TerraScope delivery-demand scenario did not load")
+                ts_del = ts_run_op("classify-points")
+                if (ts_del.get("summary") or {}).get("matchedCount") != 22 or (ts_del.get("summary") or {}).get("unmatchedCount") != 4:
+                    errors.append(f"TerraScope delivery classification unexpected: {ts_del.get('summary')}")
+                ts_del_gt = page.evaluate("() => ({ badge: document.querySelector('#ts-groundtruth-badge')?.textContent, gt: window.__terraScope.state.lastGroundTruthCheck })")
+                if not ts_del_gt.get("gt") or ts_del_gt["gt"].get("overallOk") is not True:
+                    errors.append(f"TerraScope delivery ground truth failed: {ts_del_gt}")
+
+                # Scenario: fresh replay packet — deterministic portable recipe replay without AI.
+                page.locator("#ts-scenario-select").select_option("service-territory-fresh")
+                if not wait_js_condition(page, "() => window.__terraScope.state.activeFixtureId === 'service-territory-fresh' && window.__terraScope.state.layers.length === 2 && window.__terraScope.state.recipeTemplateId === 'service-territory-coverage'", 25):
+                    errors.append("TerraScope fresh territory replay packet did not load")
+                page.locator("#btn-replay-recipe").click()
+                if not wait_js_condition(page, "() => !window.__terraScope.state.recipeRunning && (window.__terraScope.state.recipeResults.length > 0 || /failed|rejected/.test(document.querySelector('#ts-recipe-status').textContent || ''))", 40):
+                    errors.append(f"TerraScope fresh recipe replay did not finish: {page.locator('#ts-recipe-status').text_content()!r}")
+                ts_fresh = page.evaluate("""() => {
+                  const s = window.__terraScope.state;
+                  return {
+                    status: document.querySelector('#ts-recipe-status')?.textContent,
+                    results: s.recipeResults.map(r => ({ stepId: r.stepId, op: r.op, summary: r.summary, layerName: r.layer?.name || null })),
+                    gt: s.lastGroundTruthCheck,
+                    recipe: s.recipe,
+                    layers: s.layers.map(l => ({ name: l.name, features: l.summary?.featureCount, geometryFamily: l.summary?.geometryFamily })),
+                  };
+                }""")
+                if len(ts_fresh.get("results", [])) != 2 or not ts_fresh.get("gt") or ts_fresh["gt"].get("overallOk") is not True:
+                    errors.append(f"TerraScope fresh replay unexpected: status={ts_fresh.get('status')!r} gt={ts_fresh.get('gt')}")
+                ts_fresh_groups = {g.get("group_key"): g for g in ((ts_fresh["results"][1].get("summary") or {}).get("groups") or [])} if len(ts_fresh.get("results", [])) >= 2 else {}
+                if ts_fresh_groups.get("Fresh North", {}).get("total_value") != 1280 or ts_fresh_groups.get("Fresh South", {}).get("total_value") != 1700:
+                    errors.append(f"TerraScope fresh recipe aggregation unexpected: {ts_fresh_groups}")
+
+                # Recipe validation rejects code/unknown fields and leaves current recipe unchanged.
+                page.evaluate("""() => { const r = JSON.parse(document.querySelector('#ts-recipe-json').value); r.script = 'alert(1)'; document.querySelector('#ts-recipe-json').value = JSON.stringify(r); }""")
+                page.locator("#btn-apply-recipe").click()
+                page.wait_for_timeout(200)
+                ts_recipe_reject_status = page.locator("#ts-recipe-status").text_content() or ""
+                ts_recipe_unchanged = page.evaluate("() => window.__terraScope.state.recipe.id")
+                if "rejected" not in ts_recipe_reject_status.lower() or ts_recipe_unchanged != "service-territory-coverage":
+                    errors.append(f"TerraScope recipe validation did not reject unknown field: {ts_recipe_reject_status!r}")
+                page.locator("#btn-reset-recipe").click()
+                page.wait_for_timeout(150)
+
+                # Local ingestion: Shapefile set then GeoJSON/CSV/WKT/KML, invalid geometry, missing coords, CRS mismatch.
+                demo_dir = ROOT / "experiments" / "terrascope" / "demo"
+                page.locator("#btn-clear-layers").click()
+                page.wait_for_timeout(150)
+                shp_files = [str(demo_dir / "edge-cases" / "shapefile" / f"sites.{ext}") for ext in ("shp", "shx", "dbf", "prj", "cpg")]
+                page.locator("#ts-file-upload").set_input_files(shp_files)
+                if not wait_js_condition(page, "() => window.__terraScope.state.layers.length === 1 || /failed/.test(document.querySelector('#ts-ingest-status').textContent || '')", 30):
+                    errors.append(f"TerraScope Shapefile ingestion did not finish: {page.locator('#ts-ingest-status').text_content()!r}")
+                ts_shp = page.evaluate("() => { const s = window.__terraScope.state; const l = s.layers[0]; return { status: document.querySelector('#ts-ingest-status')?.textContent, layer: l ? { name: l.name, format: l.format, crs: l.crs, family: l.summary.geometryFamily, valid: l.summary.validCount, features: l.features.slice(0, 3) } : null }; }")
+                if not ts_shp.get("layer") or ts_shp["layer"].get("format") != "shapefile" or ts_shp["layer"].get("valid") != 3 or ts_shp["layer"].get("family") != "Point":
+                    errors.append(f"TerraScope Shapefile ingestion unexpected: {ts_shp}")
+                if ts_shp.get("layer") and (ts_shp["layer"]["features"][0]["id"] != "SH-1" or ts_shp["layer"]["features"][0]["properties"].get("name") != "Survey Point North"):
+                    errors.append(f"TerraScope Shapefile attribute/geometry parsing unexpected: {ts_shp['layer']['features'][:1]}")
+
+                page.locator("#btn-clear-layers").click()
+                page.wait_for_timeout(150)
+                multi_files = [
+                    str(demo_dir / "service-territory" / "territories.geojson"),
+                    str(demo_dir / "service-territory" / "customers.csv"),
+                    str(demo_dir / "edge-cases" / "sample.wkt"),
+                    str(demo_dir / "edge-cases" / "sample.kml"),
+                ]
+                page.locator("#ts-file-upload").set_input_files(multi_files)
+                if not wait_js_condition(page, "() => window.__terraScope.state.layers.length === 4 || /failed/.test(document.querySelector('#ts-ingest-status').textContent || '')", 30):
+                    errors.append(f"TerraScope multi-format ingestion did not complete: {page.locator('#ts-ingest-status').text_content()!r}")
+                ts_multi = page.evaluate("() => ({ status: document.querySelector('#ts-ingest-status')?.textContent, layers: window.__terraScope.state.layers.map(l => ({ format: l.format, family: l.summary.geometryFamily, features: l.summary.featureCount, valid: l.summary.validCount })) })")
+                ts_formats = {l["format"] for l in ts_multi.get("layers", [])}
+                if ts_formats != {"geojson", "csv", "wkt", "kml"} or sum(l["features"] for l in ts_multi["layers"]) != 36:
+                    errors.append(f"TerraScope multi-format ingestion unexpected: {ts_multi}")
+
+                page.locator("#btn-clear-layers").click()
+                page.wait_for_timeout(150)
+                page.locator("#ts-file-upload").set_input_files(str(demo_dir / "edge-cases" / "invalid-geometry.geojson"))
+                if not wait_js_condition(page, "() => window.__terraScope.state.layers.length === 1", 15):
+                    errors.append("TerraScope invalid-geometry GeoJSON upload failed to load with diagnostics")
+                ts_invalid = page.evaluate("() => { const l = window.__terraScope.state.layers[0]; return { valid: l?.summary.validCount, invalid: l?.summary.invalidCount, warnings: l?.warnings, reasons: l?.features?.[0]?.invalidReasons }; }")
+                if ts_invalid.get("valid") != 1 or ts_invalid.get("invalid") != 1 or not ts_invalid.get("reasons") or "not closed" not in " ".join(ts_invalid["reasons"]).lower():
+                    errors.append(f"TerraScope invalid geometry diagnostics unexpected: {ts_invalid}")
+
+                page.locator("#btn-clear-layers").click()
+                page.wait_for_timeout(150)
+                page.locator("#ts-file-upload").set_input_files(str(demo_dir / "edge-cases" / "out-of-range.geojson"))
+                if not wait_js_condition(page, "() => window.__terraScope.state.layers.length === 1", 15):
+                    errors.append("TerraScope out-of-range GeoJSON upload did not complete")
+                ts_oor = page.evaluate("() => { const l = window.__terraScope.state.layers[0]; return { valid: l?.summary.validCount, invalid: l?.summary.invalidCount, reasons: l?.features?.[0]?.invalidReasons }; }")
+                if ts_oor.get("valid") != 1 or ts_oor.get("invalid") != 1 or not any("outside" in r for r in (ts_oor.get("reasons") or [])):
+                    errors.append(f"TerraScope out-of-range coordinate handling unexpected: {ts_oor}")
+
+                page.locator("#btn-clear-layers").click()
+                page.wait_for_timeout(150)
+                page.locator("#ts-file-upload").set_input_files(str(demo_dir / "edge-cases" / "missing-coords.csv"))
+                if not wait_js_condition(page, "() => window.__terraScope.state.layers.length === 1", 15):
+                    errors.append("TerraScope missing-coordinates CSV upload did not complete")
+                ts_missing = page.evaluate("() => { const l = window.__terraScope.state.layers[0]; return { valid: l?.summary.validCount, invalid: l?.summary.invalidCount, features: l?.features.length }; }")
+                if ts_missing.get("valid") != 1 or ts_missing.get("invalid") != 2 or ts_missing.get("features") != 3:
+                    errors.append(f"TerraScope missing-coordinate handling unexpected: {ts_missing}")
+
+                page.locator("#btn-clear-layers").click()
+                page.wait_for_timeout(150)
+                page.locator("#ts-file-upload").set_input_files(str(demo_dir / "edge-cases" / "unsupported-crs.geojson"))
+                ts_crs_bad = wait_js_condition(page, "() => /CRS|failed/i.test(document.querySelector('#ts-ingest-status').textContent || '') && window.__terraScope.state.layers.length === 0", 15)
+                ts_crs_status = page.locator("#ts-ingest-status").text_content() or ""
+                if not ts_crs_bad or "CRS" not in ts_crs_status:
+                    errors.append(f"TerraScope unsupported CRS was not rejected explicitly: {ts_crs_status!r}")
+
+                # Reload primary scenario for AI/cancel/benchmark checks.
+                page.locator("#ts-scenario-select").select_option("service-territory")
+                page.locator("#btn-load-scenario").click()
+                if not wait_js_condition(page, "() => window.__terraScope.state.activeFixtureId === 'service-territory' && window.__terraScope.state.layers.length === 2", 25):
+                    errors.append("TerraScope did not reload service-territory scenario after ingestion tests")
+
+                # Optional BYOK AI recipe drafting (intercepted): strict validation, no feature/coordinate leakage, explicit apply.
+                if page.locator(".ts-ai-config").get_attribute("open") is None:
+                    page.locator(".ts-ai-config summary").click()
+                page.wait_for_timeout(150)
+                page.locator("#ts-ai-config #key-input").fill("sk-or-v1-" + "terrascopetest0000")
+                page.locator("#ts-ai-config #save-btn").click()
+                page.wait_for_timeout(200)
+                if "0000" not in (page.locator("#ts-ai-config #fp").text_content() or ""):
+                    errors.append("TerraScope AI session key was not saved")
+                if page.locator("#ai-include-layers").is_checked():
+                    errors.append("TerraScope AI include-layer-metadata option should default off")
+                page.locator("#ai-request").fill("Classify points into polygon zones and total monthly value by zone. BAD_RECIPE")
+                openrouter_bodies.clear()
+                page.locator("#btn-ai-generate").click()
+                if not wait_js_condition(page, "() => document.getElementById('btn-ai-generate').disabled === false", 20):
+                    errors.append("TerraScope bad AI recipe request did not settle")
+                if not page.locator("#btn-ai-apply").is_disabled() or page.evaluate("() => window.__terraScope.state.recipe.id") != "service-territory-coverage":
+                    errors.append("TerraScope invalid AI recipe candidate was not rejected without applying")
+                page.locator("#ai-request").fill("Classify points into polygon zones and total monthly value by zone.")
+                openrouter_bodies.clear()
+                page.locator("#btn-ai-generate").click()
+                if not wait_js_condition(page, "() => document.getElementById('btn-ai-apply').disabled === false", 20):
+                    errors.append(f"TerraScope valid AI recipe candidate not ready: {page.locator('#ai-status').text_content()!r}")
+                if not openrouter_bodies:
+                    errors.append("TerraScope AI generation did not send an OpenRouter request")
+                else:
+                    sent_ts = openrouter_bodies[-1]
+                    raw_ts = json.dumps(sent_ts)
+                    rf_ts = sent_ts.get("response_format", {})
+                    if rf_ts.get("type") != "json_schema" or rf_ts.get("json_schema", {}).get("name") != "terrascope_recipe_candidate":
+                        errors.append(f"TerraScope AI request missing strict terrascope_recipe_candidate schema: {rf_ts.get('type')}")
+                    user_ts = " ".join(str(m.get("content", "")) for m in sent_ts.get("messages", []) if m.get("role") == "user")
+                    for leaked in ("C-001", "Gap Corner Store", "-122.", "45.5", '"monthly_value"', '"segment"', "featureCount", '"attributes"', "sk-or-v1", "terrascopetest0000"):
+                        if leaked in raw_ts:
+                            errors.append(f"TerraScope AI request leaked feature/layer/credential token {leaked!r}")
+                    if "classify points" not in user_ts.lower():
+                        errors.append(f"TerraScope AI user prompt missing typed request: {user_ts[:160]!r}")
+                if not page.locator("#ai-output").is_visible() or "AI territory coverage recipe" not in (page.locator("#ai-output").text_content() or ""):
+                    errors.append("TerraScope AI candidate output missing")
+                if page.evaluate("() => window.__terraScope.state.recipe.id") != "service-territory-coverage":
+                    errors.append("TerraScope AI recipe applied before explicit Apply click")
+                page.locator("#btn-ai-apply").click()
+                if not wait_js_condition(page, "() => window.__terraScope.state.recipe.id === 'ai-territory-coverage' && window.__terraScope.state.recipe.steps.length === 2", 10):
+                    errors.append(f"TerraScope AI recipe apply failed: {page.locator('#ai-status').text_content()!r}")
+                if "not been replayed" not in (page.locator("#ai-status").text_content() or "").lower() and "not" not in (page.locator("#ts-recipe-status").text_content() or "").lower():
+                    errors.append("TerraScope AI apply should not auto-replay the recipe")
+                # Opt-in layer metadata contains schema names only, never coordinates/records.
+                page.locator("#ai-include-layers").check()
+                page.locator("#ai-request").fill("Summarize points by territory.")
+                openrouter_bodies.clear()
+                page.locator("#btn-ai-generate").click()
+                if not wait_js_condition(page, "() => document.getElementById('btn-ai-generate').disabled === false && !document.getElementById('btn-ai-apply').disabled", 20):
+                    errors.append("TerraScope opt-in layer metadata AI request did not complete")
+                else:
+                    sent_ts2 = openrouter_bodies[-1] if openrouter_bodies else {}
+                    raw_ts2 = json.dumps(sent_ts2)
+                    user_ts2 = " ".join(str(m.get("content", "")) for m in sent_ts2.get("messages", []) if m.get("role") == "user")
+                    if "customers" not in user_ts2 or "territories" not in user_ts2 or "monthly_value" not in user_ts2:
+                        errors.append(f"TerraScope opt-in layer metadata missing schema names: {user_ts2[-260:]!r}")
+                    for leaked in ("C-001", "Gap Corner Store", "-122.", "45.5", "sk-or-v1", "terrascopetest0000"):
+                        if leaked in raw_ts2:
+                            errors.append(f"TerraScope opt-in layer metadata leaked feature/coordinate/credential token {leaked!r}")
+                page.locator("#ai-include-layers").uncheck()
+                page.locator("#btn-ai-reject").click()
+                page.wait_for_timeout(150)
+
+                # Cancellation terminates the local DuckDB worker; subsequent analysis re-initializes cleanly.
+                page.evaluate("() => { const sel = document.querySelector('#ts-op-select'); sel.value = 'classify-points'; sel.dispatchEvent(new Event('change', { bubbles: true })); }")
+                page.wait_for_timeout(150)
+                page.evaluate("() => { const ts = window.__terraScope; ts.runAnalysis(); ts.cancelAnalysis(); }")
+                ts_cancelled = wait_js_condition(page, "() => !window.__terraScope.state.analysis.running && /cancelled/i.test(document.querySelector('#ts-analysis-status').textContent || '')", 12)
+                ts_cancel_state = page.evaluate("() => ({ ready: window.__terraScope.state.engineReady, engine: Boolean(window.__terraScope.state.engine), status: document.querySelector('#ts-analysis-status')?.textContent, cancelDisabled: document.getElementById('btn-cancel-op').disabled })")
+                if not ts_cancelled or ts_cancel_state.get("ready") is not False or ts_cancel_state.get("engine") is not False:
+                    errors.append(f"TerraScope cancellation did not terminate worker/reset engine: {ts_cancel_state}")
+                page.locator("#ts-op-select").select_option("classify-points")
+                page.wait_for_timeout(120)
+                page.locator("#btn-run-op").click()
+                if not wait_js_condition(page, "() => Boolean(window.__terraScope.state.analysis.result) && !window.__terraScope.state.analysis.running && window.__terraScope.state.analysis.result.op === 'classify-points' && window.__terraScope.state.analysis.result.summary?.matchedCount === 24", 45):
+                    errors.append(f"TerraScope did not recover after cancellation: {page.locator('#ts-analysis-status').text_content()!r}")
+                ts_recovery_gt = page.evaluate("() => window.__terraScope.state.lastGroundTruthCheck")
+                if not ts_recovery_gt or ts_recovery_gt.get("overallOk") is not True:
+                    errors.append(f"TerraScope recovery ground truth failed: {ts_recovery_gt}")
+
+                # Benchmarks: init measured once, spatial query and Canvas rendering measured separately on realistic counts.
+                page.locator("#btn-run-benchmark").click()
+                if not wait_js_condition(page, "() => Boolean(window.__terraScope.state.benchmark) && !window.__terraScope.state.benchmarkRunning", 90):
+                    errors.append(f"TerraScope benchmark did not finish: {page.locator('#ts-benchmark-status').text_content()!r}")
+                ts_bench = page.evaluate("() => window.__terraScope.state.benchmark")
+                if not ts_bench or ts_bench.get("schema") != "wasmtastic.terrascope-benchmark/v0.1":
+                    errors.append(f"TerraScope benchmark result missing/unexpected: {str(ts_bench)[:200]}")
+                else:
+                    if ts_bench.get("engine", {}).get("duckdbVersion") != "v1.1.1" or ts_bench["engine"].get("verifiedSpatialSha256") != "1d5f88e12cba094f1f75ec35aa75429fe0bf431f759b36358af0615b6836103d":
+                        errors.append(f"TerraScope benchmark engine provenance unexpected: {ts_bench.get('engine')}")
+                    if [r.get("count") for r in ts_bench.get("spatial", [])] != [250, 1000, 4000] or [r.get("count") for r in ts_bench.get("rendering", [])] != [500, 2000, 5000]:
+                        errors.append(f"TerraScope benchmark counts unexpected: spatial={[r.get('count') for r in ts_bench.get('spatial', [])]} render={[r.get('count') for r in ts_bench.get('rendering', [])]}")
+                    if not all(float(r.get("queryMs", 0)) > 0 and float(r.get("throughput", 0)) > 0 for r in ts_bench.get("spatial", [])) or not all(float(r.get("medianMs", 0)) > 0 for r in ts_bench.get("rendering", [])):
+                        errors.append("TerraScope benchmark phase timings missing")
+                    if ts_bench.get("locationDataEgressBytes") != 0 or ts_bench.get("externalRequests") != 0:
+                        errors.append(f"TerraScope benchmark egress fields unexpected: {ts_bench.get('locationDataEgressBytes')}/{ts_bench.get('externalRequests')}")
+                    ts_mem = ts_bench.get("memory") or {}
+                    if ts_mem.get("exactWasmLinearMemoryBytes") is not None or not ts_mem.get("note") or "WASM linear memory" not in ts_mem.get("note", "") or not ts_mem.get("duckdb"):
+                        errors.append(f"TerraScope benchmark memory transparency unexpected: {ts_mem}")
+                    report["terraScopeBenchmarkMemory"] = ts_mem
+                    report["terraScopeBenchmark"] = {
+                        "engineInitMs": ts_bench["engine"].get("initMs"),
+                        "spatial": [{"count": r["count"], "queryMs": r["queryMs"], "wallMs": r["wallMs"], "throughput": r["throughput"]} for r in ts_bench.get("spatial", [])],
+                        "rendering": [{"count": r["count"], "medianMs": r["medianMs"], "throughput": r["throughput"]} for r in ts_bench.get("rendering", [])],
+                        "engineVersion": ts_bench["engine"].get("duckdbVersion"),
+                        "spatialSha256": ts_bench["engine"].get("verifiedSpatialSha256"),
+                    }
+                with page.expect_download(timeout=15000) as dl_ts_bench:
+                    page.locator("#btn-export-benchmark").click()
+                ts_bench_dl = json.loads(pathlib.Path(dl_ts_bench.value.path()).read_text(encoding="utf-8"))
+                if ts_bench_dl.get("schema") != "wasmtastic.terrascope-benchmark/v0.1":
+                    errors.append("TerraScope benchmark JSON download schema unexpected")
+
+                report["terraScope"] = {
+                    "database": "DuckDB " + str(ts_cls.get("engine", {}).get("duckdbVersion")),
+                    "spatialExtension": "v1.1.1 wasm_eh",
+                    "spatialExtensionSha256": ts_cls.get("engine", {}).get("verifiedSpatialSha256"),
+                    "initMs": ts_cls.get("engine", {}).get("initMs"),
+                    "classification": {"matched": 24, "unmatched": 2, "zones": 4, "groundTruth": ts_cls.get("gt", {}).get("overallOk")},
+                    "operations": ["classify-points", "spatial-join", "buffer", "intersection", "union", "aggregate", "filter", "nearest"],
+                    "buffer500mTotalKm2": ts_buf_summary.get("totalBufferAreaKm2"),
+                    "intersectionTotalKm2": ts_int_summary.get("totalAreaKm2"),
+                    "unionAreaKm2": ts_union_summary.get("unionAreaKm2"),
+                    "waterwayProximityGroundTruth": ts_near_gt.get("gt", {}).get("overallOk"),
+                    "wildlifeGroundTruth": ts_wild_gt.get("gt", {}).get("overallOk"),
+                    "deliveryGroundTruth": ts_del_gt.get("gt", {}).get("overallOk"),
+                    "freshReplayGroundTruth": ts_fresh.get("gt", {}).get("overallOk"),
+                    "formats": sorted([l["format"] for l in ts_multi.get("layers", [])] + ["shapefile"]),
+                    "shapefileFeatures": 3,
+                    "invalidGeometry": ts_invalid,
+                    "outOfRange": ts_oor,
+                    "missingCoordinates": ts_missing,
+                    "unsupportedCrsRejected": ts_crs_bad,
+                    "downloads": ["map.png", "layer.geojson", "layer.csv", "result.geojson", "result.csv", "result-summary.json", "analysis-receipt.json", "recipe.json", "benchmark.json"],
+                    "ai": {"candidate": "AI territory coverage recipe", "applied": True, "rejectedInvalid": True, "leakFreeDefault": True, "leakFreeOptIn": True},
+                    "cancellation": {"workerTerminated": True, "recovered": True},
+                    "externalRequests": [u for u in ts_outbound if "openrouter.ai" not in u],
+                }
+
+                # Responsive / accessibility on the populated WT-008 page.
+                if page.locator("h1").count() != 1:
+                    errors.append(f"TerraScope expected 1 <h1>, got {page.locator('h1').count()}")
+                ts_skips = page.evaluate("""() => {
+                  const hs = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).map(h => Number(h.tagName[1]));
+                  const skipped = [];
+                  for (let i = 1; i < hs.length; i++) if (hs[i] > hs[i-1] + 1) skipped.push(`h${hs[i-1]}->h${hs[i]}`);
+                  return skipped;
+                }""")
+                if ts_skips:
+                    errors.append(f"TerraScope skipped heading levels: {ts_skips}")
+                ts_contrast = page.evaluate(CONTRAST_JS)
+                report["terraScopeContrastChecked"] = ts_contrast["checked"]
+                if ts_contrast["failures"]:
+                    errors.append(f"TerraScope contrast failures: {ts_contrast['failures'][:8]}")
+                ts_overflows: dict[str, int] = {}
+                for w, h in VIEWPORTS:
+                    page.set_viewport_size({"width": w, "height": h})
+                    page.wait_for_timeout(160)
+                    diff = int(page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"))
+                    ts_overflows[f"{w}x{h}"] = diff
+                    if diff > 1:
+                        errors.append(f"TerraScope horizontal overflow at {w}x{h}: {diff}px")
+                    if w == 390:
+                        ts_bad_targets = page.evaluate("""() => {
+                          const bad = [];
+                          for (const el of document.querySelectorAll('button, input:not([type="hidden"]), select, textarea')) {
+                            if (el.type === 'checkbox' || el.type === 'radio') continue;
+                            if (el.classList.contains('small')) continue;
+                            const r = el.getBoundingClientRect();
+                            const cs = getComputedStyle(el);
+                            if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || cs.display === 'none') continue;
+                            if (r.height < 43.5) bad.push({ tag: el.tagName, id: el.id, type: el.type, text: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(r.height * 10) / 10 });
+                          }
+                          return bad;
+                        }""")
+                        if ts_bad_targets:
+                            errors.append(f"TerraScope mobile targets < 44px: {ts_bad_targets[:8]}")
+                report["terraScopeOverflowPx"] = ts_overflows
+                page.set_viewport_size({"width": 1440, "height": 900})
+                ts_external = [u for u in ts_outbound if "openrouter.ai" not in u]
+                if ts_external:
+                    errors.append(f"TerraScope leaked external requests: {ts_external}")
 
             except Exception as exc:
                 errors.append(f"Browser verification exception: {type(exc).__name__}: {exc}")

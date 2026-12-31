@@ -10,6 +10,7 @@ Cards:
   - site/assets/og-emergencelab.png (WT-005 — naturalist notebook & fluorescence microscopy)
   - site/assets/og-papersignal.png (WT-006 — parchment/indigo/vermilion archival document studio)
   - site/assets/og-flowfoundry.png (WT-007 — deep navy patchbay / industrial process-control diagram)
+  - site/assets/og-terrascope.png (WT-008 — vintage survey map / scientific field atlas)
 """
 
 from __future__ import annotations
@@ -817,6 +818,166 @@ def generate_flow_foundry_card() -> None:
 
 
 
+def generate_terrascope_card() -> None:
+    out = ASSETS / "og-terrascope.png"
+    paper = (244, 236, 217)
+    paper_light = (251, 246, 234)
+    paper_deep = (232, 220, 196)
+    forest = (31, 59, 49)
+    forest_deep = (20, 42, 34)
+    petrol = (32, 75, 88)
+    ochre = (197, 138, 60)
+    rust = (169, 83, 53)
+    rule = (138, 125, 102)
+    ink = (29, 42, 39)
+    soft = (53, 67, 61)
+
+    def ts_font(size: int, style: str = "body") -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+        if style == "display":
+            candidates = [
+                "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
+                "/System/Library/Fonts/Supplemental/Georgia.ttf",
+                "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+            ]
+        elif style == "mono":
+            candidates = [
+                "/System/Library/Fonts/Supplemental/Menlo.ttc",
+                "/System/Library/Fonts/Menlo.ttc",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+            ]
+        else:
+            candidates = [
+                "/System/Library/Fonts/Supplemental/Arial.ttf",
+                "/System/Library/Fonts/Helvetica.ttc",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            ]
+        for pth in candidates:
+            if pathlib.Path(pth).exists():
+                try:
+                    return ImageFont.truetype(pth, size)
+                except Exception:
+                    continue
+        return ImageFont.load_default()
+
+    img = Image.new("RGB", (W, H), paper)
+    draw = ImageDraw.Draw(img)
+    # Survey paper ruling and grain stripes.
+    for y in range(0, H, 30):
+        draw.line([(0, y), (W, y)], fill=(233, 223, 203), width=1)
+    for x in range(0, W, 120):
+        draw.line([(x, 0), (x, H)], fill=(239, 231, 214), width=1)
+    draw.rectangle([0, 0, W, 50], fill=forest)
+    draw.rectangle([0, 0, 16, 50], fill=ochre)
+    draw.text((42, 17), "WASM//TASTIC  ·  FIELD SHEET 08  ·  SPATIAL INTELLIGENCE", fill=paper_light, font=ts_font(13, "mono"))
+    draw.text((W - 258, 17), "PUBLIC ALPHA  ·  WT-008", fill=(247, 226, 184), font=ts_font(13, "mono"))
+    draw.rectangle([0, H - 8, W, H], fill=rust)
+
+    # Header typography.
+    draw.text((44, 76), "Terra", fill=ink, font=ts_font(86, "display"))
+    terra_w = draw.textlength("Terra", font=ts_font(86, "display"))
+    draw.text((44 + terra_w, 84), "Scope", fill=petrol, font=ts_font(76, "display"))
+    draw.text((48, 180), "SPATIAL INTELLIGENCE  /  OFFLINE FIELD ATLAS", fill=rust, font=ts_font(14, "mono"))
+    draw.line([(48, 210), (1156, 210)], fill=forest, width=3)
+    draw.line([(48, 215), (1156, 215)], fill=rule, width=1)
+
+    # Left specimen text.
+    draw.text((48, 238), "Read local geodata. Draw an offline map.", fill=soft, font=ts_font(21))
+    draw.text((48, 270), "Analyze with verified DuckDB Spatial WASM.", fill=soft, font=ts_font(21))
+    chips = [("0 TILE REQUESTS", forest), ("0 B LOCATION EGRESS", petrol), ("4 SYNTHETIC DEMOS", rust)]
+    x = 48
+    for label, color in chips:
+        tw = draw.textlength(label, font=ts_font(11, "mono"))
+        draw.rectangle([x, 316, x + tw + 20, 346], fill=paper_light, outline=color, width=2)
+        draw.text((x + 10, 324), label, fill=color, font=ts_font(11, "mono"))
+        x += tw + 28
+    draw.text((48, 374), "GeoJSON · CSV lat/lon · WKT · KML · Shapefile", fill=soft, font=ts_font(15))
+    draw.text((48, 402), "point-in-polygon · spatial joins · meter buffers", fill=soft, font=ts_font(15))
+    draw.text((48, 430), "nearest distance · intersection/union · aggregation", fill=soft, font=ts_font(15))
+    draw.text((48, 474), "Portable spatial recipes · synthetic ground truth", fill=forest, font=ts_font(15))
+    draw.text((48, 502), "Flow Foundry: TerraScope classify → Local Audit SQL", fill=petrol, font=ts_font(15))
+    # Editorial stamp.
+    draw.rectangle([48, 540, 404, 594], fill=paper_light, outline=forest, width=2)
+    draw.rectangle([52, 544, 400, 590], outline=rule, width=1)
+    draw.text((62, 551), "SURVEY PLATE  WT-008 / spatial intelligence", fill=forest_deep, font=ts_font(12, "mono"))
+    draw.text((62, 570), "DuckDB Spatial v1.1.1 · SHA-256 pinned · isolated worker", fill=soft, font=ts_font(10, "mono"))
+
+    # Right cartographic frame with fictional survey territory.
+    fx0, fy0, fx1, fy1 = 492, 244, 1152, 592
+    draw.rectangle([fx0, fy0, fx1, fy1], fill=(245, 238, 223), outline=forest, width=3)
+    draw.rectangle([fx0 + 5, fy0 + 5, fx1 - 5, fy1 - 5], outline=rule, width=1)
+    # Graticule.
+    sx, sy = fx1 - fx0 - 20, fy1 - fy0 - 20
+    for i in range(1, 8):
+        gx = fx0 + 10 + sx * i // 8
+        gy = fy0 + 10 + sy * i // 6
+        draw.line([(gx, fy0 + 6), (gx, fy1 - 6)], fill=(208, 196, 174), width=1)
+        draw.line([(fx0 + 6, gy), (fx1 - 6, gy)], fill=(208, 196, 174), width=1)
+    # Fictional territories (petrol, forest, ochre, rust washes) in normalized frame coords.
+    def poly(points, fill, outline, width=2):
+        pts = [(fx0 + 10 + px * sx, fy0 + 10 + py * sy) for px, py in points]
+        if fill is not None:
+            overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            od = ImageDraw.Draw(overlay)
+            od.polygon(pts, fill=fill)
+            img.paste(Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB"))
+        draw.polygon(pts, outline=outline)
+        draw.line(pts + [pts[0]], fill=outline, width=width)
+
+    # Use RGBA alpha compositing directly on an RGBA copy for washes.
+    img = img.convert("RGBA")
+    base = img
+    for points, color in [
+        ([(0.10, 0.08), (0.46, 0.08), (0.46, 0.44), (0.10, 0.44)], (32, 75, 88, 64)),
+        ([(0.10, 0.48), (0.44, 0.48), (0.44, 0.90), (0.10, 0.90)], (31, 59, 49, 62)),
+        ([(0.50, 0.08), (0.90, 0.08), (0.90, 0.42), (0.50, 0.42)], (197, 138, 60, 70)),
+        ([(0.50, 0.46), (0.90, 0.46), (0.90, 0.88), (0.50, 0.88)], (169, 83, 53, 58)),
+    ]:
+        overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        od = ImageDraw.Draw(overlay)
+        pts = [(fx0 + 10 + px * sx, fy0 + 10 + py * sy) for px, py in points]
+        od.polygon(pts, fill=color)
+        base = Image.alpha_composite(base, overlay)
+    img = base
+    draw = ImageDraw.Draw(img)
+    poly([(0.10, 0.08), (0.46, 0.08), (0.46, 0.44), (0.10, 0.44)], None, petrol, 2)
+    poly([(0.10, 0.48), (0.44, 0.48), (0.44, 0.90), (0.10, 0.90)], None, forest, 2)
+    poly([(0.50, 0.08), (0.90, 0.08), (0.90, 0.42), (0.50, 0.42)], None, ochre, 2)
+    poly([(0.50, 0.46), (0.90, 0.46), (0.90, 0.88), (0.50, 0.88)], None, rust, 2)
+    # Synthetic waterway line.
+    water = [(0.08, 0.62), (0.28, 0.56), (0.46, 0.64), (0.68, 0.55), (0.94, 0.58)]
+    draw.line([(fx0 + 10 + px * sx, fy0 + 10 + py * sy) for px, py in water], fill=petrol, width=4)
+    # Synthetic customer points.
+    pts = [
+        (0.17, 0.20), (0.24, 0.29), (0.33, 0.16), (0.37, 0.35), (0.19, 0.36),
+        (0.20, 0.60), (0.29, 0.80), (0.36, 0.68), (0.17, 0.72), (0.25, 0.52),
+        (0.58, 0.20), (0.68, 0.29), (0.80, 0.16), (0.84, 0.33), (0.63, 0.35),
+        (0.58, 0.58), (0.70, 0.80), (0.82, 0.70), (0.62, 0.75), (0.78, 0.61),
+        (0.44, 0.46), (0.48, 0.75), (0.47, 0.25),
+    ]
+    for i, (px, py) in enumerate(pts):
+        cx, cy = fx0 + 10 + px * sx, fy0 + 10 + py * sy
+        col = ochre if i in (20, 21) else (forest if py < 0.48 else petrol)
+        draw.ellipse([cx - 4, cy - 4, cx + 4, cy + 4], fill=col, outline=paper_light, width=1)
+    # Scale bar and north arrow inside frame.
+    draw.rectangle([fx0 + 18, fy1 - 42, fx0 + 162, fy1 - 16], fill=paper_light, outline=rule, width=1)
+    draw.line([(fx0 + 30, fy1 - 28), (fx0 + 112, fy1 - 28)], fill=ink, width=2)
+    draw.rectangle([fx0 + 30, fy1 - 34, fx0 + 71, fy1 - 28], fill=ink)
+    draw.text((fx0 + 118, fy1 - 37), "2 km", fill=ink, font=ts_font(10, "mono"))
+    nx, ny = fx1 - 34, fy0 + 38
+    draw.polygon([(nx, ny - 18), (nx + 8, ny + 9), (nx, ny + 3), (nx - 8, ny + 9)], fill=forest)
+    draw.text((nx - 4, ny + 14), "N", fill=forest, font=ts_font(11, "mono"))
+    draw.text((fx0 + 18, fy0 + 14), "FICTIONAL SURVEY REGION  ·  WGS84", fill=soft, font=ts_font(10, "mono"))
+    # Frame caption.
+    draw.text((fx0, fy1 + 12), "SYNTHETIC FIXTURES WITH INDEPENDENT GROUND TRUTH  ·  NO EXTERNAL MAP TILES", fill=soft, font=ts_font(11, "mono"))
+    draw.text((48, 602), "ELASTIC BANANA  /  BROWSER-NATIVE COMPUTING LAB", fill=forest_deep, font=ts_font(11, "mono"))
+
+    img = img.convert("RGB")
+    img.save(out, format="PNG", optimize=True)
+    print(f"Wrote {out} ({img.size[0]}x{img.size[1]}, {out.stat().st_size // 1024} KB)")
+
+
+
 def main() -> None:
     generate_wasmtastic_card()
     generate_agentforge_card()
@@ -826,6 +987,7 @@ def main() -> None:
     generate_emergence_lab_card()
     generate_paper_signal_card()
     generate_flow_foundry_card()
+    generate_terrascope_card()
 
 
 if __name__ == "__main__":

@@ -26,6 +26,7 @@ import {
   cloneWorkflow,
   createApWorkflow,
   createScanWorkflow,
+  createSpatialAnalysisWorkflow,
   createNode,
   derivedRequiredInputs,
   exportWorkflow,
@@ -117,6 +118,18 @@ function mockRunners(overrides = {}) {
       if (cap.id === 'wt/flow.export-consolidated@1.0.0') {
         return { outputs: { bundle: { schema: 'wasmtastic.flow-consolidated/v0.1', workflowId: ctx.runContext.workflowId, label: ctx.params.bundleLabel, reconciliation: ctx.inputs.reconciliation, exceptions: ctx.inputs.exceptions, analysis: ctx.inputs.analysis, files: [{ name: 'a.json', mime: 'application/json', text: '{}' }] } }, telemetry: { files: 1, dataEgressBytes: 0, assetDownloads: [] } };
       }
+      if (cap.id === 'wt/flow.spatial-input@1.0.0') {
+        return { outputs: { dataset: { schema: 'wasmtastic.terrascope-spatial-dataset/v0.1', datasetId: ctx.params.dataset, synthetic: true, layers: { points: { features: [] }, zones: { features: [] } }, counts: { points: 0, zones: 0 } } }, telemetry: { points: 0, zones: 0, dataEgressBytes: 0, assetDownloads: [] } };
+      }
+      if (cap.id === 'wt/terrascope.classify-points@1.0.0') {
+        return { outputs: { table: { schema: 'wasmtastic.flow-analysis-table/v0.1', kind: 'spatial-classification', columns: [{ name: 'feature_id', type: 'VARCHAR' }, { name: 'zone_id', type: 'VARCHAR' }, { name: 'zone_name', type: 'VARCHAR' }, { name: 'match_status', type: 'VARCHAR' }, { name: 'overlap_count', type: 'INTEGER' }, { name: 'metric_value', type: 'DOUBLE' }], rows: [{ feature_id: 'P-1', zone_id: 'Z-1', zone_name: 'Zone 1', match_status: 'matched', overlap_count: 1, metric_value: 10 }], rowCount: 1, sourceRowCount: 1, summary: { matchedCount: 1, unmatchedCount: 0 } } }, telemetry: { rows: 1, matchedCount: 1, unmatchedCount: 0, dataEgressBytes: 0, assetDownloads: [{ source: 'same-origin', kind: 'spatial-extension', path: '/assets/lib/terrascope/spatial.duckdb_extension.wasm', bytes: 100, verified: true }] } };
+      }
+      if (cap.id === 'wt/localaudit.sql-query@1.0.0') {
+        return { outputs: { table: { schema: 'wasmtastic.flow-analysis-table/v0.1', kind: 'spatial-sql-summary', sql: ctx.params.sql, columns: [{ name: 'zone_name', type: 'VARCHAR' }, { name: 'point_count', type: 'BIGINT' }, { name: 'total_value', type: 'DOUBLE' }], rows: [{ zone_name: 'Zone 1', point_count: 1, total_value: 10 }], rowCount: 1, sourceRowCount: 1 } }, telemetry: { rows: 1, dataEgressBytes: 0, assetDownloads: [{ source: 'same-origin', kind: 'wasm', path: '/assets/lib/duckdb/duckdb-eh.wasm.gz', bytes: 100, verified: false }] } };
+      }
+      if (cap.id === 'wt/flow.export-analysis@1.0.0') {
+        return { outputs: { bundle: { schema: 'wasmtastic.flow-export-analysis/v0.1', workflowId: ctx.runContext.workflowId, label: ctx.params.bundleLabel, rows: ctx.inputs.table.rows, files: [{ name: 'analysis.json', mime: 'application/json', text: '{}' }, { name: 'analysis.csv', mime: 'text/csv', text: 'a' }] } }, telemetry: { rows: ctx.inputs.table.rows.length, files: 2, dataEgressBytes: 0, assetDownloads: [] } };
+      }
       throw new Error(`No default mock for ${cap.id}`);
     };
   }
@@ -128,7 +141,7 @@ function mockApproval(records) {
 }
 
 test('Flow Foundry capability contracts are versioned, typed, bounded and digest-backed', () => {
-  assert.equal(CAPABILITIES.length, 10);
+  assert.equal(CAPABILITIES.length, 14);
   assert.equal(new Set(CAPABILITY_IDS).size, CAPABILITY_IDS.length);
   for (const cap of CAPABILITIES) {
     assert.ok(cap.id.endsWith('@1.0.0'));
@@ -206,7 +219,31 @@ test('Flow Foundry templates validate, export portable definitions without docum
   assert.equal(scanRes.ok, true, scanRes.errors.join(' '));
   assert.ok(scan.nodes.some((n) => n.capability.includes('pixelfoundry')));
   assert.ok(scan.nodes.some((n) => n.capability.includes('papersignal')));
-  assert.equal(WORKFLOW_TEMPLATES.length, 2);
+  const spatial = createSpatialAnalysisWorkflow();
+  const spatialRes = validateWorkflow(spatial);
+  assert.equal(spatialRes.ok, true, spatialRes.errors.join(' '));
+  assert.equal(spatial.nodes.length, 4);
+  assert.equal(spatial.edges.length, 3);
+  assert.deepEqual(spatialRes.order, ['spatial-input', 'classify', 'audit-sql', 'export']);
+  assert.ok(spatial.nodes.some((n) => n.capability === 'wt/terrascope.classify-points@1.0.0'));
+  assert.ok(spatial.nodes.some((n) => n.capability === 'wt/localaudit.sql-query@1.0.0'));
+  assert.equal(PORT_TYPES['spatial-dataset'].label, 'Spatial dataset');
+  const spatialExport = exportWorkflow(spatial);
+  assert.equal(validateWorkflow(spatialExport).ok, true);
+  assert.equal(spatialExport.requiredInputs.length, 0);
+  assert.equal(spatialExport.capabilities.length, 4);
+  const spatialText = JSON.stringify(spatialExport);
+  for (const leak of ['C-001', 'T-NORTH', 'North District', '122.', 'features', 'coordinates']) {
+    assert.equal(spatialText.includes(leak), false, `portable spatial export leaked ${leak}`);
+  }
+  const spatialSql = getCapability('wt/localaudit.sql-query@1.0.0');
+  assert.equal(validateParams(spatialSql, defaultParams(spatialSql.id)).ok, true);
+  for (const bad of ['DELETE FROM spatial_rows', 'SELECT * FROM read_csv_auto(\'/etc/passwd\')', 'SELECT * FROM http://example.invalid/x.csv', 'SELECT 1; DROP TABLE spatial_rows', 'LOAD spatial']) {
+    assert.equal(validateParams(spatialSql, { sql: bad }).ok, false, `spatial SQL must reject ${bad}`);
+  }
+  assert.equal(getPort(spatialSql, 'input', 'table').type, 'analysis-table');
+  assert.equal(getPort(getCapability('wt/flow.spatial-input@1.0.0'), 'output', 'dataset').type, 'spatial-dataset');
+  assert.equal(WORKFLOW_TEMPLATES.length, 3);
   assert.ok(WORKFLOW_TEMPLATES.every((t) => t.id && t.fixtureId && t.create));
   assert.equal(workflowStats(ap).nodeCount, 8);
 
@@ -416,6 +453,27 @@ test('Flow Foundry engine executes flagship DAG with pause/resume, transfers, te
   assert.equal(result2.receipt.provenance.replaySignature, receipt.provenance.replaySignature);
   assert.deepEqual(result2.receipt.transfers.map((t) => t.artifact.sha256), receipt.transfers.map((t) => t.artifact.sha256));
   assert.equal(result2.receipt.nodes.find((n) => n.nodeId === 'extract').outputs.documents.sha256, receipt.nodes.find((n) => n.nodeId === 'extract').outputs.documents.sha256);
+});
+
+test('Flow Foundry spatial template runs classification + Local Audit SQL reporting with typed transfers and zero egress', async () => {
+  const workflow = createSpatialAnalysisWorkflow();
+  const result = await executeWorkflowGraph({ workflow, runners: mockRunners() });
+  const receipt = result.receipt;
+  assert.equal(receipt.status, 'succeeded');
+  assert.equal(receipt.nodes.length, 4);
+  assert.deepEqual(receipt.transfers.map((t) => t.type), ['spatial-dataset', 'analysis-table', 'analysis-table']);
+  assert.equal(receipt.approvals.length, 0);
+  assert.equal(receipt.network.workflowDataEgressBytes, 0);
+  assert.equal(receipt.inference.calls, 0);
+  assert.equal(result.artifacts.get('classify').table.kind, 'spatial-classification');
+  assert.equal(result.artifacts.get('audit-sql').table.kind, 'spatial-sql-summary');
+  const bundle = result.artifacts.get('export').bundle;
+  assert.equal(bundle.schema, 'wasmtastic.flow-export-analysis/v0.1');
+  assert.equal(bundle.files.length, 2);
+  assert.equal(result.outputs.export.terminal, true);
+  assert.ok(receipt.network.initializationAssetDownloads.some((a) => a.path === '/assets/lib/terrascope/spatial.duckdb_extension.wasm'));
+  const replay = await executeWorkflowGraph({ workflow, runners: mockRunners() });
+  assert.equal(replay.receipt.provenance.replaySignature, receipt.provenance.replaySignature);
 });
 
 test('Flow Foundry engine propagates approval rejection, cancellation, timeout, failure policy and egress violations', async () => {
