@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import worker, { buildCsp, deploymentEnvironment, secureResponse } from '../worker/index.mjs';
+import worker, { buildCsp, deploymentEnvironment, inferAssetContentType, secureResponse } from '../worker/index.mjs';
 
 test('deploymentEnvironment defaults to preview on workers.dev and declared preview', () => {
   assert.equal(deploymentEnvironment('https://wasmtastic-preview.hmarquardt.workers.dev/', {}), 'preview');
@@ -51,6 +51,17 @@ test('secureResponse applies noindex, nofollow, HSTS, and cache controls on prev
     { environment: 'preview' },
   );
   assert.equal(fontRes.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
+});
+
+test('secureResponse supplies application/octet-stream for ONNX assets when asset store omits Content-Type', () => {
+  assert.equal(inferAssetContentType('/assets/lib/papersignal/models/det_ppocrv5_mobile.onnx'), 'application/octet-stream');
+  const res = secureResponse(
+    new Response(new Uint8Array([1, 2, 3]), { status: 200 }),
+    'https://wasmtastic-preview.hmarquardt.workers.dev/assets/lib/papersignal/models/det_ppocrv5_mobile.onnx',
+    { environment: 'preview' },
+  );
+  assert.equal(res.headers.get('Content-Type'), 'application/octet-stream');
+  assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
 });
 
 test('worker rejects non-GET/HEAD requests with 405 and security headers', async () => {

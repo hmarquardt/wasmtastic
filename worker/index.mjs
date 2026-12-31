@@ -77,6 +77,34 @@ export function buildCsp(environment = PREVIEW) {
   );
 }
 
+const ASSET_CONTENT_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.onnx': 'application/octet-stream',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.pdf': 'application/pdf',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.pfb': 'application/octet-stream',
+  '.xml': 'application/xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+export function inferAssetContentType(pathname) {
+  const lower = String(pathname || '').toLowerCase();
+  const dot = lower.lastIndexOf('.');
+  if (dot < 0) return null;
+  return ASSET_CONTENT_TYPES[lower.slice(dot)] || null;
+}
+
 export function secureResponse(response, url, { environment = PREVIEW } = {}) {
   const target = typeof url === 'string' ? new URL(url) : url;
   const mode = environment === PRODUCTION ? PRODUCTION : PREVIEW;
@@ -97,7 +125,14 @@ export function secureResponse(response, url, { environment = PREVIEW } = {}) {
     headers.set('Strict-Transport-Security', 'max-age=31536000');
   }
 
-  const contentType = headers.get('Content-Type') || '';
+  let contentType = headers.get('Content-Type') || '';
+  if (!contentType) {
+    const inferred = inferAssetContentType(target.pathname);
+    if (inferred) {
+      headers.set('Content-Type', inferred);
+      contentType = inferred;
+    }
+  }
   if (target.pathname === '/version.json' || target.pathname === '/registry.json') {
     headers.set('Cache-Control', 'no-store');
   } else if (contentType.includes('text/html')) {
