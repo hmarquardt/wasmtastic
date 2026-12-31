@@ -337,7 +337,7 @@ function renderCorpusGrid() {
       const kindText = d.kind === 'native_pdf' ? 'native PDF' : d.kind === 'scanned_pdf' ? 'scanned PDF' : 'image scan';
       const rotText = d.rotationFixCw ? ` · needs ${d.rotationFixCw}° CW` : '';
       return `<button type="button" class="ps-corpus-card${loaded ? ' is-loaded' : ''}" data-corpus-id="${esc(d.id)}" aria-label="Load synthetic ${esc(d.id)} (${esc(d.category)} ${esc(d.quality)})">
-        <img src="${CORPUS_BASE}${esc(d.thumbnail)}" alt="" loading="lazy" width="150" height="210" />
+        <img src="${CORPUS_BASE}${esc(d.thumbnail)}" alt="" width="150" height="210" />
         <span class="ps-card-body">
           <span class="ps-card-title">${esc(d.id)}</span>
           <span class="ps-card-meta mono">${esc(prettyCategory(d.category))} · ${esc(d.quality)}</span>

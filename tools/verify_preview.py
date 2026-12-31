@@ -848,6 +848,7 @@ def main(argv: list[str] | None = None) -> int:
                     "src/image-worker.js" in url
                     or "/experiments/constraint-engine/" in url
                     or "/assets/lib/z3/" in url
+                    or "/experiments/papersignal/corpus/thumbs/" in url
                 )
 
             page.on(
