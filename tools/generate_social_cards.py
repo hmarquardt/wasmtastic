@@ -8,6 +8,7 @@ Cards:
   - site/assets/og-pixelfoundry.png (WT-003 — analog darkroom / print studio)
   - site/assets/og-constraintengine.png (WT-004 — vintage railway dispatch board)
   - site/assets/og-emergencelab.png (WT-005 — naturalist notebook & fluorescence microscopy)
+  - site/assets/og-papersignal.png (WT-006 — parchment/indigo/vermilion archival document studio)
 """
 
 from __future__ import annotations
@@ -617,6 +618,116 @@ def generate_emergence_lab_card() -> None:
     print(f"Wrote {out} ({img.size[0]}x{img.size[1]}, {out.stat().st_size // 1024} KB)")
 
 
+def generate_paper_signal_card() -> None:
+    out = ASSETS / "og-papersignal.png"
+    parchment = (241, 231, 214)
+    paper = (251, 245, 233)
+    paper_deep = (229, 216, 194)
+    stone = (185, 173, 153)
+    rule = (201, 187, 164)
+    ink = (30, 39, 56)
+    soft = (57, 66, 86)
+    indigo = (38, 58, 99)
+    indigo_deep = (26, 42, 74)
+    vermilion = (178, 58, 43)
+    vermilion_deep = (139, 42, 32)
+    gold = (199, 148, 61)
+
+    img = Image.new("RGB", (W, H), parchment)
+    draw = ImageDraw.Draw(img)
+    # subtle ruled paper lines
+    for y in range(76, H - 20, 34):
+        draw.line([(0, y), (W, y)], fill=(233, 223, 205), width=1)
+
+    draw.rectangle([0, 0, W, 46], fill=indigo_deep)
+    draw.text((44, 15), "WASM//TASTIC  ·  ARCHIVAL DOCUMENT STUDIO 06  ·  PUBLIC ALPHA", fill=(247, 240, 227), font=font(14, mono=True))
+    draw.text((W - 290, 15), "SMALL-BUSINESS AUTOMATION", fill=(199, 148, 61), font=font(14, mono=True))
+    draw.rectangle([0, H - 14, W, H], fill=vermilion)
+
+    # Left editorial block
+    draw.text((52, 74), "WT-006  /  DOCUMENT INTELLIGENCE", fill=vermilion_deep, font=font(14, mono=True))
+    title_font = serif(82, bold=True)
+    draw.text((46, 108), "Paper", fill=ink, font=title_font)
+    title_w = draw.textlength("Paper", font=title_font)
+    italic_candidates = ["/System/Library/Fonts/Supplemental/Georgia Italic.ttf", "/System/Library/Fonts/Supplemental/Times New Roman Italic.ttf"]
+    italic_font = None
+    for cand in italic_candidates:
+        if pathlib.Path(cand).exists():
+            try:
+                italic_font = ImageFont.truetype(cand, 82)
+                break
+            except Exception:
+                pass
+    draw.text((46 + title_w + 18, 112), "Signal", fill=indigo, font=italic_font or title_font)
+    draw.line([(52, 232), (676, 232)], fill=ink, width=2)
+    draw.text((52, 254), "Local document intelligence.", fill=ink, font=serif(34, bold=True))
+    draw.text((52, 300), "Read PDFs and scans in the browser with local ONNX", fill=soft, font=font(20, bold=False))
+    draw.text((52, 328), "OCR, transparent model-plus-rule classification,", fill=soft, font=font(20, bold=False))
+    draw.text((52, 356), "source-backed fields and verified flattened redactions.", fill=soft, font=font(20, bold=False))
+    draw.text((52, 396), "ONNX Runtime Web 1.22 · PP-OCRv5 mobile · PDF.js", fill=indigo_deep, font=font(18, bold=True))
+    draw.text((52, 422), "Zero document uploads · source evidence review · 0 paid AI calls", fill=(79, 69, 55), font=font(16, bold=False))
+
+    chips = [("LOCAL OCR", indigo_deep), ("0 B UPLOADED", vermilion_deep), ("FLATTENED REDACTION", ink), ("11 SYNTHETIC DOCS", (79, 69, 55))]
+    x = 52
+    for label, color in chips:
+        tw = draw.textlength(label, font=font(11, mono=True))
+        draw.rectangle([x, 468, x + tw + 20, 498], fill=paper, outline=color, width=1)
+        draw.text((x + 10, 476), label, fill=color, font=font(11, mono=True))
+        x += tw + 28
+    draw.line([(52, 536), (676, 536)], fill=rule, width=1)
+    draw.text((52, 550), "Public alpha · synthetic corpus only · experimental BYOK recipe drafting", fill=(79, 69, 55), font=font(14, bold=False))
+    draw.text((52, 578), "ELASTIC BANANA  /  BROWSER-NATIVE COMPUTING LAB", fill=ink, font=font(13, mono=True))
+
+    # Right: stacked archive document sheets with OCR boxes and redactions
+    sx, sy, sw, sh = 742, 70, 410, 492
+    draw.rectangle([sx + 14, sy + 14, sx + sw + 14, sy + sh + 14], fill=paper_deep, outline=rule)
+    draw.rectangle([sx, sy, sx + sw, sy + sh], fill=paper, outline=indigo_deep, width=2)
+    draw.rectangle([sx, sy, sx + sw, sy + 34], fill=indigo_deep)
+    draw.text((sx + 14, sy + 10), "DOCUMENT  /  LOCAL WORKER", fill=(247, 240, 227), font=font(12, mono=True))
+    draw.text((sx + 16, sy + 48), "NORTHWIND PAPER CO.", fill=ink, font=serif(20, bold=True))
+    draw.text((sx + 16, sy + 76), "billing@northwind-paper.example", fill=(79, 69, 55), font=font(12, mono=False))
+    draw.line([(sx + 16, sy + 98), (sx + sw - 16, sy + 98)], fill=rule, width=1)
+    draw.text((sx + 16, sy + 108), "INVOICE", fill=vermilion_deep, font=serif(27, bold=True))
+    rows = [
+        ("Invoice No: INV-2026-0142", True),
+        ("Invoice Date: 2026-03-14", True),
+        ("Purchase Order: PO-2026-0099", True),
+        ("Subtotal: 1250.00", True),
+        ("Tax: 100.00", False),
+        ("Total: 1350.00", True),
+        ("Currency: USD", True),
+    ]
+    ry = sy + 152
+    for text, boxed in rows:
+        if boxed:
+            draw.rectangle([sx + 10, ry - 3, sx + sw - 46, ry + 20], outline=indigo, width=1)
+        draw.text((sx + 16, ry), text, fill=ink, font=font(13, mono=False))
+        ry += 31
+    draw.rectangle([sx + 10, ry + 4, sx + sw - 16, ry + 26], fill=(246, 239, 226), outline=rule)
+    draw.text((sx + 16, ry + 8), "OCR 14 lines · confidence 0.97", fill=(79, 69, 55), font=font(11, mono=True))
+    # redaction list preview with black boxes
+    ry += 44
+    draw.line([(sx + 16, ry), (sx + sw - 16, ry)], fill=rule, width=1)
+    draw.text((sx + 16, ry + 8), "SENSITIVE SPANS  /  REDACTED", fill=vermilion_deep, font=font(11, mono=True))
+    spans = [("email", 92), ("phone", 72), ("card", 128)]
+    x0 = sx + 16
+    yy = ry + 32
+    for label, width in spans:
+        draw.text((x0, yy + 3), label, fill=(79, 69, 55), font=font(10, mono=True))
+        draw.rectangle([x0 + 54, yy, x0 + 54 + width, yy + 18], fill=(12, 12, 12))
+        draw.rectangle([x0 + 54, yy, x0 + 54 + width, yy + 18], outline=vermilion, width=1)
+        yy += 28
+    # stamp
+    draw.rectangle([sx + sw - 138, sy + sh - 88, sx + sw - 18, sy + sh - 36], fill=paper, outline=vermilion, width=3)
+    draw.text((sx + sw - 128, sy + sh - 80), "FLATTENED", fill=vermilion_deep, font=font(15, mono=True))
+    draw.text((sx + sw - 128, sy + sh - 58), "NO TEXT LAYER", fill=vermilion_deep, font=font(10, mono=True))
+    draw.text((sx + 16, sy + sh - 28), "OCR overlay · redaction review · verified export", fill=(79, 69, 55), font=font(11, mono=True))
+
+    img.save(out, format="PNG", optimize=True)
+    print(f"Wrote {out} ({img.size[0]}x{img.size[1]}, {out.stat().st_size // 1024} KB)")
+
+
+
 def main() -> None:
     generate_wasmtastic_card()
     generate_agentforge_card()
@@ -624,6 +735,7 @@ def main() -> None:
     generate_pixel_foundry_card()
     generate_constraint_engine_card()
     generate_emergence_lab_card()
+    generate_paper_signal_card()
 
 
 if __name__ == "__main__":

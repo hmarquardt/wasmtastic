@@ -1,0 +1,50 @@
+{
+  "schema": "wasmtastic.papersignal-models/v0.1",
+  "models": [
+    {
+      "file": "det_ppocrv5_mobile.onnx",
+      "role": "det",
+      "description": "PP-OCRv5 mobile text detection (DBNet)",
+      "license": "Apache-2.0",
+      "source": "RapidOCR PP-OCRv5 mobile ONNX mirror m92/rapidocr-pp-ocrv5-mobile-onnx (unmodified mirror of RapidAI/RapidOCR v3.9.2 PaddleOCR models)",
+      "bytes": 4819576,
+      "sha256": "4d97c44a20d30a81aad087d6a396b08f786c4635742afc391f6621f5c6ae78ae"
+    },
+    {
+      "file": "rec_en_ppocrv5_mobile.onnx",
+      "role": "rec",
+      "description": "PP-OCRv5 mobile English text recognition (CTC)",
+      "license": "Apache-2.0",
+      "source": "RapidOCR PP-OCRv5 mobile ONNX mirror m92/rapidocr-pp-ocrv5-mobile-onnx",
+      "bytes": 7872351,
+      "sha256": "c3461add59bb4323ecba96a492ab75e06dda42467c9e3d0c18db5d1d21924be8"
+    },
+    {
+      "file": "rec_en_charset.json",
+      "role": "charset",
+      "description": "CTC character dictionary extracted from rec model metadata custom_metadata_map[character] + space (use_space_char)",
+      "license": "Apache-2.0",
+      "source": "Derived from rec_en_ppocrv5_mobile.onnx metadata",
+      "bytes": 2859,
+      "sha256": "8819b2148eafe6f9872aa3e76b304022f3113701eb53a2bfc2a30f46db4d9fa5"
+    },
+    {
+      "file": "text_classifier.onnx",
+      "role": "classifier",
+      "description": "Paper Signal synthetic document text classifier (multinomial logistic regression)",
+      "license": "MITNC-1.0",
+      "source": "Trained by tools/train-papersignal-classifier.py on generated synthetic text",
+      "bytes": 2456,
+      "sha256": "51098ef3418e962048decbb77fd44fbe9ed56b483c31414316e1423d7cc75694"
+    },
+    {
+      "file": "text_classifier.meta.json",
+      "role": "classifier_meta",
+      "description": "Classifier labels, feature schema and validation metrics",
+      "license": "MITNC-1.0",
+      "source": "Project source",
+      "bytes": 854,
+      "sha256": "75d1d34a0cf69faa8322fe9b5d9c9a6db29a28a0196ba8b47c96b49d5b8fdc67"
+    }
+  ]
+}

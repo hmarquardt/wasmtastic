@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import base64
 import functools
+import hashlib
 import http.server
 import io
 import json
@@ -70,6 +71,8 @@ CONTRAST_JS = r"""
 }
 """
 
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 LOCAL_PREVIEW_CSP = (
     "default-src 'none'; "
@@ -281,6 +284,23 @@ def main(argv: list[str] | None = None) -> int:
                 ("/assets/lib/emergence/manifest.json", "json"),
                 ("/assets/lib/emergence/emergence_core.wasm", "application/wasm"),
                 ("/assets/og-emergencelab.png", "image/png"),
+                ("/experiments/papersignal/", "text/html"),
+                ("/experiments/papersignal/app.js", "javascript"),
+                ("/experiments/papersignal/styles.css", "text/css"),
+                ("/experiments/papersignal/src/ocr-worker.js", "javascript"),
+                ("/experiments/papersignal/src/pdf-worker.js", "javascript"),
+                ("/assets/lib/ort/manifest.json", "json"),
+                ("/assets/lib/ort/ort.webgpu.min.mjs", "javascript"),
+                ("/assets/lib/ort/ort-wasm-simd-threaded.jsep.wasm", "application/wasm"),
+                ("/assets/lib/pdfjs/manifest.json", "json"),
+                ("/assets/lib/pdfjs/pdf.min.mjs", "javascript"),
+                ("/assets/lib/papersignal/models/manifest.json", "json"),
+                ("/assets/lib/papersignal/models/det_ppocrv5_mobile.onnx", "octet-stream"),
+                ("/assets/lib/papersignal/models/rec_en_ppocrv5_mobile.onnx", "octet-stream"),
+                ("/assets/lib/papersignal/models/text_classifier.onnx", "octet-stream"),
+                ("/experiments/papersignal/corpus/ground_truth.json", "json"),
+                ("/experiments/papersignal/corpus/clean-invoice.pdf", "pdf"),
+                ("/assets/og-papersignal.png", "image/png"),
             ]
             if is_production:
                 required_ready.extend(
@@ -434,6 +454,23 @@ def main(argv: list[str] | None = None) -> int:
                     errors.append("Production Emergence Lab must identify the public alpha")
                 if "preview environment" in em_html.lower():
                     errors.append("Production Emergence Lab must not claim Preview environment")
+            st_ps, _, body_ps = fetch(f"{base}/experiments/papersignal/")
+            if st_ps != 200:
+                errors.append(f"GET /experiments/papersignal/ returned {st_ps}")
+            else:
+                ps_html = body_ps.decode("utf-8", errors="ignore")
+                if 'name="robots" content="noindex' in ps_html.lower():
+                    errors.append("Production Paper Signal must not declare noindex meta")
+                if f'data-site="{args.analytics_site_id}"' not in ps_html:
+                    errors.append("Production Paper Signal missing CFLab analytics tag/Site ID")
+                if "og-papersignal.png" not in ps_html:
+                    errors.append("Production Paper Signal missing og-papersignal.png social card")
+                if "public alpha" not in ps_html.lower():
+                    errors.append("Production Paper Signal must identify the public alpha")
+                if "preview environment" in ps_html.lower():
+                    errors.append("Production Paper Signal must not claim Preview environment")
+                if "not yet live-verified" not in ps_html.lower() and "experimental" not in ps_html.lower():
+                    errors.append("Production Paper Signal must label optional AI drafting as experimental")
             st_sm, _, body_sm = fetch(f"{base}/sitemap.xml")
             if st_sm != 200:
                 errors.append(f"Production /sitemap.xml returned {st_sm}")
@@ -454,6 +491,8 @@ def main(argv: list[str] | None = None) -> int:
                         errors.append("Production sitemap missing Constraint Engine URL")
                     if f"{PRODUCTION_ORIGIN}/experiments/emergence-lab/" not in locs:
                         errors.append("Production sitemap missing Emergence Lab URL")
+                    if f"{PRODUCTION_ORIGIN}/experiments/papersignal/" not in locs:
+                        errors.append("Production sitemap missing Paper Signal URL")
                     for loc in locs:
                         if not loc.startswith(PRODUCTION_ORIGIN + "/"):
                             errors.append(f"Production sitemap has foreign URL: {loc}")
@@ -507,6 +546,9 @@ def main(argv: list[str] | None = None) -> int:
                 st_em_h, hdrs_em, _ = fetch(f"{base}/experiments/emergence-lab/")
                 if st_em_h == 200 and hdrs_em.get("cross-origin-embedder-policy"):
                     errors.append("COEP must stay scoped to the Constraint Engine route and must not affect Emergence Lab")
+                st_ps_h, hdrs_ps, _ = fetch(f"{base}/experiments/papersignal/")
+                if st_ps_h == 200 and hdrs_ps.get("cross-origin-embedder-policy"):
+                    errors.append("COEP must stay scoped to the Constraint Engine route and must not affect Paper Signal")
                 if args.check_www:
                     host = "wasmtastic.elasticbanana.com"
                     st_w, hdrs_w, _ = fetch_no_redirect(f"https://www.{host}/")
@@ -550,6 +592,7 @@ def main(argv: list[str] | None = None) -> int:
             ("/assets/og-pixelfoundry.png", "ogPixelFoundryImage"),
             ("/assets/og-constraintengine.png", "ogConstraintEngineImage"),
             ("/assets/og-emergencelab.png", "ogEmergenceLabImage"),
+            ("/assets/og-papersignal.png", "ogPaperSignalImage"),
         ):
             st_og, hdrs_og, body_og = fetch(f"{base}{card_path}")
             if st_og != 200 or not hdrs_og.get("content-type", "").startswith("image/png"):
@@ -658,6 +701,47 @@ def main(argv: list[str] | None = None) -> int:
                                 ],
                                 "fixedAssignments": [],
                                 "preferences": [{"employeeId": "employee-1", "shiftId": "mon-close", "level": "avoid"}],
+                            },
+                        }
+                    elif "papersignal_recipe_candidate" in raw_post:
+                        draft: dict[str, Any] = {
+                            "name": "AI receipt workflow draft",
+                            "description": "Extends receipt intake with tip extraction and loyalty-number redaction.",
+                            "recipe": {
+                                "schema": "wasmtastic.papersignal-recipe/v0.1",
+                                "id": "ai-receipt-workflow",
+                                "name": "AI receipt workflow",
+                                "description": "AI-drafted receipt workflow with tip field and loyalty redaction for explicit local review.",
+                                "preprocessing": {"cleanup": "auto", "minLineConfidence": 0.35},
+                                "classification": {
+                                    "mode": "hybrid",
+                                    "confidenceThreshold": 0.61,
+                                    "rules": [
+                                        {"category": "receipt", "keywords": ["receipt", "cashier", "paid with card"], "exclude": []},
+                                        {"category": "invoice", "keywords": ["invoice", "invoice no", "bill to"], "exclude": []},
+                                    ],
+                                },
+                                "fields": [
+                                    {"id": "vendor", "label": "Vendor", "type": "text", "strategy": "firstHeader", "patterns": []},
+                                    {"id": "invoice_number", "label": "Receipt / invoice number", "type": "code", "strategy": "regex", "patterns": [{"regex": "(?:Invoice|Receipt)\\s*(?:No\\.?|Number|#)\\s*:?\\s*([A-Z0-9][A-Z0-9-]{2,})", "flags": "i", "group": 1}]},
+                                    {"id": "document_date", "label": "Document date", "type": "date", "strategy": "regex", "patterns": [{"regex": "(?:Invoice Date|Date)\\s*:?\\s*(20\\d{2}-\\d{2}-\\d{2})", "flags": "i", "group": 1}]},
+                                    {"id": "subtotal", "label": "Subtotal", "type": "money", "strategy": "regex", "patterns": [{"regex": "Subtotal\\s*:?\\s*([0-9][0-9,]*(?:\\.[0-9]{2}|,[0-9]{2}))", "flags": "i", "group": 1}]},
+                                    {"id": "tax", "label": "Tax", "type": "money", "strategy": "regex", "patterns": [{"regex": "\\bTax\\s*:?\\s*([0-9][0-9,]*(?:\\.[0-9]{2}|,[0-9]{2}))", "flags": "i", "group": 1}]},
+                                    {"id": "total", "label": "Total", "type": "money", "strategy": "regex", "patterns": [{"regex": "\\bTotal\\s*:?\\s*([0-9][0-9,]*(?:\\.[0-9]{2}|,[0-9]{2}))", "flags": "i", "group": 1}]},
+                                    {"id": "currency", "label": "Currency", "type": "currency", "strategy": "regex", "patterns": [{"regex": "Currency\\s*:?\\s*([A-Z]{3})\\b", "flags": "i", "group": 1}]},
+                                    {"id": "tip", "label": "Tip", "type": "money", "strategy": "regex", "patterns": [{"regex": "Tip\\s*:?\\s*([0-9][0-9,]*(?:\\.[0-9]{2}|,[0-9]{2}))", "flags": "i", "group": 1}]},
+                                ],
+                                "validation": {"totalTolerance": 0.02, "checkTotalRelation": True},
+                                "redaction": {
+                                    "patterns": [
+                                        {"id": "email", "label": "Email address", "regex": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"},
+                                        {"id": "ssn", "label": "National ID / SSN-like", "regex": "\\b\\d{3}-\\d{2}-\\d{4}\\b"},
+                                        {"id": "card", "label": "Payment card number", "regex": "\\b(?:\\d[ -]?){13,19}\\b"},
+                                        {"id": "loyalty", "label": "Loyalty number", "regex": "Loyalty\\s*#\\s*([0-9]{6,12})"},
+                                    ],
+                                },
+                                "outputSchema": "wasmtastic.papersignal-extract/v0.1",
+                                "createdWith": {"mode": "ai-assisted", "model": "openai/gpt-4.1-mini"},
                             },
                         }
                     elif "pixel_foundry_recipe" in raw_post:
@@ -2621,6 +2705,409 @@ def main(argv: list[str] | None = None) -> int:
                 if em_external:
                     errors.append(f"Emergence Lab leaked external requests: {em_external}")
                 report["emergenceExternalRequests"] = em_external
+                # E2E Check G: Paper Signal (WT-006)
+                ps_outbound: list[str] = []
+                ps_requests: list[str] = []
+
+                def ps_track_request(r: Any) -> None:
+                    url = r.url
+                    ps_requests.append(url)
+                    if url.startswith(base) or url.startswith("data:") or url.startswith("blob:"):
+                        return
+                    if is_production and url.startswith("https://analytics.aismallbizguru.com/"):
+                        return
+                    ps_outbound.append(url)
+
+                page.on("request", ps_track_request)
+                page.set_viewport_size({"width": 1440, "height": 900})
+                page.goto(f"{base}/experiments/papersignal/", wait_until="load", timeout=30000)
+                page.evaluate("() => document.fonts.ready")
+                if not wait_js_condition(page, "() => Boolean(window.__paperSignal && window.__paperSignal.state.docs.length === 1 && window.__paperSignal.state.docs[0].status === 'done')", 20):
+                    errors.append(f"Paper Signal did not auto-load clean-invoice.pdf: {page.locator('#ps-engine-status').text_content()!r}")
+                if page.locator("h1").count() != 1 or "Paper Signal" not in (page.locator("h1").text_content() or ""):
+                    errors.append(f"Paper Signal <h1> unexpected: {page.locator('h1').text_content()!r}")
+                if page.locator(".ps-corpus-card").count() != 11:
+                    errors.append(f"Paper Signal expected 11 synthetic corpus cards, got {page.locator('.ps-corpus-card').count()}")
+                gate_text = page.locator("#model-gate").text_content() or ""
+                for token in ("Download before initialization", "MiB", "PP-OCRv5", "ONNX Runtime Web", "self-hosted", "Nothing downloads until you press Initialize"):
+                    if token not in gate_text:
+                        errors.append(f"Paper Signal model gate missing {token!r}: {gate_text[:220]!r}")
+                pre_init_model_requests = [u for u in ps_requests if "/models/" in u and not u.endswith("manifest.json") and not u.endswith("ground_truth.json")]
+                if pre_init_model_requests:
+                    errors.append(f"Paper Signal downloaded model weights before explicit initialization: {pre_init_model_requests[:4]}")
+                init_doc = page.evaluate("() => { const d = window.__paperSignal.state.docs[0]; return { kind: d.kind, textSource: d.textSource, clsSource: d.classification && d.classification.source, model: d.modelResult, fields: Object.fromEntries(Object.entries(d.fields).map(([k, v]) => [k, v.inputValue])), regions: d.sensitiveRegions.map(r => r.type), pages: d.pages.length }; }")
+                if init_doc["kind"] != "native_pdf" or init_doc["textSource"] != "native_text":
+                    errors.append(f"Paper Signal native PDF distinction failed: {init_doc}")
+                if init_doc["clsSource"] != "rules" or init_doc["model"] is not None:
+                    errors.append(f"Paper Signal pre-init classification should be explicit rules fallback: {init_doc}")
+                if init_doc["fields"].get("vendor") != "NORTHWIND PAPER CO." or init_doc["fields"].get("total") != "1350.00" or init_doc["fields"].get("invoice_number") != "INV-2026-0142" or init_doc["fields"].get("po_number") != "PO-2026-0099":
+                    errors.append(f"Paper Signal native PDF extraction unexpected: {init_doc['fields']}")
+                if sorted(init_doc["regions"]) != ["email", "email", "phone", "tax_id"]:
+                    errors.append(f"Paper Signal native PDF redaction detection unexpected: {init_doc['regions']}")
+                if not page.locator("#doc-preview-img").is_visible() or not page.locator("#preview-overlay").is_visible():
+                    errors.append("Paper Signal PDF page preview/overlay not visible")
+
+                # Explicit model initialization (model gate)
+                page.locator("#btn-init-models").click()
+                if not wait_js_condition(page, "() => window.__paperSignal.state.modelReady && window.__paperSignal.state.docs[0].classification.source === 'hybrid-model'", 40):
+                    errors.append(f"Paper Signal local models did not initialize: {page.locator('#model-status').text_content()!r}")
+                model_info = page.evaluate("() => { const i = window.__paperSignal.state.initInfo; return { active: i.backend.active, requested: i.backend.requested, bytes: i.integrity.bytes, verified: i.integrity.verified, totalMs: i.totalMs, charsetSize: i.charsetSize, cls: window.__paperSignal.state.docs[0].classification.modelLabel, source: window.__paperSignal.state.docs[0].classification.source }; }")
+                if model_info["active"] not in ("wasm", "webgpu") or model_info["bytes"] < 33000000 or len(model_info["verified"]) != 7:
+                    errors.append(f"Paper Signal model integrity/backend info unexpected: {model_info}")
+                if "SHA-256" not in (page.locator("#model-status").text_content() or "") or "verified" not in (page.locator("#tel-download").text_content() or ""):
+                    errors.append(f"Paper Signal model status missing integrity evidence: {page.locator('#model-status').text_content()!r}")
+                if not page.locator("#model-runtime-details").is_visible():
+                    errors.append("Paper Signal model runtime/provenance details not visible after init")
+
+                # Native PDF extraction review: approve, edit to trigger conflict, restore, approve all, exports
+                page.locator('[data-approve="vendor"]').click()
+                if not page.evaluate("() => window.__paperSignal.state.docs[0].fields.vendor.approved"):
+                    errors.append("Paper Signal field approve failed")
+                page.locator("#field-subtotal").fill("1300.00")
+                if "total_mismatch" not in (page.locator("#validation-panel").text_content() or ""):
+                    errors.append(f"Paper Signal edited subtotal did not raise total mismatch: {page.locator('#validation-panel').text_content()!r}")
+                if not page.locator('[data-approve="total"]').is_disabled():
+                    errors.append("Paper Signal total approval should be blocked while total mismatch is unresolved")
+                page.locator("#field-subtotal").fill("1250.00")
+                if "matches" not in (page.locator("#validation-panel").text_content() or "") or page.locator('[data-approve="total"]').is_disabled():
+                    errors.append(f"Paper Signal restoring subtotal did not resolve total check: {page.locator('#validation-panel').text_content()!r}")
+                for field_id in ("vendor", "invoice_number", "document_date", "subtotal", "tax", "total", "currency"):
+                    btn = page.locator(f'[data-approve="{field_id}"]')
+                    if not btn.is_disabled() and (btn.text_content() or "").strip() == "Approve":
+                        btn.click()
+                approved_clean = page.evaluate("() => window.__paperSignal.state.docs[0].validation.approvedFields")
+                if "total" not in approved_clean or "vendor" not in approved_clean:
+                    errors.append(f"Paper Signal approval state unexpected: {approved_clean}")
+                with page.expect_download(timeout=15000) as dl_ps_json:
+                    page.locator("#btn-export-json").click()
+                ps_json_path = pathlib.Path(dl_ps_json.value.path())
+                ps_json = json.loads(ps_json_path.read_text(encoding="utf-8"))
+                if ps_json.get("schema") != "wasmtastic.papersignal-extract/v0.1" or ps_json["fields"]["total"]["value"] != "1350.00" or ps_json["fields"]["total"]["approved"] is not True or len(ps_json["document"]["sourceSha256"]) != 64:
+                    errors.append(f"Paper Signal JSON export unexpected: {str(ps_json)[:300]}")
+                if ps_json["classification"]["category"] != "invoice" or ps_json["classification"]["model"] is None or ps_json["classification"]["rules"] is None:
+                    errors.append("Paper Signal JSON export must include both model and rule classification evidence")
+                with page.expect_download(timeout=15000) as dl_ps_csv:
+                    page.locator("#btn-export-csv").click()
+                ps_csv = pathlib.Path(dl_ps_csv.value.path()).read_text(encoding="utf-8")
+                if not ps_csv.startswith("document,vendor,invoice_number,po_number,invoice_date,subtotal,tax,total,currency,amount,") or "NORTHWIND PAPER CO." not in ps_csv or "1350.00" not in ps_csv or ",invoice," not in ps_csv:
+                    errors.append(f"Paper Signal CSV export unexpected: {ps_csv[:240]!r}")
+
+                # Scan OCR, review, manual redaction box, flattened PNG/PDF exports
+                page.locator('[data-corpus-id="sensitive-receipt"]').click()
+                if not wait_js_condition(page, "() => { const d = window.__paperSignal.getDoc('sensitive-receipt'); return Boolean(d && d.status === 'done'); }", 40):
+                    errors.append(f"Paper Signal OCR did not process sensitive-receipt.png: {page.locator('#studio-status').text_content()!r}")
+                sens = page.evaluate("() => { const d = window.__paperSignal.getDoc('sensitive-receipt'); return { kind: d.kind, textSource: d.textSource, cls: d.classification.category, clsSource: d.classification.source, regions: d.sensitiveRegions.map(r => [r.type, r.text]), fields: Object.fromEntries(Object.entries(d.fields).map(([k, v]) => [k, v.inputValue])) }; }")
+                if sens["kind"] != "image" or sens["textSource"] != "ocr" or sens["cls"] != "receipt" or sens["clsSource"] != "hybrid-model":
+                    errors.append(f"Paper Signal scan OCR/classification unexpected: {sens}")
+                if sens["fields"].get("vendor") != "NORTHWIND PAPER CO." or sens["fields"].get("total") != "86.40":
+                    errors.append(f"Paper Signal scan field extraction unexpected: {sens['fields']}")
+                if sorted(t for t, _ in sens["regions"]) != ["card", "email", "iban", "phone", "ssn"]:
+                    errors.append(f"Paper Signal sensitive region types unexpected (nested card/IBAN duplicate must be suppressed): {sens['regions']}")
+                page.locator("#preview-overlay").scroll_into_view_if_needed()
+                ov_box = page.locator("#preview-overlay").bounding_box()
+                if not ov_box or ov_box["width"] < 100:
+                    errors.append(f"Paper Signal preview overlay has no usable box: {ov_box}")
+                else:
+                    page.mouse.move(ov_box["x"] + ov_box["width"] * 0.10, ov_box["y"] + ov_box["height"] * 0.80)
+                    page.mouse.down()
+                    page.mouse.move(ov_box["x"] + ov_box["width"] * 0.42, ov_box["y"] + ov_box["height"] * 0.88, steps=6)
+                    page.mouse.up()
+                    page.wait_for_timeout(150)
+                manual_rects = page.evaluate("() => window.__paperSignal.getDoc('sensitive-receipt').manualRects")
+                if len(manual_rects) != 1 or manual_rects[0]["bbox"]["w"] < 0.1:
+                    errors.append(f"Paper Signal manual redaction drag did not create a rectangle: {manual_rects}")
+                page.locator("#toggle-preview-redaction").check()
+                page.wait_for_timeout(150)
+                dark = page.evaluate("""() => { const c = document.getElementById('preview-overlay'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let black = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 8 && d[i+1] < 8 && d[i+2] < 8 && d[i+3] > 250) black++; return black; }""")
+                if dark < 1000:
+                    errors.append(f"Paper Signal redaction preview did not render solid black boxes: {dark} black pixels")
+                with page.expect_download(timeout=20000) as dl_ps_png:
+                    page.locator("#btn-export-png").click()
+                ps_png_bytes = pathlib.Path(dl_ps_png.value.path()).read_bytes()
+                ps_png_receipt = page.evaluate("() => window.__paperSignal.getDoc('sensitive-receipt').redactionReceipt")
+                if not ps_png_receipt or ps_png_receipt.get("mode") != "png" or ps_png_receipt.get("textLayerRemoved") is not True or ps_png_receipt.get("boxesApplied", 0) < 6:
+                    errors.append(f"Paper Signal PNG redaction receipt unexpected: {ps_png_receipt}")
+                if ps_png_receipt and ps_png_receipt.get("sha256") and hashlib.sha256(ps_png_bytes).hexdigest() != ps_png_receipt["sha256"]:
+                    errors.append("Paper Signal PNG redaction receipt SHA-256 mismatch")
+                png_im = Image.open(io.BytesIO(ps_png_bytes))
+                if png_im.size != (1000, 1400):
+                    errors.append(f"Paper Signal PNG redaction dimensions unexpected: {png_im.size}")
+                if any(k.lower() in ("exif", "text", "comment") for k in png_im.info.keys()) or b"tEXt" in ps_png_bytes or b"eXIf" in ps_png_bytes:
+                    errors.append(f"Paper Signal PNG export retained metadata chunks: {list(png_im.info.keys())}")
+                rgb = png_im.convert("RGB")
+                mb = manual_rects[0]["bbox"] if manual_rects else {"x": 0.1, "y": 0.8, "w": 0.3, "h": 0.08}
+                px = rgb.getpixel((int((mb["x"] + mb["w"] / 2) * png_im.size[0]), int((mb["y"] + mb["h"] / 2) * png_im.size[1])))
+                card_regions = page.evaluate("() => window.__paperSignal.state.currentDocId ? window.__paperSignal.getDoc('sensitive-receipt').sensitiveRegions : []")
+                card_region = next((r for r in card_regions if r["type"] == "card"), None)
+                if px[0] > 12 or px[1] > 12 or px[2] > 12:
+                    errors.append(f"Paper Signal manual redaction area is not black in flattened PNG: {px}")
+                if card_region:
+                    cb = card_region["bbox"]
+                    cpx = rgb.getpixel((int((cb["x"] + cb["w"] / 2) * png_im.size[0]), int((cb["y"] + cb["h"] / 2) * png_im.size[1])))
+                    if cpx[0] > 12 or cpx[1] > 12 or cpx[2] > 12:
+                        errors.append(f"Paper Signal detected card area is not black in flattened PNG: {cpx}")
+                with page.expect_download(timeout=20000) as dl_ps_pdf:
+                    page.locator("#btn-export-pdf").click()
+                ps_pdf_bytes = pathlib.Path(dl_ps_pdf.value.path()).read_bytes()
+                ps_pdf_receipt = page.evaluate("() => window.__paperSignal.getDoc('sensitive-receipt').redactionReceipt")
+                if not ps_pdf_receipt or ps_pdf_receipt.get("mode") != "pdf" or ps_pdf_receipt.get("textLayerRemoved") is not True or ps_pdf_receipt.get("metadataRemoved") is not True:
+                    errors.append(f"Paper Signal PDF redaction receipt unexpected: {ps_pdf_receipt}")
+                if not ps_pdf_bytes.startswith(b"%PDF-1.4") or b"/Subtype /Image" not in ps_pdf_bytes or b"/Font" in ps_pdf_bytes or b"/Info" in ps_pdf_bytes or b"/Metadata" in ps_pdf_bytes or b"%%EOF" not in ps_pdf_bytes:
+                    errors.append("Paper Signal flattened PDF bytes failed image-only/no-text/no-metadata inspection")
+                if ps_pdf_receipt and hashlib.sha256(ps_pdf_bytes).hexdigest() != ps_pdf_receipt.get("sha256"):
+                    errors.append("Paper Signal PDF redaction receipt SHA-256 mismatch")
+                vpdf = ps_pdf_receipt.get("verify", {}) if ps_pdf_receipt else {}
+                if not all(vpdf.get(k) is True for k in ("noFonts", "noTextOperators", "noAnnotations", "noInfo", "noMetadata", "noXmp", "noJavaScript", "imageOnlyPages")):
+                    errors.append(f"Paper Signal flattened PDF verification flags unexpected: {vpdf}")
+                report["paperSignalRedaction"] = {"mode": ps_pdf_receipt.get("mode") if ps_pdf_receipt else None, "bytes": len(ps_pdf_bytes), "boxes": ps_pdf_receipt.get("boxesApplied") if ps_pdf_receipt else None, "verify": vpdf}
+
+                # Conflicts and missing values never invented
+                page.locator('[data-corpus-id="conflicting-totals-invoice"]').click()
+                if not wait_js_condition(page, "() => { const d = window.__paperSignal.getDoc('conflicting-totals-invoice'); return Boolean(d && d.status === 'done'); }", 40):
+                    errors.append("Paper Signal conflicting-totals-invoice did not process")
+                conf_doc = page.evaluate("() => { const d = window.__paperSignal.getDoc('conflicting-totals-invoice'); return { conflicts: d.validation.conflicts.map(c => c.code), fields: Object.fromEntries(Object.entries(d.fields).map(([k, v]) => [k, v.inputValue])), blocked: ['subtotal', 'tax', 'total'].map(id => document.querySelector(`[data-approve='${id}']`).disabled), cls: d.classification.category }; }")
+                if "total_mismatch" not in conf_doc["conflicts"] or not all(conf_doc["blocked"]) or conf_doc["fields"].get("total") != "250.00":
+                    errors.append(f"Paper Signal conflict detection/blocking unexpected: {conf_doc}")
+                page.locator("#field-total").fill("220.00")
+                if "total_mismatch" in (page.locator("#validation-panel").text_content() or "") or page.locator('[data-approve="total"]').is_disabled():
+                    errors.append("Paper Signal manual total correction did not resolve conflict")
+                page.locator('[data-approve="total"]').click()
+                if not page.evaluate("() => window.__paperSignal.getDoc('conflicting-totals-invoice').fields.total.approved"):
+                    errors.append("Paper Signal corrected total could not be approved")
+                page.locator('[data-corpus-id="missing-fields-invoice"]').click()
+                if not wait_js_condition(page, "() => { const d = window.__paperSignal.getDoc('missing-fields-invoice'); return Boolean(d && d.status === 'done'); }", 40):
+                    errors.append("Paper Signal missing-fields-invoice did not process")
+                missing_doc = page.evaluate("() => { const d = window.__paperSignal.getDoc('missing-fields-invoice'); return { missing: d.validation.missingFields, fields: Object.fromEntries(Object.entries(d.fields).map(([k, v]) => [k, v.inputValue])), blocked: ['subtotal', 'tax', 'total'].map(id => document.querySelector(`[data-approve='${id}']`).disabled), cls: d.classification.category, uncertain: d.classification.uncertain }; }")
+                if not all(f in missing_doc["missing"] for f in ("subtotal", "tax", "total")) or missing_doc["fields"].get("subtotal") != "" or missing_doc["fields"].get("total") != "" or not all(missing_doc["blocked"]) or missing_doc["cls"] != "invoice" or missing_doc["uncertain"] is not True:
+                    errors.append(f"Paper Signal missing-field behavior unexpected: {missing_doc}")
+
+                # Manual rotation restores the rotated synthetic scan
+                page.locator('[data-corpus-id="rotated-invoice"]').click()
+                if not wait_js_condition(page, "() => { const d = window.__paperSignal.getDoc('rotated-invoice'); return Boolean(d && d.rotationCw === 0 && d.status === 'done'); }", 40):
+                    errors.append("Paper Signal rotated-invoice unrotated state did not complete")
+                if page.evaluate("() => window.__paperSignal.getDoc('rotated-invoice').lines.length") != 0:
+                    errors.append("Paper Signal rotated-invoice unexpectedly produced text without rotation")
+                page.locator("#btn-rotate-cw").click()
+                if not wait_js_condition(page, "() => { const d = window.__paperSignal.getDoc('rotated-invoice'); return Boolean(d && d.rotationCw === 90 && d.status === 'done' && d.lines.length > 0); }", 40):
+                    errors.append(f"Paper Signal rotate CW 90° did not restore rotated-invoice: {page.locator('#studio-status').textContent()!r}")
+                rot_fields = page.evaluate("() => Object.fromEntries(Object.entries(window.__paperSignal.getDoc('rotated-invoice').fields).map(([k, v]) => [k, v.inputValue]))")
+                if rot_fields.get("invoice_number") != "INV-2026-0204" or rot_fields.get("total") != "950.40" or page.evaluate("() => window.__paperSignal.getDoc('rotated-invoice').classification.category") != "invoice":
+                    errors.append(f"Paper Signal rotated scan extraction unexpected: {rot_fields}")
+
+                # Declarative recipe validation, apply, replay, export/import
+                original_recipe_text = page.locator("#recipe-json").input_value()
+                invalid_recipe = json.loads(original_recipe_text)
+                invalid_recipe["fields"][0]["patterns"] = [{"regex": "(a+)+b", "flags": "i", "group": 1}]
+                page.locator("#recipe-json").fill(json.dumps(invalid_recipe))
+                page.locator("#btn-validate-recipe").click()
+                page.wait_for_timeout(200)
+                if "Recipe rejected" not in (page.locator("#recipe-status").text_content() or "") or page.locator("#recipe-json").input_value() != json.dumps(invalid_recipe):
+                    errors.append(f"Paper Signal invalid recipe was not rejected cleanly: {page.locator('#recipe-status').text_content()!r}")
+                if page.evaluate("() => window.__paperSignal.state.recipe.id") != "default-document-workflow":
+                    errors.append("Paper Signal invalid recipe changed active recipe")
+                good_recipe = json.loads(original_recipe_text)
+                good_recipe["validation"]["totalTolerance"] = 0.02
+                page.locator("#recipe-json").fill(json.dumps(good_recipe))
+                page.locator("#btn-validate-recipe").click()
+                if not wait_js_condition(page, "() => window.__paperSignal.state.recipe.validation.totalTolerance === 0.02 && (document.getElementById('recipe-status').textContent || '').includes('Applied recipe')", 8):
+                    errors.append(f"Paper Signal valid recipe apply failed: {page.locator('#recipe-status').text_content()!r}")
+                if page.evaluate("() => window.__paperSignal.getDoc('clean-invoice').fields.vendor.approved"):
+                    errors.append("Paper Signal recipe apply did not reset field approvals for re-extraction")
+                page.locator("#btn-replay-recipe").click()
+                if not wait_js_condition(page, "() => (document.getElementById('recipe-status').textContent || '').includes('Replayed recipe')", 8):
+                    errors.append(f"Paper Signal deterministic replay status missing: {page.locator('#recipe-status').text_content()!r}")
+                with page.expect_download(timeout=10000) as dl_ps_recipe:
+                    page.locator("#btn-export-recipe").click()
+                ps_recipe_path = pathlib.Path(dl_ps_recipe.value.path())
+                ps_recipe_export = json.loads(ps_recipe_path.read_text(encoding="utf-8"))
+                if ps_recipe_export.get("schema") != "wasmtastic.papersignal-recipe/v0.1" or ps_recipe_export["validation"]["totalTolerance"] != 0.02:
+                    errors.append(f"Paper Signal recipe export unexpected: {str(ps_recipe_export)[:200]}")
+                page.locator("#btn-reset-recipe").click()
+                if not wait_js_condition(page, "() => window.__paperSignal.state.recipe.validation.totalTolerance === 0.01", 8):
+                    errors.append("Paper Signal recipe reset failed")
+                page.locator("#recipe-import").set_input_files(str(ps_recipe_path))
+                if not wait_js_condition(page, "() => window.__paperSignal.state.recipe.validation.totalTolerance === 0.02", 8):
+                    errors.append("Paper Signal recipe file import round-trip failed")
+                page.locator("#btn-reset-recipe").click()
+                wait_js_condition(page, "() => window.__paperSignal.state.recipe.validation.totalTolerance === 0.01", 8)
+
+                # Load all 11 synthetic corpus documents, then evaluate with ground truth
+                page.locator("#btn-load-corpus").click()
+                if not wait_js_condition(page, "() => window.__paperSignal.state.docs.length === 11 && window.__paperSignal.state.docs.every(d => d.status === 'done' || d.status === 'error')", 90):
+                    errors.append(f"Paper Signal did not process all 11 synthetic documents: {page.evaluate('() => window.__paperSignal.state.docs.map(d => [d.id, d.status, d.error])')}")
+                ps_docs = page.evaluate("() => window.__paperSignal.state.docs.map(d => ({ id: d.id, status: d.status, kind: d.kind, src: d.textSource, lines: d.lines.length, rot: d.rotationCw, error: d.error }))")
+                if any(d["status"] != "done" for d in ps_docs) or len(ps_docs) != 11:
+                    errors.append(f"Paper Signal corpus processing errors: {ps_docs}")
+                page.locator("#btn-run-benchmark").click()
+                if not wait_js_condition(page, "() => Boolean(window.__paperSignal.state.benchmark) && !window.__paperSignal.state.benchmarkRunning", 90):
+                    errors.append(f"Paper Signal synthetic benchmark did not complete: {page.locator('#benchmark-status').text_content()!r}")
+                bench = page.evaluate("() => window.__paperSignal.state.benchmark")
+                bench_status = page.locator("#benchmark-status").text_content() or ""
+                if "Synthetic corpus only" not in bench_status or "undefined" in bench_status.lower():
+                    errors.append(f"Paper Signal benchmark status unexpected: {bench_status!r}")
+                if not bench or bench["documents"] != 11 or bench["evaluation"]["docsEvaluated"] != 11:
+                    errors.append(f"Paper Signal benchmark evaluation count unexpected: {bench and bench.get('documents')}")
+                else:
+                    ev = bench["evaluation"]
+                    if ev["fields"]["accuracyPct"] < 95 or ev["classification"]["rulesPct"] < 90 or ev["classification"]["finalPct"] < 90 or ev["redaction"]["recallPct"] < 90:
+                        errors.append(f"Paper Signal synthetic benchmark metrics unexpectedly low: {ev['fields']} {ev['classification']} {ev['redaction']}")
+                    if ev["classification"]["modelTop1Pct"] >= 100 or ev["classification"]["uncertainCount"] < 1:
+                        errors.append(f"Paper Signal benchmark must report model mistakes/uncertainty honestly: {ev['classification']}")
+                    if ev["ocr"]["meanCer"] is None or ev["ocr"]["meanCer"] > 10:
+                        errors.append(f"Paper Signal OCR CER unexpected: {ev['ocr']}")
+                    report["paperSignalBenchmark"] = {
+                        "documents": bench["documents"],
+                        "backend": bench["backend"],
+                        "meanCerPct": ev["ocr"]["meanCer"],
+                        "meanWerPct": ev["ocr"]["meanWer"],
+                        "fieldAccuracyPct": ev["fields"]["accuracyPct"],
+                        "modelTop1Pct": ev["classification"]["modelTop1Pct"],
+                        "modelThresholdedPct": ev["classification"]["modelThresholdedPct"],
+                        "rulesPct": ev["classification"]["rulesPct"],
+                        "finalPct": ev["classification"]["finalPct"],
+                        "uncertain": ev["classification"]["uncertainCount"],
+                        "redactionRecallPct": ev["redaction"]["recallPct"],
+                        "redactionPrecisionPct": ev["redaction"]["precisionPct"],
+                        "meanOcrMs": bench["meanOcrMs"],
+                    }
+                bench_text = page.locator("#benchmark-summary").text_content() or ""
+                for token in ("mean CER", "mean WER", "field accuracy", "model top-1", "model thresholded", "rules", "hybrid final", "redaction recall / precision", "Synthetic corpus only", "oracle"):
+                    if token not in bench_text:
+                        errors.append(f"Paper Signal benchmark summary missing {token!r}")
+                if page.locator("#benchmark-table tr").count() != 11:
+                    errors.append(f"Paper Signal benchmark table expected 11 result rows, got {page.locator('#benchmark-table tr').count()}")
+                page.locator("#btn-compare-backends").click()
+                if not wait_js_condition(page, "() => Boolean(window.__paperSignal.state.compare) && !window.__paperSignal.state.compareRunning", 60):
+                    errors.append(f"Paper Signal backend comparison did not finish: {page.locator('#benchmark-status').text_content()!r}")
+                compare = page.evaluate("() => window.__paperSignal.state.compare")
+                if not compare or compare.get("schema") != "wasmtastic.papersignal-backend-compare/v0.1" or "conclusion" not in compare:
+                    errors.append(f"Paper Signal backend comparison receipt unexpected: {compare}")
+                if compare and compare["webgpu"]["active"] == "webgpu" and compare["wasm"]["active"] != "wasm":
+                    errors.append(f"Paper Signal WASM-forced comparison did not stay on WASM: {compare}")
+                if "WebGPU" not in (page.locator("#compare-result").text_content() or ""):
+                    errors.append("Paper Signal backend comparison result missing WebGPU disclosure")
+                with page.expect_download(timeout=15000) as dl_ps_bench:
+                    page.locator("#btn-export-benchmark").click()
+                ps_bench_receipt = json.loads(pathlib.Path(dl_ps_bench.value.path()).read_text(encoding="utf-8"))
+                if ps_bench_receipt.get("schema") != "wasmtastic.papersignal-benchmark/v0.1" or not ps_bench_receipt.get("limitation") or not ps_bench_receipt.get("oracleOrientationNote") or ps_bench_receipt.get("backendComparison", {}).get("schema") != "wasmtastic.papersignal-backend-compare/v0.1":
+                    errors.append("Paper Signal benchmark receipt missing version/limitations/comparison evidence")
+
+                # Optional AI recipe drafting (intercepted BYOK, strict schema, no document content, review gate)
+                if page.locator(".ps-ai-config").get_attribute("open") is None:
+                    page.locator(".ps-ai-config summary").click()
+                page.locator("#ps-ai-config #key-input").fill("sk-or-v1-" + "paperstest0000")
+                page.locator("#ps-ai-config #save-btn").click()
+                page.wait_for_timeout(180)
+                if "0000" not in (page.locator("#ps-ai-config #fp").text_content() or ""):
+                    errors.append("Paper Signal AI session key was not saved")
+                if page.locator("#ai-include-recipe").is_checked():
+                    errors.append("Paper Signal AI include-current-recipe option should default off")
+                page.locator("#ai-request").fill("Build a receipt workflow that also captures tip amounts and redacts loyalty numbers.")
+                openrouter_bodies.clear()
+                page.locator("#btn-ai-generate").click()
+                if not wait_js_condition(page, "() => document.getElementById('btn-ai-apply').disabled === false", 20):
+                    errors.append(f"Paper Signal AI recipe candidate not ready: {page.locator('#ai-status').text_content()!r}")
+                ai_out_text = page.locator("#ai-output").text_content() or ""
+                if not page.locator("#ai-output").is_visible() or "AI receipt workflow draft" not in ai_out_text:
+                    errors.append("Paper Signal AI recipe candidate output missing")
+                if not openrouter_bodies:
+                    errors.append("Paper Signal AI generation did not send an OpenRouter request")
+                else:
+                    sent_ps = openrouter_bodies[-1]
+                    raw_ps = json.dumps(sent_ps)
+                    rf_ps = sent_ps.get("response_format", {})
+                    if rf_ps.get("type") != "json_schema" or rf_ps.get("json_schema", {}).get("name") != "papersignal_recipe_candidate":
+                        errors.append(f"Paper Signal AI request missing strict papersignal_recipe_candidate schema: {rf_ps.get('type')}")
+                    sent_user_ps = " ".join(str(m.get("content", "")) for m in sent_ps.get("messages", []) if m.get("role") == "user")
+                    for leaked in ("NORTHWIND", "HARBOR HARDWARE", "INV-2026", "billing@", "R-99001", "1250.00", "sk-or-v1", "paperstest0000", "default-document-workflow"):
+                        if leaked in sent_user_ps or leaked in raw_ps:
+                            errors.append(f"Paper Signal AI request leaked document/credential/recipe token {leaked!r}")
+                    if "tip" not in sent_user_ps or "loyalty" not in sent_user_ps:
+                        errors.append("Paper Signal AI prompt missing user workflow request terms")
+                if page.evaluate("() => window.__paperSignal.state.recipe.id") != "default-document-workflow":
+                    errors.append("Paper Signal AI recipe was applied before explicit Apply click")
+                page.locator("#btn-ai-apply").click()
+                if not wait_js_condition(page, "() => window.__paperSignal.state.recipe.id === 'ai-receipt-workflow' && Boolean(window.__paperSignal.getDoc('clean-invoice').fields.tip)", 10):
+                    errors.append(f"Paper Signal AI recipe apply failed: {page.locator('#ai-status').text_content()!r}")
+                ai_recipe_state = page.evaluate("() => ({ id: window.__paperSignal.state.recipe.id, tip: Boolean(window.__paperSignal.getDoc('clean-invoice').fields.tip), patterns: window.__paperSignal.state.recipe.redaction.patterns.map(p => p.id), tolerance: window.__paperSignal.state.recipe.validation.totalTolerance, status: document.getElementById('ai-status').textContent })")
+                if "loyalty" not in ai_recipe_state["patterns"] or ai_recipe_state["tolerance"] != 0.02 or "explicit review" not in ai_recipe_state["status"].lower():
+                    errors.append(f"Paper Signal AI recipe state unexpected: {ai_recipe_state}")
+                report["paperSignalAi"] = {"candidate": "AI receipt workflow draft", "applied": True, "fieldCount": page.evaluate("() => window.__paperSignal.state.recipe.fields.length"), "redactionPatterns": len(ai_recipe_state["patterns"])}
+
+                # Responsive / accessibility on the populated WT-006 page
+                if page.locator("h1").count() != 1:
+                    errors.append(f"Paper Signal expected 1 <h1>, got {page.locator('h1').count()}")
+                ps_skips = page.evaluate("""() => {
+                  const hs = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).map(h => Number(h.tagName[1]));
+                  const skipped = [];
+                  for (let i = 1; i < hs.length; i++) if (hs[i] > hs[i-1] + 1) skipped.push(`h${hs[i-1]}->h${hs[i]}`);
+                  return skipped;
+                }""")
+                if ps_skips:
+                    errors.append(f"Paper Signal skipped heading levels: {ps_skips}")
+                ps_contrast = page.evaluate(CONTRAST_JS)
+                report["paperSignalContrastChecked"] = ps_contrast["checked"]
+                if ps_contrast["failures"]:
+                    errors.append(f"Paper Signal contrast failures: {ps_contrast['failures'][:8]}")
+                ps_overflows: dict[str, int] = {}
+                for w, h in VIEWPORTS:
+                    page.set_viewport_size({"width": w, "height": h})
+                    page.wait_for_timeout(150)
+                    diff = int(page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"))
+                    ps_overflows[f"{w}x{h}"] = diff
+                    if diff > 1:
+                        errors.append(f"Paper Signal horizontal overflow at {w}x{h}: {diff}px")
+                    if w == 390:
+                        ps_bad_targets = page.evaluate("""() => {
+                          const bad = [];
+                          for (const el of document.querySelectorAll('button, input:not([type="hidden"]), select, textarea')) {
+                            if (el.type === 'checkbox' || el.type === 'radio') continue;
+                            const r = el.getBoundingClientRect();
+                            const cs = getComputedStyle(el);
+                            if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || cs.display === 'none') continue;
+                            if (r.height < 43.5) bad.push({ tag: el.tagName, id: el.id, type: el.type, text: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(r.height * 10) / 10 });
+                          }
+                          return bad;
+                        }""")
+                        if ps_bad_targets:
+                            errors.append(f"Paper Signal mobile targets < 44px: {ps_bad_targets[:8]}")
+                report["paperSignalOverflowPx"] = ps_overflows
+                page.set_viewport_size({"width": 1440, "height": 900})
+
+                # Malformed / unsupported / oversized upload boundaries and bounded queue
+                page.locator("#btn-clear-queue").click()
+                page.wait_for_timeout(150)
+                page.locator("#doc-upload").set_input_files([
+                    {"name": "broken.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4 broken garbage"},
+                    {"name": "corrupt.png", "mimeType": "image/png", "buffer": b"not an image"},
+                    {"name": "notes.txt", "mimeType": "text/plain", "buffer": b"hello"},
+                    {"name": "huge.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4\n" + b"0" * (15 * 1024 * 1024 + 32)},
+                ])
+                if not wait_js_condition(page, "() => window.__paperSignal.state.docs.length === 2 && window.__paperSignal.state.docs.every(d => d.status === 'error')", 20):
+                    errors.append(f"Paper Signal malformed upload boundaries unexpected: {page.evaluate('() => window.__paperSignal.state.docs.map(d => [d.name, d.status, d.error])')}")
+                intake_text = page.locator("#intake-status").text_content() or ""
+                for token in ("unsupported type", "exceeds the 15 MiB"):
+                    if token not in intake_text:
+                        errors.append(f"Paper Signal upload boundary status missing {token!r}: {intake_text[:220]!r}")
+                upload_errors = page.evaluate("() => window.__paperSignal.state.docs.map(d => ({ name: d.name, status: d.status, error: d.error }))")
+                if not any("Invalid PDF" in (d["error"] or "") for d in upload_errors) or not any("decode" in (d["error"] or "").lower() for d in upload_errors):
+                    errors.append(f"Paper Signal malformed file errors not explicit: {upload_errors}")
+                page.locator("#btn-clear-queue").click()
+                page.wait_for_timeout(120)
+                ps_pdf_buf = pathlib.Path(ROOT / "experiments" / "papersignal" / "corpus" / "clean-invoice.pdf").read_bytes()
+                batch_files = [{"name": f"batch-{i:02d}.pdf", "mimeType": "application/pdf", "buffer": ps_pdf_buf} for i in range(1, 14)]
+                page.locator("#doc-upload").set_input_files(batch_files)
+                if not wait_js_condition(page, "() => window.__paperSignal.state.docs.length === 12", 20):
+                    errors.append(f"Paper Signal bounded queue did not cap at 12 documents: {page.evaluate('() => window.__paperSignal.state.docs.length')}")
+                if "queue limit is 12" not in (page.locator("#intake-status").text_content() or ""):
+                    errors.append(f"Paper Signal queue-limit rejection message missing: {page.locator('#intake-status').text_content()!r}")
+                wait_js_condition(page, "() => window.__paperSignal.state.docs.every(d => d.status === 'done' || d.status === 'error')", 25)
+                ps_external = [u for u in ps_outbound if "openrouter.ai" not in u]
+                if ps_external:
+                    errors.append(f"Paper Signal leaked external requests: {ps_external}")
+                report["paperSignalExternalRequests"] = ps_external
+                report["paperSignalDocumentBoundaries"] = {"malformedErrors": len(upload_errors), "queueCap": 12, "rejectedOverLimit": 1}
+
             except Exception as exc:
                 errors.append(f"Browser verification exception: {type(exc).__name__}: {exc}")
                 try:

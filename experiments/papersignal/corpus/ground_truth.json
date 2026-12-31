@@ -1,0 +1,394 @@
+{
+  "schema": "wasmtastic.papersignal-corpus/v0.1",
+  "synthetic": true,
+  "note": "100% synthetic corpus. Emails use .example domains, phone numbers are 555 test ranges, payment card 4111... is a public test number, and all names are fictional.",
+  "documents": [
+    {
+      "id": "clean-invoice",
+      "file": "clean-invoice.pdf",
+      "thumbnail": "thumbs/clean-invoice.png",
+      "format": "pdf",
+      "kind": "native_pdf",
+      "category": "invoice",
+      "quality": "clean",
+      "rotationFixCw": 0,
+      "fields": {
+        "vendor": "NORTHWIND PAPER CO.",
+        "invoice_number": "INV-2026-0142",
+        "po_number": "PO-2026-0099",
+        "document_date": "2026-03-14",
+        "subtotal": "1250.00",
+        "tax": "100.00",
+        "total": "1350.00",
+        "currency": "USD"
+      },
+      "sensitive": [
+        {
+          "type": "email",
+          "value": "billing@northwind-paper.example"
+        },
+        {
+          "type": "phone",
+          "value": "(555) 010-0142"
+        },
+        {
+          "type": "tax_id",
+          "value": "12-3456789"
+        },
+        {
+          "type": "email",
+          "value": "accounts@northwind-paper.example"
+        }
+      ],
+      "conflicts": [],
+      "missingFields": [],
+      "notes": "Native PDF text layer; no OCR model needed for text extraction.",
+      "ocrText": "NORTHWIND PAPER CO.\n42 Foundry Lane, Portland, OR 97205\nbilling@northwind-paper.example  |  (555) 010-0142\n\nINVOICE\nInvoice No: INV-2026-0142\nInvoice Date: 2026-03-14\nPurchase Order: PO-2026-0099\nBill To: Cascade Coffee Roasters\n\nKraft mailers 10x13       20 x 25.00       500.00\nRecycled cups 12oz        50 x 15.00       750.00\n\nSubtotal: 1250.00\nTax: 100.00\nTotal: 1350.00\nCurrency: USD\n\nRemit to: accounts@northwind-paper.example\nTax ID: 12-3456789",
+      "lineCount": 16
+    },
+    {
+      "id": "clean-receipt",
+      "file": "clean-receipt.png",
+      "thumbnail": "thumbs/clean-receipt.png",
+      "format": "png",
+      "kind": "image",
+      "category": "receipt",
+      "quality": "clean",
+      "rotationFixCw": 0,
+      "fields": {
+        "vendor": "HARBOR HARDWARE",
+        "invoice_number": "R-88421",
+        "po_number": null,
+        "document_date": "2026-03-18",
+        "subtotal": "63.00",
+        "tax": "5.04",
+        "total": "68.04",
+        "currency": "USD"
+      },
+      "sensitive": [
+        {
+          "type": "email",
+          "value": "store@harbor-hardware.example"
+        },
+        {
+          "type": "card",
+          "value": "4111 1111 1111 1111"
+        }
+      ],
+      "conflicts": [],
+      "missingFields": [],
+      "notes": "Clean PNG scan with synthetic payment card test number.",
+      "ocrText": "HARBOR HARDWARE\n128 Dockside Ave, Bellingham, WA\nstore@harbor-hardware.example\n\nRECEIPT\nReceipt No: R-88421\nDate: 2026-03-18\nCashier: Dana\n\nGarden hose 25ft      2 x 18.50      37.00\nBrass fittings        4 x 6.50       26.00\n\nSubtotal: 63.00\nTax: 5.04\nTotal: 68.04\nCurrency: USD\nPaid with card 4111 1111 1111 1111",
+      "lineCount": 14
+    },
+    {
+      "id": "purchase-order",
+      "file": "purchase-order.pdf",
+      "thumbnail": "thumbs/purchase-order.png",
+      "format": "pdf",
+      "kind": "native_pdf",
+      "category": "purchase_order",
+      "quality": "clean",
+      "rotationFixCw": 0,
+      "fields": {
+        "vendor": "CEDAR & LOOM SUPPLY",
+        "invoice_number": null,
+        "po_number": "PO-2026-0087",
+        "document_date": "2026-03-21",
+        "subtotal": "720.00",
+        "tax": "57.60",
+        "total": "777.60",
+        "currency": "USD"
+      },
+      "sensitive": [
+        {
+          "type": "email",
+          "value": "orders@cedar-loom.example"
+        },
+        {
+          "type": "email",
+          "value": "orders@cedar-loom.example"
+        }
+      ],
+      "conflicts": [],
+      "missingFields": [],
+      "notes": "Native PDF purchase order; no invoice number should be invented.",
+      "ocrText": "CEDAR & LOOM SUPPLY\n77 Weaver Road, Asheville, NC\norders@cedar-loom.example\n\nPURCHASE ORDER\nPO Number: PO-2026-0087\nOrder Date: 2026-03-21\nShip To: Willow Creek Interiors\n\nLinen fabric roll        12 x 45.00       540.00\nOak dowels               40 x 4.50        180.00\n\nSubtotal: 720.00\nTax: 57.60\nTotal: 777.60\nCurrency: USD\n\nContact: orders@cedar-loom.example",
+      "lineCount": 14
+    },
+    {
+      "id": "scanned-purchase-order",
+      "file": "scanned-purchase-order.pdf",
+      "thumbnail": "thumbs/scanned-purchase-order.png",
+      "format": "pdf",
+      "kind": "scanned_pdf",
+      "category": "purchase_order",
+      "quality": "clean-scan",
+      "rotationFixCw": 0,
+      "fields": {
+        "vendor": "SUMMIT OFFICE DEPOT",
+        "invoice_number": null,
+        "po_number": "PO-2026-0104",
+        "document_date": "2026-04-02",
+        "subtotal": "310.00",
+        "tax": "24.80",
+        "total": "334.80",
+        "currency": "USD"
+      },
+      "sensitive": [
+        {
+          "type": "email",
+          "value": "purchasing@summit-office.example"
+        },
+        {
+          "type": "phone",
+          "value": "555-010-7788"
+        }
+      ],
+      "conflicts": [],
+      "missingFields": [],
+      "notes": "Image-only PDF: must be rendered and OCR'd; textContent is empty.",
+      "ocrText": "SUMMIT OFFICE DEPOT\nPURCHASE ORDER\nPO Number: PO-2026-0104\nOrder Date: 2026-04-02\n\nErgonomic chairs       4 x 62.50       250.00\nDesk lamps             10 x 6.00        60.00\n\nSubtotal: 310.00\nTax: 24.80\nTotal: 334.80\nCurrency: USD\n\nEmail: purchasing@summit-office.example\nPhone: 555-010-7788",
+      "lineCount": 12
+    },
+    {
+      "id": "low-quality-receipt",
+      "file": "low-quality-receipt.webp",
+      "thumbnail": "thumbs/low-quality-receipt.png",
+      "format": "webp",
+      "kind": "image",
+      "category": "receipt",
+      "quality": "low-quality",
+      "rotationFixCw": 0,
+      "fields": {
+        "vendor": "BLUEBIRD BOOKS",
+        "invoice_number": "R-55207",
+        "po_number": null,
+        "document_date": "2026-04-05",
+        "subtotal": "42.00",
+        "tax": "3.36",
+        "total": "45.36",
+        "currency": "USD"
+      },
+      "sensitive": [
+        {
+          "type": "email",
+          "value": "hello@bluebird-books.example"
+        }
+      ],
+      "conflicts": [],
+      "missingFields": [],
+      "notes": "Low-quality WebP scan: grayscale, blurred, noisy with faint toner streaks.",
+      "ocrText": "BLUEBIRD BOOKS\nRECEIPT\nReceipt No: R-55207\nDate: 2026-04-05\n\nNotebook set           1 x 24.00      24.00\nFountain pen           1 x 18.00      18.00\n\nSubtotal: 42.00\nTax: 3.36\nTotal: 45.36\nCurrency: USD\nEmail: hello@bluebird-books.example",
+      "lineCount": 11
+    },
+    {
+      "id": "rotated-invoice",
+      "file": "rotated-invoice.jpg",
+      "thumbnail": "thumbs/rotated-invoice.png",
+      "format": "jpg",
+      "kind": "image",
+      "category": "invoice",
+      "quality": "rotated",
+      "rotationFixCw": 90,
+      "fields": {
+        "vendor": "ORCHARD TIN WORKS",
+        "invoice_number": "INV-2026-0204",
+        "po_number": null,
+        "document_date": "2026-04-09",
+        "subtotal": "880.00",
+        "tax": "70.40",
+        "total": "950.40",
+        "currency": "USD"
+      },
+      "sensitive": [
+        {
+          "type": "email",
+          "value": "billing@orchard-tin.example"
+        }
+      ],
+      "conflicts": [],
+      "missingFields": [],
+      "notes": "Scanned invoice rotated 90 degrees counter-clockwise; needs a 90\u00b0 clockwise rotation correction (or recognized poorly until rotated).",
+      "ocrText": "ORCHARD TIN WORKS\nINVOICE\nInvoice No: INV-2026-0204\nInvoice Date: 2026-04-09\n\nTin canister set       40 x 22.00     880.00\n\nSubtotal: 880.00\nTax: 70.40\nTotal: 950.40\nCurrency: USD\n\nEmail: billing@orchard-tin.example",
+      "lineCount": 10
+    },
+    {
+      "id": "ambiguous-statement",
+      "file": "ambiguous-statement.pdf",
+      "thumbnail": "thumbs/ambiguous-statement.png",
+      "format": "pdf",
+      "kind": "native_pdf",
+      "category": "statement",
+      "quality": "ambiguous",
+      "rotationFixCw": 0,
+      "fields": {
+        "vendor": "ASTER OFFICE SERVICES",
+        "invoice_number": null,
+        "po_number": null,
+        "document_date": "2026-04-30",
+        "subtotal": "500.00",
+        "tax": "0.00",
+        "total": "500.00",
+        "currency": "USD"
+      },
+      "sensitive": [
+        {
+          "type": "email",
+          "value": "accounts@aster-office.example"
+        }
+      ],
+      "conflicts": [],
+      "missingFields": [],
+      "notes": "Ambiguous statement layout mentioning an invoice reference and totals; uncertainty should be reported honestly.",
+      "ocrText": "ASTER OFFICE SERVICES\nMONTHLY ACCOUNT STATEMENT\nStatement No: ST-2026-0412\nStatement Date: 2026-04-30\nCustomer: Juniper Design Studio\nInvoice reference: INV-2026-0412\nOpening balance: 500.00\nPayments: 0.00\nClosing balance: 500.00\nSubtotal: 500.00\nTax: 0.00\nTotal: 500.00\nCurrency: USD\nBilling: accounts@aster-office.example",
+      "lineCount": 14
+    },
+    {
+      "id": "missing-fields-invoice",
+      "file": "missing-fields-invoice.png",
+      "thumbnail": "thumbs/missing-fields-invoice.png",
+      "format": "png",
+      "kind": "image",
+      "category": "invoice",
+      "quality": "clean",
+      "rotationFixCw": 0,
+      "fields": {
+        "vendor": "JUNIPER PRINT HOUSE",
+        "invoice_number": "INV-2026-0240",
+        "po_number": null,
+        "document_date": "2026-05-03",
+        "subtotal": null,
+        "tax": null,
+        "total": null,
+        "currency": "USD"
+      },
+      "sensitive": [
+        {
+          "type": "email",
+          "value": "hello@juniper-print.example"
+        }
+      ],
+      "conflicts": [],
+      "missingFields": [
+        "subtotal",
+        "tax",
+        "total"
+      ],
+      "notes": "Invoice with no subtotal, tax or total line: fields must stay missing, never invented.",
+      "ocrText": "JUNIPER PRINT HOUSE\nINVOICE\nInvoice No: INV-2026-0240\nDate: 2026-05-03\n\nLetterpress cards       300.00\nDesign retainer         150.00\n\nCurrency: USD\nEmail: hello@juniper-print.example",
+      "lineCount": 8
+    },
+    {
+      "id": "conflicting-totals-invoice",
+      "file": "conflicting-totals-invoice.png",
+      "thumbnail": "thumbs/conflicting-totals-invoice.png",
+      "format": "png",
+      "kind": "image",
+      "category": "invoice",
+      "quality": "ambiguous",
+      "rotationFixCw": 0,
+      "fields": {
+        "vendor": "HARBOR HARDWARE",
+        "invoice_number": "INV-2026-0255",
+        "po_number": null,
+        "document_date": "2026-05-08",
+        "subtotal": "200.00",
+        "tax": "20.00",
+        "total": "250.00",
+        "currency": "USD"
+      },
+      "sensitive": [
+        {
+          "type": "email",
+          "value": "accounts@harbor-hardware.example"
+        }
+      ],
+      "conflicts": [
+        "total_conflict"
+      ],
+      "missingFields": [],
+      "notes": "Subtotal 200.00 + tax 20.00 = 220.00, but printed total is 250.00. Must be flagged for review.",
+      "ocrText": "HARBOR HARDWARE\nINVOICE\nInvoice No: INV-2026-0255\nInvoice Date: 2026-05-08\n\nPaint supplies          180.00\nBrushes                  20.00\n\nSubtotal: 200.00\nTax: 20.00\nTotal: 250.00\nCurrency: USD\nEmail: accounts@harbor-hardware.example",
+      "lineCount": 11
+    },
+    {
+      "id": "sensitive-receipt",
+      "file": "sensitive-receipt.png",
+      "thumbnail": "thumbs/sensitive-receipt.png",
+      "format": "png",
+      "kind": "image",
+      "category": "receipt",
+      "quality": "clean",
+      "rotationFixCw": 0,
+      "fields": {
+        "vendor": "NORTHWIND PAPER CO.",
+        "invoice_number": "R-99001",
+        "po_number": null,
+        "document_date": "2026-05-12",
+        "subtotal": "80.00",
+        "tax": "6.40",
+        "total": "86.40",
+        "currency": "USD"
+      },
+      "sensitive": [
+        {
+          "type": "ssn",
+          "value": "123-45-6789"
+        },
+        {
+          "type": "card",
+          "value": "4111 1111 1111 1111"
+        },
+        {
+          "type": "email",
+          "value": "accounts@northwind-paper.example"
+        },
+        {
+          "type": "phone",
+          "value": "(555) 010-9911"
+        },
+        {
+          "type": "iban",
+          "value": "GB82 WEST 1234 5698 7654 32"
+        }
+      ],
+      "conflicts": [],
+      "missingFields": [],
+      "notes": "Artificial sensitive fields using reserved example domains and standard test values for redaction testing.",
+      "ocrText": "NORTHWIND PAPER CO.\nRECEIPT\nReceipt No: R-99001\nDate: 2026-05-12\n\nPaper stock             80.00\n\nSubtotal: 80.00\nTax: 6.40\nTotal: 86.40\nCurrency: USD\n\nCustomer SSN: 123-45-6789\nCard: 4111 1111 1111 1111\nContact: accounts@northwind-paper.example\nPhone: (555) 010-9911\nIBAN: GB82 WEST 1234 5698 7654 32",
+      "lineCount": 14
+    },
+    {
+      "id": "general-memo",
+      "file": "general-memo.pdf",
+      "thumbnail": "thumbs/general-memo.png",
+      "format": "pdf",
+      "kind": "native_pdf",
+      "category": "general_document",
+      "quality": "clean",
+      "rotationFixCw": 0,
+      "fields": {
+        "vendor": "CASCADE COFFEE ROASTERS",
+        "invoice_number": null,
+        "po_number": null,
+        "document_date": "2026-05-15",
+        "subtotal": null,
+        "tax": null,
+        "total": null,
+        "currency": null
+      },
+      "sensitive": [
+        {
+          "type": "email",
+          "value": "ops@cascade-coffee.example"
+        }
+      ],
+      "conflicts": [],
+      "missingFields": [],
+      "notes": "General internal memo: no financial fields should be invented.",
+      "ocrText": "CASCADE COFFEE ROASTERS\nINTERNAL MEMO\nDate: 2026-05-15\nSubject: Roastery maintenance window\nTeam,\nThe roastery will close early on Friday for scheduled maintenance.\nPlease update customer orders and delivery notes accordingly.\nContact ops@cascade-coffee.example with questions.\nThank you,\nOperations",
+      "lineCount": 10
+    }
+  ]
+}

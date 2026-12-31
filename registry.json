@@ -125,6 +125,31 @@
       "identity": {
         "themeSummary": "Naturalist field notebook meets fluorescence microscopy and scientific publishing: warm paper (#F2EAD9) and deep charcoal (#0C1314) with bioluminescent teal (#2FE0C2), violet (#A78BFA), amber (#F4B860) and coral (#FF7A6B); Cormorant Garamond + IBM Plex Sans + Space Mono"
       }
+    },
+    {
+      "slug": "papersignal",
+      "catalogNo": "WT-006",
+      "title": "Paper Signal — Document Intelligence",
+      "tagline": "Read business PDFs and scans in your browser. Local ONNX OCR, transparent model-plus-rule classification, source-backed field extraction and verified flattened redaction exports — with zero document uploads.",
+      "lane": "automation",
+      "status": "alpha",
+      "path": "/experiments/papersignal/",
+      "sideA": "Isolated PDF.js and preprocessing workers plus ONNX Runtime Web worker (WebGPU preferred, single-threaded WASM fallback) running PP-OCRv5 mobile detection/recognition and a project-trained document classifier; native PDF text extraction, reviewable fields, flattened redaction exports and synthetic corpus evaluation",
+      "sideB": "Optional BYOK OpenRouter declarative workflow recipe drafting with strict local schema validation and explicit apply review (sends no document bytes or OCR text)",
+      "capabilities": {
+        "wasm": true,
+        "simd": true,
+        "threads": false,
+        "webgpu": true,
+        "crossOriginIsolation": false
+      },
+      "privacy": {
+        "executionEgress": "Zero document uploads; self-hosted ONNX Runtime Web 1.22.0, PDF.js 4.10.38 and model weights fetched same-origin after explicit initialization; optional AI recipe drafting sends only typed workflow text and optional recipe JSON",
+        "aiAuthoringOptional": true
+      },
+      "identity": {
+        "themeSummary": "Parchment, stone, deep indigo and vermilion archival document studio: warm parchment (#F1E7D6) and paper (#FBF5E9) with stone rules, deep indigo (#1A2A4A), vermilion (#B23A2B) stamps and muted gold (#C7943D); Source Serif 4 display, Libre Franklin body, Space Mono data"
+      }
     }
   ]
 }

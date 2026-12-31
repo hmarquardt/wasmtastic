@@ -180,6 +180,62 @@ async function buildEmergenceVendor(outDir) {
   console.log(`Emergence core vendored: wasm ${bytes.byteLength} B (sha256 ${manifest.wasmSha256.slice(0, 16)}…)`);
 }
 
+async function buildPaperSignalVendor(outDir) {
+  const psDir = path.join(ROOT, 'experiments', 'papersignal');
+  const rtManifest = JSON.parse(fs.readFileSync(path.join(psDir, 'RUNTIME_MANIFEST.json'), 'utf8'));
+  const libBase = path.join(outDir, 'assets', 'lib');
+  for (const asset of rtManifest.assets) {
+    const src = path.join(ROOT, asset.source);
+    if (!fs.existsSync(src)) throw new Error(`Missing Paper Signal runtime asset: ${asset.source}`);
+    const bytes = fs.readFileSync(src);
+    const sha = crypto.createHash('sha256').update(bytes).digest('hex');
+    if (bytes.byteLength !== asset.bytes || sha !== asset.sha256) {
+      throw new Error(`Paper Signal runtime asset integrity mismatch for ${asset.file}`);
+    }
+    if (bytes.byteLength > WORKERS_ASSET_LIMIT_BYTES) {
+      throw new Error(`Paper Signal runtime asset exceeds 25 MiB limit: ${asset.file}`);
+    }
+    const groupDir = asset.group === 'pdfjs-std'
+      ? path.join(libBase, 'pdfjs', 'standard_fonts')
+      : path.join(libBase, asset.group);
+    fs.mkdirSync(groupDir, { recursive: true });
+    fs.copyFileSync(src, path.join(groupDir, asset.file));
+  }
+  fs.writeFileSync(
+    path.join(libBase, 'ort', 'manifest.json'),
+    JSON.stringify({ schema: 'wasmtastic.ort-runtime/v0.1', assets: rtManifest.assets.filter((a) => a.group === 'ort') }, null, 2) + '\n',
+    'utf8',
+  );
+  fs.writeFileSync(
+    path.join(libBase, 'pdfjs', 'manifest.json'),
+    JSON.stringify({ schema: 'wasmtastic.pdfjs-runtime/v0.1', assets: rtManifest.assets.filter((a) => a.group === 'pdfjs' || a.group === 'pdfjs-std') }, null, 2) + '\n',
+    'utf8',
+  );
+  const modelManifest = JSON.parse(fs.readFileSync(path.join(psDir, 'models', 'MODEL_MANIFEST.json'), 'utf8'));
+  const modelsOut = path.join(libBase, 'papersignal', 'models');
+  fs.mkdirSync(modelsOut, { recursive: true });
+  for (const m of modelManifest.models) {
+    const src = path.join(psDir, 'models', m.file);
+    if (!fs.existsSync(src)) throw new Error(`Missing Paper Signal model asset: ${m.file}`);
+    const bytes = fs.readFileSync(src);
+    const sha = crypto.createHash('sha256').update(bytes).digest('hex');
+    if (bytes.byteLength !== m.bytes || sha !== m.sha256) {
+      throw new Error(`Paper Signal model integrity mismatch for ${m.file}`);
+    }
+    if (bytes.byteLength > WORKERS_ASSET_LIMIT_BYTES) {
+      throw new Error(`Paper Signal model exceeds 25 MiB limit: ${m.file}`);
+    }
+    fs.copyFileSync(src, path.join(modelsOut, m.file));
+  }
+  for (const extra of ['MODEL_LICENSE_APACHE2.txt']) {
+    const src = path.join(psDir, 'models', extra);
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(modelsOut, extra));
+  }
+  fs.writeFileSync(path.join(modelsOut, 'manifest.json'), JSON.stringify(modelManifest, null, 2) + '\n', 'utf8');
+  const totalModelBytes = modelManifest.models.reduce((a, m) => a + m.bytes, 0);
+  console.log(`Paper Signal vendored: ORT 1.22.0 jsep wasm ${rtManifest.assets.find((a) => a.file.endsWith('.jsep.wasm')).bytes} B, pdf.js 4.10.38, models ${modelManifest.models.length} files ${totalModelBytes} B`);
+}
+
 async function buildLocalAuditVendor(outDir) {
   const duckDir = path.join(ROOT, 'node_modules', '@duckdb', 'duckdb-wasm', 'dist');
   const vendorOut = path.join(outDir, 'assets', 'lib', 'duckdb');
@@ -324,6 +380,13 @@ const FONTS = [
   ['@fontsource/archivo/files/archivo-latin-700-normal.woff2', 'archivo-700.woff2'],
   ['@fontsource/space-mono/files/space-mono-latin-400-normal.woff2', 'space-mono-400.woff2'],
   ['@fontsource/space-mono/files/space-mono-latin-700-normal.woff2', 'space-mono-700.woff2'],
+  ['@fontsource/source-serif-4/files/source-serif-4-latin-400-normal.woff2', 'source-serif-4-400.woff2'],
+  ['@fontsource/source-serif-4/files/source-serif-4-latin-600-normal.woff2', 'source-serif-4-600.woff2'],
+  ['@fontsource/source-serif-4/files/source-serif-4-latin-700-normal.woff2', 'source-serif-4-700.woff2'],
+  ['@fontsource/libre-franklin/files/libre-franklin-latin-400-normal.woff2', 'libre-franklin-400.woff2'],
+  ['@fontsource/libre-franklin/files/libre-franklin-latin-500-normal.woff2', 'libre-franklin-500.woff2'],
+  ['@fontsource/libre-franklin/files/libre-franklin-latin-600-normal.woff2', 'libre-franklin-600.woff2'],
+  ['@fontsource/libre-franklin/files/libre-franklin-latin-700-normal.woff2', 'libre-franklin-700.woff2'],
 ];
 const fontsOut = path.join(outDir, 'assets', 'fonts');
 fs.mkdirSync(fontsOut, { recursive: true });
@@ -348,6 +411,7 @@ await buildLocalAuditVendor(outDir);
 await buildPixelFoundryVendor(outDir);
 await buildConstraintEngineVendor(outDir);
 await buildEmergenceVendor(outDir);
+await buildPaperSignalVendor(outDir);
 
 // 5b. Compile AgentForge WASM kernel and copy experiment static bundle
 await compileAgentForgeWasm();
@@ -386,6 +450,12 @@ if (fs.existsSync(emSrc)) {
   // Do not ship Rust build artifacts; the compiled wasm lives at assets/lib/emergence/.
   fs.rmSync(path.join(outDir, 'experiments', 'emergence-lab', 'rust', 'target'), { recursive: true, force: true });
 }
+const psSrc = path.join(ROOT, 'experiments', 'papersignal');
+if (fs.existsSync(psSrc)) {
+  copyDir(psSrc, path.join(outDir, 'experiments', 'papersignal'));
+  // Models are served from /assets/lib/papersignal/models; avoid duplicate copies.
+  fs.rmSync(path.join(outDir, 'experiments', 'papersignal', 'models'), { recursive: true, force: true });
+}
 
 // 5c. Environment-specific HTML, analytics, robots, sitemap
 const ANALYTICS_TAG = (siteId) =>
@@ -408,13 +478,14 @@ if (isProduction) {
     'experiments/pixel-foundry/index.html',
     'experiments/constraint-engine/index.html',
     'experiments/emergence-lab/index.html',
+    'experiments/papersignal/index.html',
     'runtime/ai-config/index.html',
   ];
   for (const rel of htmlFiles) {
     const full = path.join(outDir, rel);
     if (!fs.existsSync(full)) continue;
     let html = fs.readFileSync(full, 'utf8');
-    const indexable = rel === 'index.html' || rel === 'experiments/agentforge/index.html' || rel === 'experiments/local-audit-desk/index.html' || rel === 'experiments/pixel-foundry/index.html' || rel === 'experiments/constraint-engine/index.html' || rel === 'experiments/emergence-lab/index.html';
+    const indexable = rel === 'index.html' || rel === 'experiments/agentforge/index.html' || rel === 'experiments/local-audit-desk/index.html' || rel === 'experiments/pixel-foundry/index.html' || rel === 'experiments/constraint-engine/index.html' || rel === 'experiments/emergence-lab/index.html' || rel === 'experiments/papersignal/index.html';
     if (indexable) {
       html = stripNoindexMeta(html);
       html = html.replace(
@@ -472,6 +543,10 @@ fs.writeFileSync(path.join(outDir, 'version.json'), JSON.stringify(version, null
 
 // 7. Build hygiene assertion
 const FORBIDDEN_EXT = new Set(['.md', '.pdf', '.env', '.pem', '.key']);
+function isAllowedSyntheticCorpusPdf(full) {
+  const rel = path.relative(outDir, full).split(path.sep).join('/');
+  return rel.startsWith('experiments/papersignal/corpus/') && rel.endsWith('.pdf');
+}
 function checkHygiene(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -480,8 +555,12 @@ function checkHygiene(dir) {
     }
     if (entry.isDirectory()) {
       checkHygiene(full);
-    } else if (FORBIDDEN_EXT.has(path.extname(entry.name).toLowerCase())) {
-      throw new Error(`Forbidden file type leaked into build output: ${full}`);
+    } else {
+      const ext = path.extname(entry.name).toLowerCase();
+      if (FORBIDDEN_EXT.has(ext)) {
+        if (ext === '.pdf' && isAllowedSyntheticCorpusPdf(full)) continue;
+        throw new Error(`Forbidden file type leaked into build output: ${full}`);
+      }
     }
   }
 }

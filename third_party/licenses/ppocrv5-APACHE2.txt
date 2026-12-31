@@ -1,0 +1,25 @@
+Apache License
+Version 2.0, January 2004
+http://www.apache.org/licenses/
+
+This repository is an unmodified Hugging Face mirror of RapidAI/RapidOCR v3.9.2
+PP-OCRv5 mobile ONNX models (`ch_PP-OCRv5_det_mobile.onnx`, `ch_PP-OCRv5_rec_mobile.onnx`),
+the optional orientation classifier (`ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx`),
+and the 11 PP-OCRv5 mobile regional recognition ONNX models:
+  - Upstream RapidOCR: https://github.com/RapidAI/RapidOCR (Apache License 2.0)
+  - Upstream PaddleOCR: https://github.com/PaddlePaddle/PaddleOCR (Apache License 2.0)
+
+Copyright of the underlying models and weights belongs to the upstream authors.
+No model weights were modified or re-trained in this mirror.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.

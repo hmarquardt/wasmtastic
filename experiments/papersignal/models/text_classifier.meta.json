@@ -1,0 +1,23 @@
+{
+  "model": "papersignal_text_classifier",
+  "version": "0.1.0",
+  "license": "MITNC-1.0 (project-trained weights; synthetic training data only)",
+  "labels": [
+    "invoice",
+    "purchase_order",
+    "receipt",
+    "statement",
+    "general_document"
+  ],
+  "featureVersion": "papersignal-text-features/1",
+  "featureDim": 108,
+  "tokenBuckets": 96,
+  "extraFeatures": 12,
+  "trainingSamples": 2100,
+  "validationSamples": 420,
+  "validationAccuracy": 1.0,
+  "description": "Multinomial logistic regression exported to ONNX; trained on generated synthetic document text for invoice / purchase_order / receipt / statement / general_document classification.",
+  "weightsSha256": "eac740ddb234c05b3c284eb3cf673a0e1a73300e55438ee08eb52c4af239c32b",
+  "onnxSha256": "51098ef3418e962048decbb77fd44fbe9ed56b483c31414316e1423d7cc75694",
+  "onnxBytes": 2456
+}

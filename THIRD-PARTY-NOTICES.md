@@ -23,6 +23,22 @@ packages (packaging under the MIT License; font software under the SIL Open Font
   Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display)
 - **Barlow Condensed** — `@fontsource/barlow-condensed` 5.3.1 (files: `barlow-condensed-latin-600-normal.woff2`, `barlow-condensed-latin-700-normal.woff2`)
   Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+- **Source Serif 4** — `@fontsource/source-serif-4` 5.3.2 (files: `source-serif-4-latin-400-normal.woff2`, `source-serif-4-latin-600-normal.woff2`, `source-serif-4-latin-700-normal.woff2`)
+  Font software under SIL Open Font License 1.1; `@fontsource/source-serif-4` metadata attribution: Google Inc. (Source Serif project: https://github.com/adobe-fonts/source-serif)
+- **Libre Franklin** — `@fontsource/libre-franklin` 5.3.1 (files: `libre-franklin-latin-400-normal.woff2`, `libre-franklin-latin-500-normal.woff2`, `libre-franklin-latin-600-normal.woff2`, `libre-franklin-latin-700-normal.woff2`)
+  Copyright 2020 The Libre Franklin Project Authors (https://github.com/googlefonts/Libre-Franklin); SIL Open Font License 1.1
+
+## Paper Signal (WT-006) Runtime Dependencies
+
+The Paper Signal build vendors and self-hosts the following third-party runtime assets.
+Full license texts are preserved in `third_party/licenses/` and model provenance in
+`experiments/papersignal/models/MODEL_PROVENANCE.md`:
+
+- **ONNX Runtime Web** `onnxruntime-web@1.22.0`: MIT, Copyright (c) Microsoft Corporation — `third_party/licenses/onnxruntime-web-LICENSE.txt`. Self-hosted as `assets/lib/ort/ort.webgpu.min.mjs` (357 KB), `assets/lib/ort/ort-wasm-simd-threaded.jsep.mjs` (~45 KB) and `assets/lib/ort/ort-wasm-simd-threaded.jsep.wasm` (21,872,216 B, under the 25 MiB Cloudflare Workers per-asset limit). The library uses WebGPU when an adapter is available and falls back to single-threaded WASM (`numThreads=1`; no COOP/COEP required). Transitive dependencies bundled inside the upstream ONNX Runtime distributions: **onnxruntime-common** 1.22.0 (MIT), **flatbuffers** (Apache-2.0 — `third_party/licenses/flatbuffers-LICENSE.txt`), **protobufjs** (BSD-3-Clause — `third_party/licenses/protobufjs-LICENSE.txt`), **long** (Apache-2.0 — `third_party/licenses/long-LICENSE.txt`), **platform** (MIT — `third_party/licenses/platform-LICENSE.txt`) and **guid-typescript** (ISC). No CDN or remote runtime is used.
+- **PDF.js** `pdfjs-dist@4.10.38`: Apache-2.0, Copyright 2012 Mozilla Foundation — `third_party/licenses/pdfjs-LICENSE.txt`. Self-hosted as `assets/lib/pdfjs/pdf.min.mjs` (~344 KB), `assets/lib/pdfjs/pdf.worker.min.mjs` (~1.3 MB) and the `standard_fonts/` data directory (~780 KB; includes Foxit and Liberation font data under their own licenses in `assets/lib/pdfjs/standard_fonts/LICENSE_FOXIT` and `LICENSE_LIBERATION`). No CDN is used.
+- **PP-OCRv5 mobile ONNX models (detection + English recognition):** Apache-2.0 — `third_party/licenses/ppocrv5-APACHE2.txt` and `experiments/papersignal/models/MODEL_LICENSE_APACHE2.txt`. Unmodified ONNX exports mirrored from `RapidAI/RapidOCR` / PaddleOCR PP-OCRv5 mobile via the public `m92/rapidocr-pp-ocrv5-mobile-onnx` mirror; upstream provenance and both SHA-256 checksums are documented in `experiments/papersignal/models/MODEL_PROVENANCE.md` and `MODEL_MANIFEST.json`. Runtime fetches are integrity-checked against the manifest SHA-256 values before ONNX sessions are created.
+- **Paper Signal text classifier** (`text_classifier.onnx`, 2,456 B): project source under MITNC-1.0, trained on generated synthetic document text by `tools/train-papersignal-classifier.py`; metadata/feature schema in `text_classifier.meta.json`. The synthetic corpus and generator (`tools/generate-papersignal-corpus.py`) are project source under MITNC-1.0; all names, `.example` emails, 555 phone numbers, public 4111 test card numbers and tax IDs are fictional.
+- **Paper Signal application code** (workers, extraction/validation, PDF/PNG flattening writer, UI) is project source under MITNC-1.0. Self-hosted fonts used here are listed above (`Source Serif 4`, `Libre Franklin`, `Space Mono`). Optional AI recipe drafting reuses `@wasmtastic/ai-runtime` and `@wasmtastic/workbench-kit` project code.
 
 ## Emergence Lab (WT-005) Runtime Dependencies
 

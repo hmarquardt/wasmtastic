@@ -1,0 +1,56 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 1074 >>
+stream
+BT /F2 22 Tf 54 716 Td (NORTHWIND PAPER CO.) Tj ET
+BT /F1 13 Tf 54 693 Td (42 Foundry Lane, Portland, OR 97205) Tj ET
+BT /F1 13 Tf 54 670 Td (billing@northwind-paper.example  |  \(555\) 010-0142) Tj ET
+BT /F1 10 Tf 54 650 Td () Tj ET
+BT /F2 26 Tf 54 614 Td (INVOICE) Tj ET
+BT /F2 15 Tf 54 589 Td (Invoice No: INV-2026-0142) Tj ET
+BT /F1 14 Tf 54 565 Td (Invoice Date: 2026-03-14) Tj ET
+BT /F1 14 Tf 54 541 Td (Purchase Order: PO-2026-0099) Tj ET
+BT /F1 14 Tf 54 517 Td (Bill To: Cascade Coffee Roasters) Tj ET
+BT /F1 10 Tf 54 497 Td () Tj ET
+BT /F1 13 Tf 54 474 Td (Kraft mailers 10x13       20 x 25.00       500.00) Tj ET
+BT /F1 13 Tf 54 451 Td (Recycled cups 12oz        50 x 15.00       750.00) Tj ET
+BT /F1 10 Tf 54 431 Td () Tj ET
+BT /F2 15 Tf 54 406 Td (Subtotal: 1250.00) Tj ET
+BT /F1 15 Tf 54 381 Td (Tax: 100.00) Tj ET
+BT /F2 17 Tf 54 354 Td (Total: 1350.00) Tj ET
+BT /F1 14 Tf 54 330 Td (Currency: USD) Tj ET
+BT /F1 10 Tf 54 310 Td () Tj ET
+BT /F1 13 Tf 54 287 Td (Remit to: accounts@northwind-paper.example) Tj ET
+BT /F1 13 Tf 54 264 Td (Tax ID: 12-3456789) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000257 00000 n 
+0000001383 00000 n 
+0000001453 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1528
+%%EOF

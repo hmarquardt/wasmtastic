@@ -44,6 +44,16 @@ test('repository experiment manifests pass schema validation', () => {
   assert.equal(em.capabilities.wasm, true);
   assert.equal(em.capabilities.crossOriginIsolation, false);
   assert.equal(em.privacy.aiAuthoringOptional, true);
+  const ps = registry.experiments.find((e) => e.slug === 'papersignal');
+  assert.ok(ps, 'papersignal manifest must exist');
+  assert.equal(ps.catalogNo, 'WT-006');
+  assert.equal(ps.lane, 'automation');
+  assert.equal(ps.path, '/experiments/papersignal/');
+  assert.equal(ps.status, 'alpha');
+  assert.equal(ps.capabilities.wasm, true);
+  assert.equal(ps.capabilities.webgpu, true);
+  assert.equal(ps.capabilities.crossOriginIsolation, false);
+  assert.equal(ps.privacy.aiAuthoringOptional, true);
 });
 
 test('validateManifest rejects mismatched path and missing fields', () => {

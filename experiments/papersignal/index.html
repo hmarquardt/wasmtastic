@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#f1e7d6" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Paper Signal — Document Intelligence | WASM//TASTIC</title>
+  <meta name="description" content="Public alpha: browser-native document intelligence for small-business PDFs and scans. Local ONNX OCR, model-plus-rule classification, structured extraction with review, and verified flattened redaction exports. Documents never leave your browser." />
+  <link rel="canonical" href="https://wasmtastic.elasticbanana.com/experiments/papersignal/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%23f1e7d6%22%2F%3E%3Cpath%20d%3D%22M7%205h15l4%204v18H7z%22%20fill%3D%22%23fffaf1%22%20stroke%3D%22%232b3a5c%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M11%2013h10M11%2017h10M11%2021h7%22%20stroke%3D%22%23b23a2b%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="WASM//TASTIC" />
+  <meta property="og:title" content="Paper Signal — Document Intelligence | WASM//TASTIC" />
+  <meta property="og:description" content="Public alpha: local ONNX OCR, model-plus-rule classification, structured field extraction with review, and flattened redaction exports in your browser. Zero document uploads." />
+  <meta property="og:url" content="https://wasmtastic.elasticbanana.com/experiments/papersignal/" />
+  <meta property="og:image" content="https://wasmtastic.elasticbanana.com/assets/og-papersignal.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WASM//TASTIC — Paper Signal document intelligence archival studio" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Paper Signal — Document Intelligence | WASM//TASTIC" />
+  <meta name="twitter:description" content="Public alpha: local ONNX OCR, model-plus-rule classification, structured field extraction with review, and flattened redaction exports in your browser. Zero document uploads." />
+  <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-papersignal.png" />
+  <meta name="twitter:image:alt" content="WASM//TASTIC — Paper Signal document intelligence archival studio" />
+
+  <link rel="stylesheet" href="/experiments/papersignal/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <wt-shell-bar parent-href="/" lab="WT-006 · Paper Signal" egress="EXECUTION: LOCAL MODEL / WASM"></wt-shell-bar>
+
+  <header class="ps-masthead">
+    <div class="ps-wrap ps-masthead-inner">
+      <div class="ps-headline">
+        <p class="ps-kicker mono">WASM//TASTIC &middot; ARCHIVAL DOCUMENT STUDIO 06 &middot; SMALL-BUSINESS AUTOMATION</p>
+        <h1><span class="ps-title-main">Paper</span> <em>Signal</em></h1>
+        <p class="ps-subtitle">
+          A browser-native document intelligence studio. Read PDFs and scans locally, classify the document,
+          extract fields with source evidence, and export verified flattened redactions — without uploading a page.
+        </p>
+        <p class="ps-disclaimer">
+          Experimental public alpha. Local ONNX models run on your device; the bundled synthetic corpus is for demonstration and evaluation, not real business records.
+        </p>
+      </div>
+      <div class="ps-specimen-stamp mono" aria-label="Archive plate">
+        <span>Plate</span><strong>WT-006 / document intelligence</strong>
+        <span>Execution</span><strong>Browser worker &middot; WebGPU / WASM</strong>
+        <span>Egress</span><strong id="stamp-egress">Zero document upload</strong>
+        <span>Queue</span><strong id="stamp-queue">0 / 12 documents</strong>
+      </div>
+    </div>
+    <div class="ps-wrap">
+      <p class="ps-engine-status mono" id="ps-engine-status" role="status" aria-live="polite">Preparing archival studio and synthetic corpus…</p>
+    </div>
+  </header>
+
+  <main id="main" class="ps-wrap">
+    <!-- 01 Intake -->
+    <section class="ps-sheet" aria-labelledby="intake-title">
+      <div class="ps-sheet-head">
+        <span class="ps-step mono">01</span>
+        <h2 id="intake-title">Intake desk &amp; synthetic corpus</h2>
+        <span class="ps-sheet-meta mono" id="intake-meta">PDF, JPEG, PNG, WebP &middot; max 12 documents &middot; 15 MiB each</span>
+      </div>
+      <div class="ps-intake-grid">
+        <div class="ps-corpus-panel">
+          <div class="ps-panel-head">
+            <h3>Synthetic specimens</h3>
+            <div class="ps-head-actions">
+              <button type="button" class="ps-btn" id="btn-load-corpus">Load all 11</button>
+              <button type="button" class="ps-btn ps-btn-quiet" id="btn-clear-queue">Clear queue</button>
+            </div>
+          </div>
+          <p class="ps-card-note">
+            All names, emails (<code>.example</code>), test phone numbers, public test card numbers and tax IDs are synthetic.
+            Documents mix native PDF text layers and image-only scans; ground truth is bundled for honest OCR/field/redaction testing.
+          </p>
+          <div id="corpus-grid" class="ps-corpus-grid" aria-label="Synthetic document corpus"></div>
+        </div>
+        <div class="ps-intake-side">
+          <div class="ps-panel ps-upload-panel">
+            <h3>Add your own documents</h3>
+            <p class="ps-card-note">PDF, JPEG, PNG or WebP. Files are read in this browser tab only; nothing is uploaded. Malformed, encrypted or oversized files are rejected with an explicit error.</p>
+            <label class="ps-field" for="doc-upload">Choose documents
+              <input type="file" id="doc-upload" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" multiple />
+            </label>
+            <p class="ps-status" id="intake-status" role="status" aria-live="polite">No uploads yet. Empty queue limit: 12 documents; 15 MiB per file; 12 PDF pages max.</p>
+          </div>
+
+          <div class="ps-panel ps-model-gate" id="model-gate">
+            <div class="ps-panel-head">
+              <h3>Local model gate</h3>
+              <span class="ps-badge mono" id="model-badge">not initialized</span>
+            </div>
+            <p class="ps-card-note" id="model-gate-size">Calculating local download size from the vendored manifests…</p>
+            <ul class="ps-plain-list mono" id="model-gate-list">
+              <li>PP-OCRv5 mobile detection + English recognition (Apache-2.0)</li>
+              <li>Synthetic document classifier ONNX (project-trained, MITNC-1.0)</li>
+              <li>ONNX Runtime Web 1.22.0 (MIT) &middot; PDF.js 4.10.38 (Apache-2.0)</li>
+            </ul>
+            <label class="ps-check-line" for="prefer-webgpu">
+              <input type="checkbox" id="prefer-webgpu" checked /> Prefer WebGPU when available, otherwise fall back to single-threaded WASM
+            </label>
+            <button type="button" class="ps-btn ps-btn-primary" id="btn-init-models">Initialize local ONNX models</button>
+            <p class="ps-status" id="model-status" role="status" aria-live="polite">No model bytes downloaded yet. Native PDF text extraction works without models; OCR and model classification require initialization.</p>
+            <details class="ps-details" id="model-runtime-details" hidden>
+              <summary>Model provenance, integrity hashes &amp; runtime</summary>
+              <pre id="model-runtime"></pre>
+            </details>
+          </div>
+
+          <div class="ps-panel">
+            <div class="ps-panel-head">
+              <h3>Document queue</h3>
+              <span class="ps-badge mono" id="queue-count">0 / 12</span>
+            </div>
+            <p class="ps-status" id="queue-status" role="status" aria-live="polite">Queue is empty.</p>
+            <div id="doc-queue" class="ps-queue-list" role="list" aria-label="Loaded documents"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 Studio -->
+    <section class="ps-sheet" aria-labelledby="studio-title">
+      <div class="ps-sheet-head">
+        <span class="ps-step mono">02</span>
+        <h2 id="studio-title">Document studio</h2>
+        <span class="ps-sheet-meta mono" id="studio-meta">Select a document</span>
+      </div>
+      <p class="ps-status" id="studio-status" role="status" aria-live="polite">Load or choose a document from intake to inspect source evidence, fields and redactions.</p>
+      <div class="ps-studio-grid">
+        <div class="ps-preview-column">
+          <div class="ps-panel ps-preview-panel">
+            <div class="ps-panel-head">
+              <div>
+                <h3 id="doc-title">No document selected</h3>
+                <p class="ps-card-note mono" id="doc-meta">—</p>
+              </div>
+              <div class="ps-page-nav">
+                <button type="button" class="ps-btn" id="btn-prev-page" aria-label="Previous page">&larr; Page</button>
+                <span class="ps-page-indicator mono" id="page-indicator">Page — / —</span>
+                <button type="button" class="ps-btn" id="btn-next-page" aria-label="Next page">Page &rarr;</button>
+              </div>
+            </div>
+            <div class="ps-doc-tools">
+              <button type="button" class="ps-btn" id="btn-rotate-cw">Rotate CW 90°</button>
+              <label class="ps-inline-field" for="doc-cleanup">Scan cleanup
+                <select id="doc-cleanup">
+                  <option value="auto">Auto (contrast stretch)</option>
+                  <option value="enhance">Enhance</option>
+                  <option value="none">None</option>
+                </select>
+              </label>
+              <label class="ps-check-line"><input type="checkbox" id="toggle-ocr-boxes" /> OCR boxes</label>
+              <label class="ps-check-line"><input type="checkbox" id="toggle-redaction-regions" checked /> Redaction regions</label>
+              <label class="ps-check-line"><input type="checkbox" id="toggle-preview-redaction" /> Preview redaction</label>
+            </div>
+            <div class="ps-preview-stage" id="preview-stage">
+              <div class="ps-preview-empty" id="preview-empty">No page preview yet. Load a synthetic specimen or upload a PDF/image, then initialize models for scan OCR.</div>
+              <img id="doc-preview-img" alt="Selected document page preview" hidden />
+              <canvas id="preview-overlay" aria-label="Document overlay. Drag to draw a manual redaction rectangle." tabindex="0" hidden></canvas>
+            </div>
+            <p class="ps-card-note" id="preview-note">Drag on the page to draw a manual redaction box. Page overlays show source boxes (indigo) and redaction proposals (vermilion); preview switches proposals to solid black.</p>
+          </div>
+
+          <div class="ps-panel">
+            <div class="ps-panel-head">
+              <h3>Classification: model vs rules</h3>
+              <span class="ps-badge mono" id="classification-source">—</span>
+            </div>
+            <div id="classification-panel" class="ps-classification-panel">
+              <p class="ps-card-note">Processing a document will show the ONNX classifier distribution and independent rule-cue scores.</p>
+            </div>
+          </div>
+
+          <div class="ps-panel">
+            <div class="ps-panel-head">
+              <h3>Extracted fields &amp; approval</h3>
+              <div class="ps-head-actions">
+                <button type="button" class="ps-btn ps-btn-primary" id="btn-export-json">Export JSON</button>
+                <button type="button" class="ps-btn" id="btn-export-csv">Export CSV</button>
+              </div>
+            </div>
+            <p class="ps-card-note">Fields are candidates extracted from source text with page/line evidence. Missing values stay blank — the studio never invents a number. Conflicts and total mismatches block approval until reviewed.</p>
+            <div class="ps-table-wrap">
+              <table class="ps-fields-table">
+                <thead>
+                  <tr><th scope="col">Field</th><th scope="col">Value (editable)</th><th scope="col">Source evidence</th><th scope="col">Status</th><th scope="col">Review</th></tr>
+                </thead>
+                <tbody id="fields-body">
+                  <tr><td colspan="5">No document selected.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div id="validation-panel" class="ps-validation-panel" aria-live="polite"></div>
+          </div>
+
+          <div class="ps-panel">
+            <div class="ps-panel-head">
+              <h3>Redaction studio</h3>
+              <span class="ps-badge mono" id="redaction-counts">0 detected</span>
+            </div>
+            <p class="ps-card-note">Patterns detect sensitive text locally from OCR/native lines. Toggle proposals, add manual boxes by dragging on the preview, then export a flattened raster page or image-only PDF. Exports remove the text layer, fonts, Info/XMP metadata and underlying pixels under every box.</p>
+            <div class="ps-redaction-actions">
+              <button type="button" class="ps-btn ps-btn-primary" id="btn-export-png">Export redacted PNG</button>
+              <button type="button" class="ps-btn ps-btn-primary" id="btn-export-pdf">Export flattened redacted PDF</button>
+              <button type="button" class="ps-btn ps-btn-quiet" id="btn-clear-manual">Clear manual boxes</button>
+            </div>
+            <p class="ps-status" id="redaction-status" role="status" aria-live="polite">Detected sensitive spans will appear here after processing.</p>
+            <div id="redaction-list" class="ps-redaction-list"></div>
+            <div id="redaction-receipt" class="ps-receipt" aria-live="polite"></div>
+          </div>
+
+          <div class="ps-panel">
+            <div class="ps-panel-head">
+              <h3>Source text &amp; line evidence</h3>
+              <span class="ps-badge mono" id="text-source-badge">—</span>
+            </div>
+            <p class="ps-card-note" id="source-note">Native PDF text layers are extracted directly; scans are OCR'd locally with PP-OCRv5 mobile.</p>
+            <pre id="ocr-text" class="ps-ocr-text"></pre>
+            <details class="ps-details" id="ocr-lines-details">
+              <summary>Line boxes and confidences</summary>
+              <div id="ocr-lines" class="ps-ocr-lines"></div>
+            </details>
+          </div>
+        </div>
+
+        <aside class="ps-studio-side">
+          <div class="ps-panel">
+            <h3>What stays local</h3>
+            <ul class="ps-list">
+              <li>PDF parsing and rasterization run in an isolated PDF.js worker.</li>
+              <li>Model weights are fetched from this site only after you press Initialize; SHA-256 integrity is verified before session creation.</li>
+              <li>OCR and classification run in a dedicated ONNX Runtime Web worker (WebGPU preferred, WASM fallback).</li>
+              <li>Image rotation, cleanup and flattened redaction rasterization run in a separate preprocessing worker.</li>
+              <li>No document bytes, OCR text or extracted fields are sent anywhere. Optional AI recipe drafting sends only your typed prompt and, if enabled, the recipe schema/current recipe — never document contents.</li>
+            </ul>
+          </div>
+          <div class="ps-panel">
+            <h3>Source evidence map</h3>
+            <p class="ps-card-note">Filled fields record the page and normalized bounding box of the source line. Click a field row to inspect its location in the OCR box overlay.</p>
+            <div id="evidence-map" class="ps-evidence-map">No evidence yet.</div>
+          </div>
+          <div class="ps-panel">
+            <h3>Workflow boundary</h3>
+            <p class="ps-card-note">Paper Signal is an intake and review aid. It does not post invoices to an accounting system, execute payments, or guarantee legal sufficiency of a redaction. Always inspect the exported flattened file before sharing.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 03 Recipe -->
+    <section class="ps-sheet" aria-labelledby="recipe-title">
+      <div class="ps-sheet-head">
+        <span class="ps-step mono">03</span>
+        <h2 id="recipe-title">Portable workflow recipe</h2>
+        <span class="ps-sheet-meta mono" id="recipe-summary">—</span>
+      </div>
+      <div class="ps-recipe-grid">
+        <div class="ps-panel">
+          <div class="ps-panel-head">
+            <h3>Declarative recipe JSON <span class="mono ps-schema-tag">wasmtastic.papersignal-recipe/v0.1</span></h3>
+            <div class="ps-head-actions">
+              <button type="button" class="ps-btn ps-btn-primary" id="btn-validate-recipe">Validate &amp; apply</button>
+              <button type="button" class="ps-btn" id="btn-replay-recipe">Replay on processed docs</button>
+              <button type="button" class="ps-btn ps-btn-quiet" id="btn-reset-recipe">Reset</button>
+              <button type="button" class="ps-btn" id="btn-export-recipe">Export</button>
+            </div>
+          </div>
+          <p class="ps-card-note">Recipes describe preprocessing, classification mode/threshold/rules, field extraction patterns, total validation and redaction patterns. They contain no document data and replay deterministically against stored OCR/native lines.</p>
+          <label class="ps-field" for="recipe-json">Recipe JSON
+            <textarea id="recipe-json" rows="18" spellcheck="false" aria-label="Workflow recipe JSON"></textarea>
+          </label>
+          <label class="ps-field" for="recipe-import">Import recipe file
+            <input type="file" id="recipe-import" accept=".json,application/json" />
+          </label>
+          <p class="ps-status" id="recipe-status" role="status" aria-live="polite">Default workflow loaded. Edit and apply to re-extract and re-redact processed documents.</p>
+        </div>
+
+        <div class="ps-panel ps-ai-panel">
+          <div class="ps-panel-head">
+            <h3>Optional AI recipe drafting</h3>
+            <span class="ps-badge mono">BYOK &middot; manual</span>
+          </div>
+          <p class="ps-card-note">Experimental and never automatic. Bring your own OpenRouter key in the session configuration below. AI drafting sends <strong>no document bytes, OCR text, or extracted values</strong>; it sends only your typed workflow description and, if you opt in, the current recipe JSON for context. Nothing is applied until you review and press Apply.</p>
+          <details class="ps-ai-config">
+            <summary>OpenRouter configuration (BYOK, session-only)</summary>
+            <wt-ai-config id="ps-ai-config" lab="paper-signal"></wt-ai-config>
+          </details>
+          <label class="ps-field" for="ai-request">Workflow drafting request
+            <textarea id="ai-request" rows="4" placeholder="e.g. Build a receipt workflow that also captures tip amounts, validates subtotal + tax + tip = total, and redacts loyalty numbers."></textarea>
+          </label>
+          <label class="ps-check-line" for="ai-include-recipe">
+            <input type="checkbox" id="ai-include-recipe" /> Include the current recipe JSON in the prompt (no document data)
+          </label>
+          <div class="ps-head-actions">
+            <button type="button" class="ps-btn ps-btn-primary" id="btn-ai-generate">Generate recipe candidate</button>
+            <button type="button" class="ps-btn" id="btn-ai-apply" disabled>Apply validated recipe</button>
+            <button type="button" class="ps-btn ps-btn-quiet" id="btn-ai-reject" disabled>Reject</button>
+          </div>
+          <p class="ps-status" id="ai-status" role="status" aria-live="polite">Configure a session key only if you want optional AI drafting. All local extraction and redaction work without AI.</p>
+          <div id="ai-output" class="ps-ai-output" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 Benchmark & methods -->
+    <section class="ps-sheet" aria-labelledby="bench-title">
+      <div class="ps-sheet-head">
+        <span class="ps-step mono">04</span>
+        <h2 id="bench-title">Synthetic evaluation, performance &amp; limits</h2>
+        <span class="ps-sheet-meta mono" id="bench-meta">Ground truth bundled</span>
+      </div>
+      <div class="ps-bench-grid">
+        <div class="ps-panel">
+          <div class="ps-panel-head">
+            <h3>Corpus benchmark</h3>
+            <div class="ps-head-actions">
+              <button type="button" class="ps-btn ps-btn-primary" id="btn-run-benchmark">Evaluate corpus</button>
+              <button type="button" class="ps-btn" id="btn-compare-backends">Compare WebGPU vs WASM</button>
+              <button type="button" class="ps-btn ps-btn-quiet" id="btn-export-benchmark" disabled>Export receipt</button>
+            </div>
+          </div>
+          <p class="ps-card-note">Evaluate CER/WER, field accuracy, classification accuracy (model top-1, thresholded model, rules and hybrid final) and redaction recall/precision against <code>ground_truth.json</code>. Requires initialized local models. For <code>rotated-invoice.jpg</code> the benchmark applies the ground-truth 90° CW orientation (oracle orientation; interactive intake does not auto-detect rotation). Synthetic results are not real-world accuracy claims.</p>
+          <label class="ps-check-line" for="bench-reset"> <input type="checkbox" id="bench-reset" checked /> Refresh corpus documents with the current recipe before evaluation (resets their field approvals)</label>
+          <p class="ps-status" id="benchmark-status" role="status" aria-live="polite">Not run yet. Initialize local models, then evaluate the 11-document synthetic corpus.</p>
+          <div id="benchmark-summary" class="ps-bench-summary"></div>
+          <div class="ps-table-wrap">
+            <table class="ps-bench-table">
+              <thead>
+                <tr><th scope="col">Document</th><th scope="col">Kind / text</th><th scope="col">CER</th><th scope="col">WER</th><th scope="col">Fields</th><th scope="col">Model / rules / final</th><th scope="col">Redaction</th><th scope="col">Time</th></tr>
+              </thead>
+              <tbody id="benchmark-table"><tr><td colspan="8">No benchmark yet.</td></tr></tbody>
+            </table>
+          </div>
+          <div id="compare-result" class="ps-compare-result"></div>
+        </div>
+
+        <aside class="ps-method-side">
+          <div class="ps-panel">
+            <h3>Instrumentation (live session)</h3>
+            <dl class="ps-telemetry-list mono">
+              <div><dt>Engine</dt><dd>ONNX Runtime Web 1.22.0 &middot; PP-OCRv5 mobile + project classifier &middot; single-threaded WASM fallback, no COOP/COEP required</dd></div>
+              <div><dt>Model init</dt><dd id="tel-init">Not initialized</dd></div>
+              <div><dt>Acceleration tier</dt><dd id="tel-backend">Not initialized</dd></div>
+              <div><dt>Verified download</dt><dd id="tel-download">0 B downloaded; manifests ready</dd></div>
+              <div><dt>OCR throughput</dt><dd id="tel-ocr">No OCR run yet</dd></div>
+              <div><dt>Memory</dt><dd id="tel-memory">Not measured</dd></div>
+              <div><dt>AI boundary</dt><dd id="tel-ai">AI is off by default and never processes documents. Optional drafting sends only typed workflow text + optional recipe JSON to OpenRouter.</dd></div>
+            </dl>
+          </div>
+          <div class="ps-panel">
+            <h3>Known limitations</h3>
+            <ul class="ps-list">
+              <li>Synthetic evaluation only: templates, fonts and degradations are generated; real scans with handwriting, multi-column layouts, stamps or languages outside English would perform differently.</li>
+              <li>PP-OCRv5 English recognition only; non-Latin scripts are not supported. Detection uses horizontal line projections and is insensitive to arbitrary skew or vertical text.</li>
+              <li>Rotation is manual (90° steps) for image scans; no automatic orientation detection.</li>
+              <li>The classifier is a small project-trained multinomial logistic regression on synthetic text; it has low confidence on sparse or conflicting invoices. Rule-based signals and explicit uncertainty are shown rather than hidden.</li>
+              <li>Total validation checks subtotal + tax = total within tolerance. It does not verify tax law, line items, purchase-order matching or signature authenticity.</li>
+              <li>Redaction exports are rasterized/flattened; OCR and redaction recall are not guaranteed. Inspect the resulting image/PDF before sharing.</li>
+              <li>PDF intake limit: 12 pages, 12 documents per queue, 15 MiB per file, 12,000 px image dimension. WebGPU availability varies by browser/device; fallback is WASM.</li>
+              <li>AI drafting is experimental, not live-verified with a real key in this release; tests intercept provider calls and make zero paid inference requests.</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ps-foot">
+    <div class="ps-wrap ps-foot-inner">
+      <span><strong>Paper Signal</strong> &middot; WT-006 &middot; Public alpha &middot; Local document intelligence &middot; Synthetic corpus only</span>
+      <div class="ps-foot-links">
+        <a href="/">Return to WASM//TASTIC</a>
+        <a href="/experiments/papersignal/">Permalink</a>
+      </div>
+      <span>Preview environment &middot; noindex &middot; Zero analytics</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/experiments/papersignal/app.js"></script>
+</body>
+</html>

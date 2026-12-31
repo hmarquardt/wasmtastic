@@ -56,7 +56,9 @@ if (fs.existsSync(previewDir)) {
       } else if (e.isDirectory()) {
         checkDist(f);
       } else if (['.md', '.pdf'].includes(path.extname(e.name).toLowerCase())) {
-        findings.push(`dist-preview leak (${path.extname(e.name)}): ${r}`);
+        const rel = String(r).split(path.sep).join('/');
+        const allowedCorpusPdf = path.extname(e.name).toLowerCase() === '.pdf' && rel.startsWith('experiments/papersignal/corpus/');
+        if (!allowedCorpusPdf) findings.push(`dist-preview leak (${path.extname(e.name)}): ${r}`);
       }
     }
   };
