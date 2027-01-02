@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#1c1e20" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Media Foundry — Browser Media Workbench | WASM//TASTIC</title>
+  <meta name="description" content="Public alpha: local-first video and audio workbench. Inspect media, trim, resize, compress, transcode, extract and normalize audio, split segments, make contact sheets and replay declarative recipes in your browser — no uploads." />
+  <link rel="canonical" href="https://wasmtastic.elasticbanana.com/experiments/media-foundry/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%231c1e20%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%227%22%20width%3D%224%22%20height%3D%2218%22%20fill%3D%22%23f3ead8%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%227%22%20width%3D%224%22%20height%3D%2218%22%20fill%3D%22%23d8c94c%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%227%22%20width%3D%224%22%20height%3D%2218%22%20fill%3D%22%232e6f8e%22%2F%3E%3Crect%20x%3D%2215%22%20y%3D%227%22%20width%3D%224%22%20height%3D%2218%22%20fill%3D%22%2359875d%22%2F%3E%3Crect%20x%3D%2219%22%20y%3D%227%22%20width%3D%224%22%20height%3D%2218%22%20fill%3D%22%23b85c38%22%2F%3E%3Crect%20x%3D%2223%22%20y%3D%227%22%20width%3D%226%22%20height%3D%2218%22%20fill%3D%22%23a43a2f%22%2F%3E%3C%2Fsvg%3E" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="WASM//TASTIC" />
+  <meta property="og:title" content="Media Foundry — Browser Media Workbench | WASM//TASTIC" />
+  <meta property="og:description" content="Public alpha: inspect and process local video and audio with reusable recipes — trim, resize, compress, transcode, extract audio, split segments and contact sheets. No uploads, no account." />
+  <meta property="og:url" content="https://wasmtastic.elasticbanana.com/experiments/media-foundry/" />
+  <meta property="og:image" content="https://wasmtastic.elasticbanana.com/assets/og-mediafoundry.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WASM//TASTIC — Media Foundry analog broadcast media workbench" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Media Foundry — Browser Media Workbench | WASM//TASTIC" />
+  <meta name="twitter:description" content="Public alpha: local-first media inspection and recipe-based video/audio processing in your browser. No uploads." />
+  <meta name="twitter:image" content="https://wasmtastic.elasticbanana.com/assets/og-mediafoundry.png" />
+  <meta name="twitter:image:alt" content="WASM//TASTIC — Media Foundry analog broadcast media workbench" />
+
+  <link rel="stylesheet" href="/assets/lib/workbench-kit/onboarding.css" />
+  <link rel="stylesheet" href="/experiments/media-foundry/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <wt-shell-bar parent-href="/" lab="WT-009 · MEDIA FOUNDRY" egress="EXECUTION: LOCAL WASM"></wt-shell-bar>
+
+  <header class="mf-masthead">
+    <div class="mf-wrap mf-masthead-inner">
+      <div class="mf-headline">
+        <p class="mf-kicker mono">WASM//TASTIC &middot; BROADCAST BAY 09 &middot; MEDIA WORKBENCH</p>
+        <h1><span>Media</span> <em>Foundry</em></h1>
+        <p class="mf-subtitle">
+          An analog-broadcast workbench for local video and audio. Inspect a recording, apply a
+          reusable declarative recipe, compare sizes and formats, and download verified outputs
+          without uploading original media.
+        </p>
+        <p class="mf-disclaimer">
+          Experimental public alpha. Demo footage is original synthetic test pattern and tone footage; processing runs in
+          this browser tab. Optional AI drafting is experimental and never receives media bytes.
+        </p>
+      </div>
+      <div class="mf-stamp mono" aria-label="Broadcast slate">
+        <span>Slate</span><strong>WT-009 / media workbench</strong>
+        <span>Engine</span><strong id="stamp-engine">FFmpeg.wasm &middot; lazy</strong>
+        <span>Originals</span><strong>Preserved locally</strong>
+        <span>Egress</span><strong id="stamp-egress">0 B media uploaded</strong>
+        <span>Queue</span><strong id="stamp-queue">0 / 6 files</strong>
+      </div>
+    </div>
+    <div class="mf-wrap">
+      <p class="mf-engine-status mono" id="mf-engine-status" role="status" aria-live="polite">Preparing broadcast bench and synthetic demo footage&hellip;</p>
+    </div>
+  </header>
+
+  <main id="main" class="mf-wrap">
+    <section class="wt-onboarding" id="first-run" data-wt-onboarding data-onboarding-key="media-foundry" aria-labelledby="first-run-title">
+      <div class="wt-ob-head">
+        <div>
+          <p class="wt-ob-kicker mono">FIRST TIME HERE? · NO ACCOUNT, KEY OR UPLOAD REQUIRED</p>
+          <h2 id="first-run-title">Try Media Foundry in one minute</h2>
+          <p class="wt-ob-lead">Load a synthetic broadcast test clip, inspect it, then prepare a smaller video, audio file, segments, contact sheet and timestamped manifest — all locally.</p>
+        </div>
+        <button type="button" class="wt-ob-toggle" data-onboarding-toggle aria-expanded="true" aria-controls="first-run-body">Hide guidance</button>
+      </div>
+      <div class="wt-ob-body" id="first-run-body" data-onboarding-body>
+        <div class="wt-ob-grid">
+          <article class="wt-ob-card">
+            <h3>What this does</h3>
+            <p>Media Foundry reads local video and audio files, shows their real properties, and applies a declarative recipe: trim, resize with aspect ratio preserved, change quality/format/frame rate, remove or extract/normalize audio, split timestamped segments, make thumbnails and labelled contact sheets. Originals are never modified or uploaded.</p>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Why you might use it</h3>
+            <ul>
+              <li>Prepare instructional recordings for local or offline AI knowledge extraction.</li>
+              <li>Compress a large training or product video to a smaller, predictable format.</li>
+              <li>Extract clean audio, thumbnails, contact sheets or timestamped segments from recordings.</li>
+            </ul>
+          </article>
+          <article class="wt-ob-card wt-ob-action">
+            <h3>Try it now</h3>
+            <p>Load the synthetic broadcast clip and run <strong>Prepare for AI Knowledge Extraction</strong>. The guided demo loads the local FFmpeg engine (about 12 MB compressed, 34.7 MB decoded from this site) and builds all five outputs.</p>
+            <button type="button" class="wt-ob-primary" data-walkthrough-start>Inspect &amp; prepare the synthetic broadcast clip</button>
+            <p class="wt-ob-status" data-walkthrough-status role="status" aria-live="polite">Ready. Uses bundled synthetic footage and audio — no upload, account or remote AI call.</p>
+          </article>
+        </div>
+        <div class="wt-ob-followup" data-walkthrough-followup>
+          <article class="wt-ob-card">
+            <h3>What just happened?</h3>
+            <div class="wt-ob-result" data-walkthrough-result>Run the demonstration above to see the real source/output sizes, durations, segments, audio sidecar, contact sheet and verification explained here.</div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Try something different</h3>
+            <p>Switch to <strong>Compact web video</strong>: same source clip, but a sharper 1280×720-class MP4 at CRF 26 with 128 kbps AAC and a thumbnail — no audio sidecar, segments or contact sheet. Compare the larger, higher-fidelity output with the knowledge-extraction recipe.</p>
+            <button type="button" class="wt-ob-secondary" data-walkthrough-variant>Run Compact web video instead</button>
+            <p class="wt-ob-variant-status" data-walkthrough-variant-status role="status" aria-live="polite">Run the main demonstration first, then try this variation.</p>
+            <div class="wt-ob-variant-out" data-walkthrough-variant-out hidden><div class="wt-ob-variant-result" data-walkthrough-variant-result></div></div>
+          </article>
+          <article class="wt-ob-card">
+            <h3>Use your own data</h3>
+            <p>Add local video/audio files with the file picker or by dropping them on the media desk. Accepted families: MP4/M4V/MOV, WebM/MKV, MP3, WAV, OGG/Opus and FLAC (max 6 files, 100 MiB each, 180 MiB per batch, 10 minutes per file). Outputs are MP4 (H.264+AAC), WebM (VP8+Opus), MP3, WAV, OGG, PNG images and a JSON manifest/ZIP. Your original files remain untouched in the tab; processing never uploads them.</p>
+          </article>
+        </div>
+        <details class="wt-ob-guide" id="user-guide">
+          <summary>User guide: media terms, process steps, verification, limits &amp; troubleshooting</summary>
+          <h3>Plain-language media terms</h3>
+          <p><strong>Container</strong> is the wrapper file format (for example MP4 or WebM) that holds video, audio and metadata tracks together. <strong>Codec</strong> is the method used to compress/decompress a track (H.264 for video in MP4, AAC for audio in MP4, VP8/Opus in WebM, MP3 or PCM in WAV/OGG). <strong>Resolution</strong> is pixel width × height; <strong>frame rate</strong> is frames per second (fps). <strong>Bitrate</strong> is data per second; here the inspector shows an average computed from file size ÷ duration, while codec bitrates come from FFprobe. <strong>Lossy compression</strong> discards some detail to make files smaller: higher CRF numbers in this workbench mean lower quality and smaller files; quality 18 is high fidelity, 35 is compact.</p>
+          <h3>Step by step</h3>
+          <p>Add files or load the synthetic demo batch on the media desk. Select a file to preview it, scrub the timeline and inspect metadata. Choose a preset or build a recipe with the Add operation control; reorder operations with the arrow buttons (for repeated operation types, the later one in the list wins). Press <strong>Process selected</strong> or <strong>Process batch</strong>. When finished, inspect verification badges and output sizes/durations, download individual outputs or the ZIP (which includes the manifest and optionally the untouched originals).</p>
+          <h3>Reading results honestly</h3>
+          <p>Every output is verified by an independent FFprobe pass (stream presence, codec, container, dimensions, duration) plus PNG header/contact-sheet layout checks, not just the encoder exit code. Segment timestamps are source-relative and verified from actual segment durations; contact-sheet labels are source-relative timestamps. Trimming, resizing, frame-rate changes and transcoding re-encode and are frame-accurate (within one frame of the requested duration); segment splitting uses stream copy at forced keyframes so it is keyframe-boundary accurate rather than re-encoded. A successful encode means the requested recipe ran; it does not judge whether the recipe or source is right for your purpose. Synthetic demo numbers are not universal speed claims.</p>
+          <h3>Format and operation matrix (verified first release)</h3>
+          <p>Inputs accepted: MP4/M4V/MOV, WebM/MKV, MP3, WAV, OGG/Opus, FLAC. Browser preview depends on your browser's codecs; if preview cannot decode a container, inspection and processing still use the local FFmpeg engine. Outputs verified: MP4 (libx264 + AAC), WebM (VP8 + vorbis/opus via libopus), MP3 (LAME), WAV (16-bit PCM), OGG (Opus). Video operations (resize, fps, thumbnail, contact sheet, segments, remove audio) require a video source and MP4/WebM output; audio-only outputs are MP3/WAV/OGG. Segment splitting is supported for MP4 only. Combining 2–4 clips requires each selected clip to have a video stream and the same audio-presence (all with audio or all without); clips are re-encoded to a common 24 fps 16:9-safe canvas. One FFmpeg instance runs one command at a time; cancellation terminates the worker and the next run reloads it.</p>
+          <h3>Limits and troubleshooting</h3>
+          <p>Limits: 6 files/batch, 100 MiB per file, 180 MiB total batch bytes, 10 minutes duration, ≤12 operations, ≤12 segments, ≤12 contact-sheet frames, 90 s per command. The single-thread FFmpeg core downloads ~12.0 MB compressed (~34.7 MB decoded) on first engine initialization and verifies both SHA-256 digests before use; no media is uploaded and no remote inference is called. Slow performance is normal for long/high-resolution clips in WebAssembly; choose shorter clips, lower resolution/fps, MP4 over WebM and fewer outputs if a run times out or runs low on browser memory. Non-media or truncated files report a clear probe error; unsupported recipes (raw FFmpeg hints, unknown fields, out-of-range numbers) are rejected before execution. Keep the browser tab open while processing; large inputs are kept in memory and are not saved by this app.</p>
+          <h3>Which presets to choose</h3>
+          <p><strong>Prepare for AI Knowledge Extraction</strong> produces a small 640×360/15 fps MP4, normalized MP3 speech-audio sidecar, 5-second segments, a 3-second contact sheet and source-relative manifest for offline transcription/knowledge pipelines — no media is sent to any AI service. <strong>Compact web video</strong> favours sharper 720p-class playback. <strong>Product highlight clip</strong> trims the first 6 s square-fit. <strong>Instructional clip</strong> keeps full length with periodic contact sheet. <strong>Extract normalized MP3 audio</strong> discards video. <strong>WebM open video</strong> transcodes to VP8/Opus.</p>
+        </details>
+        <p class="wt-ob-docs"><a href="/guide/">Getting Started guide</a> · <a href="/docs/">All documentation</a> · <a href="/reference/">Technical reference</a> · <a href="/vision/">Why WASMtastic</a></p>
+      </div>
+    </section>
+
+    <!-- 01 Desk -->
+    <section class="mf-sheet" id="desk" aria-labelledby="desk-title">
+      <div class="mf-sheet-head">
+        <span class="mf-step mono">01</span>
+        <h2 id="desk-title">Media desk &amp; inspector</h2>
+        <span class="mf-sheet-meta mono" id="mf-desk-meta">Local files &middot; 0 / 6 &middot; originals preserved</span>
+      </div>
+      <div class="mf-toolbar" role="toolbar" aria-label="Media intake and inspection controls">
+        <button type="button" class="mf-btn mf-btn-primary" id="btn-load-demo">Load synthetic demo batch</button>
+        <label class="mf-file-btn" for="mf-file-upload">Add local video/audio files
+          <input type="file" id="mf-file-upload" multiple accept=".mp4,.m4v,.mov,.webm,.mkv,.mp3,.wav,.ogg,.oga,.opus,.flac,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/ogg,audio/flac" />
+        </label>
+        <button type="button" class="mf-btn mf-btn-quiet" id="btn-clear-desk">Clear desk</button>
+        <span class="mf-badge mono" id="mf-engine-badge">engine lazy</span>
+      </div>
+      <p class="mf-status" id="mf-desk-status" role="status" aria-live="polite">No media loaded. Load the synthetic demo batch or add local files — nothing is uploaded.</p>
+
+      <div class="mf-desk-grid">
+        <div class="mf-panel">
+          <div class="mf-panel-head">
+            <h3>Queue</h3>
+            <span class="mf-badge mono" id="mf-queue-count">0 files</span>
+          </div>
+          <div id="mf-drop-zone" class="mf-drop-zone" tabindex="0" role="region" aria-label="Drop media files here or use Add local video/audio files">
+            <strong>Drop video or audio files here</strong>
+            <span>Drop MP4, MOV, WebM, MKV, MP3, WAV, OGG/Opus or FLAC files. Up to 6 files, 100 MiB each. Originals stay untouched.</span>
+          </div>
+          <div id="mf-queue" class="mf-queue" aria-live="polite">
+            <p class="mf-empty">Queue is empty. Use <strong>Load synthetic demo batch</strong> or add local files to begin.</p>
+          </div>
+        </div>
+
+        <div class="mf-panel">
+          <div class="mf-panel-head">
+            <h3>Preview, timeline &amp; inspector</h3>
+            <span class="mf-badge mono" id="mf-inspector-badge">no selection</span>
+          </div>
+          <div class="mf-preview-stage" id="mf-preview-stage">
+            <p class="mf-empty" id="mf-preview-empty">Select a queued file to preview it locally and inspect its properties. No media leaves this tab.</p>
+            <video id="mf-video" controls playsinline preload="metadata" hidden aria-label="Local media preview"></video>
+            <audio id="mf-audio" controls preload="metadata" hidden aria-label="Local audio preview"></audio>
+          </div>
+          <div class="mf-timeline" aria-label="Playback timeline">
+            <div class="mf-timeline-row">
+              <label class="mf-sr-only" for="mf-timeline">Seek within selected media</label>
+              <input type="range" id="mf-timeline" min="0" max="1" step="0.01" value="0" disabled />
+              <span class="mf-timecode mono" id="mf-timeline-time">00:00:00.0 / 00:00:00.0</span>
+            </div>
+            <canvas id="mf-waveform" class="mf-waveform" width="900" height="84" aria-label="Audio waveform visualization of selected media if the browser can decode it"></canvas>
+            <p class="mf-card-note" id="mf-timeline-note">Playback timeline and waveform are optional browser-native preview aids; processing uses the FFmpeg engine below.</p>
+          </div>
+          <div class="mf-inspector" id="mf-inspector">
+            <p class="mf-empty">Select a file to inspect duration, dimensions, frame rate, codecs, container, bitrate and audio channels. Measured, reported and estimated values are labelled separately.</p>
+          </div>
+          <div class="mf-inspector-actions">
+            <button type="button" class="mf-btn mf-btn-small" id="btn-inspect-selected" disabled>Inspect codecs with local engine</button>
+            <span class="mf-card-note" id="mf-inspector-note">Basic duration/dimensions come from the browser media element when supported; codec/fps details need the local FFmpeg engine.</span>
+          </div>
+        </div>
+      </div>
+      <details class="wt-help-box" data-wt-context-help>
+        <summary>How to read the inspector and preview</summary>
+        <p><strong>Measured</strong> values come from the local file bytes or browser media element. <strong>Reported</strong> values come from FFprobe inside the local engine. <strong>Estimated</strong> overall bitrate is file size × 8 ÷ duration, because the container bitrate is an average. A browser preview failure does not mean the file is unusable: the browser may lack a codec while FFmpeg can still inspect/transcode it. The waveform is drawn only if the browser can decode the audio for analysis; otherwise the message explains why it is blank.</p>
+      </details>
+    </section>
+
+    <!-- 02 Recipe bench -->
+    <section class="mf-sheet" id="workbench" aria-labelledby="workbench-title">
+      <div class="mf-sheet-head">
+        <span class="mf-step mono">02</span>
+        <h2 id="workbench-title">Recipe bench &amp; verified outputs</h2>
+        <span class="mf-sheet-meta mono" id="mf-workbench-meta">wasmtastic.mediafoundry-recipe/v0.1</span>
+      </div>
+      <div class="mf-workbench-grid">
+        <div class="mf-panel">
+          <div class="mf-panel-head">
+            <h3>Processing recipe</h3>
+            <span class="mf-badge mono" id="mf-recipe-meta">—</span>
+          </div>
+          <div class="mf-preset-row">
+            <label class="mf-field" for="mf-preset">Preset
+              <select id="mf-preset"></select>
+            </label>
+            <button type="button" class="mf-btn mf-btn-small" id="btn-load-preset">Load preset</button>
+            <button type="button" class="mf-btn mf-btn-small mf-btn-quiet" id="btn-reset-recipe">Reset preset</button>
+          </div>
+          <label class="mf-field" for="mf-recipe-name">Recipe name
+            <input type="text" id="mf-recipe-name" maxlength="120" autocomplete="off" />
+          </label>
+          <div class="mf-add-row">
+            <label class="mf-field" for="mf-add-type">Add operation
+              <select id="mf-add-type"></select>
+            </label>
+            <button type="button" class="mf-btn" id="btn-add-op">Add operation</button>
+          </div>
+          <div id="mf-ops" class="mf-ops-list"></div>
+          <p class="mf-status" id="mf-recipe-status" role="status" aria-live="polite">Recipe loaded. Edits are validated locally; invalid recipes cannot run.</p>
+          <div id="mf-recipe-errors" class="mf-recipe-errors" role="status" aria-live="polite"></div>
+          <div class="mf-recipe-actions">
+            <button type="button" class="mf-btn mf-btn-small" id="btn-save-recipe">Save recipe</button>
+            <button type="button" class="mf-btn mf-btn-small" id="btn-export-recipe">Export JSON</button>
+            <label class="mf-file-btn mf-file-btn-small" for="mf-recipe-import">Import recipe JSON
+              <input type="file" id="mf-recipe-import" accept=".json,application/json" />
+            </label>
+          </div>
+          <details class="wt-help-box" data-wt-context-help>
+            <summary>How operations and order work</summary>
+            <p>Operations are declarative settings, not shell commands or code. For the same operation type, the later enabled operation in the list wins. Output-affecting video/audio settings compile into one re-encoded pass (avoiding repeated quality loss); sidecar audio, segments, thumbnail and contact sheet are derived afterwards from the processed video. Use the arrows to reorder; toggle a checkbox to keep an operation in the recipe without running it. Hover or read each operation&rsquo;s note to see valid ranges and what it changes.</p>
+          </details>
+        </div>
+
+        <div class="mf-panel">
+          <div class="mf-panel-head">
+            <h3>Run &amp; outputs</h3>
+            <span class="mf-badge mono" id="mf-run-badge">idle</span>
+          </div>
+          <div class="mf-run-actions">
+            <button type="button" class="mf-btn mf-btn-primary" id="btn-process-selected" disabled>Process selected</button>
+            <button type="button" class="mf-btn" id="btn-process-all" disabled>Process batch</button>
+            <button type="button" class="mf-btn" id="btn-retry-failed" disabled>Retry failed/cancelled</button>
+            <button type="button" class="mf-btn mf-btn-danger" id="btn-cancel" disabled>Cancel</button>
+          </div>
+          <div class="mf-progress-wrap">
+            <progress id="mf-progress" max="100" value="0" aria-label="Batch processing progress"></progress>
+            <span class="mono" id="mf-progress-text">0%</span>
+          </div>
+          <p class="mf-status" id="mf-run-status" role="status" aria-live="polite">Add files and choose a recipe. <strong>Process selected</strong> runs one file; <strong>Process batch</strong> runs all compatible queued files. Nothing uploads.</p>
+          <div class="mf-download-row">
+            <button type="button" class="mf-btn mf-btn-small" id="btn-download-zip" disabled>Download ZIP (outputs + manifest)</button>
+            <label class="mf-check-line" for="mf-include-originals">
+              <input type="checkbox" id="mf-include-originals" checked /> Include untouched originals in ZIP
+            </label>
+          </div>
+          <p class="mf-card-note" id="mf-download-note">ZIP download becomes available after at least one file finishes. Originals are never modified.</p>
+          <div id="mf-results" class="mf-results" aria-live="polite">
+            <p class="mf-empty">No outputs yet. Run a recipe to see per-file verification, sizes, durations, segments, audio sidecar, contact sheet and manifest downloads.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mf-panel mf-combine-panel" id="mf-combine-panel">
+        <div class="mf-panel-head">
+          <h3>Combine compatible clips</h3>
+          <span class="mf-badge mono" id="mf-combine-badge">needs 2–4 video clips</span>
+        </div>
+        <p class="mf-card-note">Select 2–4 queued clips that all have video and the same audio presence (all with audio or all without). Clips are re-encoded to the first clip&rsquo;s aspect fit within a 1280×720 canvas at 24 fps; source files remain untouched. This is a standalone workbench action, not a per-file recipe step.</p>
+        <div id="mf-combine-list" class="mf-combine-list"></div>
+        <div class="mf-combine-actions">
+          <label class="mf-field" for="mf-combine-format">Output format
+            <select id="mf-combine-format">
+              <option value="mp4">MP4 (H.264 + AAC)</option>
+              <option value="webm">WebM (VP8 + Opus)</option>
+            </select>
+          </label>
+          <button type="button" class="mf-btn" id="btn-combine" disabled>Combine selected clips</button>
+        </div>
+        <p class="mf-status" id="mf-combine-status" role="status" aria-live="polite">Combine is disabled until at least two compatible video clips are loaded and selected.</p>
+        <div id="mf-combined-output" class="mf-combined-output"></div>
+      </div>
+
+      <details class="wt-help-box" data-wt-context-help>
+        <summary>How outputs, verification and timestamps are reported</summary>
+        <p>Every run writes outputs into the local FFmpeg in-memory filesystem, reads them back, and probes each one independently with FFprobe for stream presence, codecs, container, dimensions and duration. PNG thumbnails and contact sheets are additionally checked from their header bytes and layout. Segment labels and contact-sheet timestamps are source-relative; the manifest records both source and trimmed-output times. A <strong>verified</strong> badge means the output file matched those structural checks — not that the recipe is appropriate for your business or research question.</p>
+      </details>
+    </section>
+
+    <!-- 03 Saved recipes & AI -->
+    <section class="mf-sheet" id="recipes-ai" aria-labelledby="recipes-ai-title">
+      <div class="mf-sheet-head">
+        <span class="mf-step mono">03</span>
+        <h2 id="recipes-ai-title">Saved recipes &amp; optional AI drafting</h2>
+        <span class="mf-sheet-meta mono">portable JSON &middot; strict local validation</span>
+      </div>
+      <div class="mf-recipes-grid">
+        <div class="mf-panel">
+          <h3>Saved recipes</h3>
+          <p class="mf-card-note">Recipes are versioned declarative JSON (<code>wasmtastic.mediafoundry-recipe/v0.1</code>). Saving keeps them in this browser only; export/import moves them as plain files. Replay never calls AI and never executes raw FFmpeg strings.</p>
+          <div id="mf-saved-list" class="mf-saved-list"></div>
+        </div>
+        <div class="mf-panel mf-ai-panel">
+          <h3>Optional AI recipe drafting <span class="mf-experimental mono">experimental · not live-verified</span></h3>
+          <p class="mf-card-note">Optional BYOK OpenRouter drafting via <code>@wasmtastic/ai-runtime</code>. Only your typed request and — if explicitly enabled — the current recipe JSON (operation names and numbers, never media bytes, filenames or metadata) are sent. Drafts are strict-schema JSON, validated locally, and require explicit Apply; they never execute automatically.</p>
+          <details class="mf-ai-config">
+            <summary>OpenRouter configuration (session-only &middot; experimental)</summary>
+            <wt-ai-config id="mf-ai-config" lab="media-foundry"></wt-ai-config>
+          </details>
+          <label class="mf-field" for="mf-ai-request">Describe the media recipe you want
+            <textarea id="mf-ai-request" rows="3" placeholder="e.g. Prepare 720p WebM clips for a training library and extract a thumbnail at two seconds. Trim nothing."></textarea>
+          </label>
+          <label class="mf-check-line" for="mf-ai-include-recipe">
+            <input type="checkbox" id="mf-ai-include-recipe" /> Include current recipe JSON in the prompt (operation names &amp; numbers only — no media bytes, filenames or file metadata)
+          </label>
+          <div class="mf-run-actions">
+            <button type="button" class="mf-btn mf-btn-primary" id="btn-ai-generate">Generate recipe candidate</button>
+            <button type="button" class="mf-btn" id="btn-ai-apply" disabled>Apply validated recipe</button>
+            <button type="button" class="mf-btn mf-btn-quiet" id="btn-ai-reject" disabled>Reject</button>
+          </div>
+          <p class="mf-status" id="mf-ai-status" role="status" aria-live="polite">Configure a session key only if you want optional AI drafting. Manual recipes, processing and replay work without AI.</p>
+          <div id="mf-ai-output" class="mf-ai-output" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 Engine -->
+    <section class="mf-sheet" id="engine" aria-labelledby="engine-title">
+      <div class="mf-sheet-head">
+        <span class="mf-step mono">04</span>
+        <h2 id="engine-title">Engine, measurements &amp; honest boundaries</h2>
+        <span class="mf-sheet-meta mono" id="mf-engine-meta">FFmpeg.wasm 0.13.0 &middot; single-thread WASM</span>
+      </div>
+      <div class="mf-engine-grid">
+        <div class="mf-panel">
+          <div class="mf-panel-head">
+            <h3>Local media engine &amp; payload</h3>
+            <button type="button" class="mf-btn mf-btn-small" id="btn-init-engine">Load media engine</button>
+          </div>
+          <p class="mf-status" id="mf-engine-info" role="status" aria-live="polite">Reading self-hosted runtime manifest…</p>
+          <div id="mf-engine-gate" class="mf-engine-gate">
+            <p class="mf-card-note">The FFmpeg core is lazy-loaded only when you inspect codecs or process media. The archive and decoded WASM are SHA-256 verified before instantiation; media processing itself makes no external network requests.</p>
+          </div>
+          <div id="mf-engine-assets" class="mf-engine-assets"></div>
+          <div class="mf-table-wrap">
+            <table class="mf-engine-table">
+              <thead><tr><th scope="col">Engine candidate</th><th scope="col">Payload &amp; license</th><th scope="col">Decision</th></tr></thead>
+              <tbody id="mf-engine-eval"></tbody>
+            </table>
+          </div>
+
+          <div class="mf-panel-head mf-bench-head">
+            <h3>Native browser vs FFmpeg.wasm measurements</h3>
+            <div class="mf-head-actions">
+              <button type="button" class="mf-btn mf-btn-small mf-btn-primary" id="btn-run-benchmark">Run comparison</button>
+              <button type="button" class="mf-btn mf-btn-small" id="btn-export-benchmark" disabled>Export benchmark JSON</button>
+            </div>
+          </div>
+          <p class="mf-status" id="mf-benchmark-status" role="status" aria-live="polite">Runs on the synthetic demo clip: browser-native metadata/thumbnail inspection versus FFmpeg.wasm probe/frame extraction, measured separately. Transcode timings are reported per processed file.</p>
+          <div id="mf-benchmark-summary" class="mf-benchmark-summary"></div>
+          <div class="mf-table-wrap">
+            <table class="mf-benchmark-table">
+              <thead><tr><th scope="col">Measurement</th><th scope="col">Elapsed</th><th scope="col">Notes</th></tr></thead>
+              <tbody id="mf-benchmark-table"><tr><td colspan="3">No comparison yet.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside class="mf-panel">
+          <h3>Honest boundaries &amp; browser compatibility</h3>
+          <ul class="mf-list">
+            <li><strong>Synthetic demo only:</strong> synthetic test patterns and tone signals. Speed, size savings and codec behavior vary with real footage, dimensions, content complexity and device.</li>
+            <li><strong>Not a universal converter:</strong> this first release exposes only verified input families and output combinations; unsupported codecs/containers fail explicitly. Browser preview depends on browser codecs, while processing uses the local FFmpeg WASM build.</li>
+            <li><strong>Re-encoding vs stream copy:</strong> primary trim/resize/fps/format operations re-encode (frame-accurate within a frame); segment splitting uses stream copy at forced keyframes (keyframe-boundary accurate, no frames re-encoded twice).</li>
+            <li><strong>WASM cost:</strong> FFmpeg core is ~12 MB compressed / ~34.7 MB decoded and loads on first use; single-thread WebAssembly is slower than native desktop FFmpeg, especially for WebM VP8 and high-resolution video. No SharedArrayBuffer or cross-origin isolation is required.</li>
+            <li><strong>Memory:</strong> inputs and outputs live in browser/WASM memory in this tab; large files can exhaust memory. Exact WASM linear memory may not be exposed by the browser; reported memory figures are only what is measurable (e.g., JS heap where available).</li>
+            <li><strong>License:</strong> FFmpeg core is GPL-2.0-or-later (with GPL codecs including libx264), not the MIT wrapper license; license texts and source-link obligations are preserved in <code>THIRD-PARTY-NOTICES.md</code> and /reference/. Do not assume arbitrary commercial redistribution rights.</li>
+            <li><strong>AI boundary:</strong> optional OpenRouter drafting is explicit, BYOK, strict-JSON, manually applied and experimental; no media bytes are sent, and processing makes zero AI calls.</li>
+            <li><strong>Browser:</strong> requires WebAssembly, module workers, DecompressionStream, Web Crypto and Canvas 2D. Verified in headless Chromium; modern Firefox/Safari may work but are not claimed as verified. Mobile layouts are supported for inspection and recipes, though long encodes are slower on mobile CPUs.</li>
+          </ul>
+          <p class="mf-card-note">The engine build is the official <code>@ffmpeg/core@0.13.0</code> single-thread ESM build (FFmpeg 9.0.2, <code>--enable-gpl --enable-libx264 --enable-libvpx --enable-libmp3lame --enable-libvorbis --enable-libopus --enable-libwebp --enable-libfreetype --enable-libass --enable-libdav1d</code>, <code>--disable-network</code>). It is shipped as a gzipped self-hosted asset under Cloudflare&rsquo;s 25 MiB per-file limit and decompressed in the worker after SHA-256 verification.</p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="mf-foot">
+    <div class="mf-wrap mf-foot-inner">
+      <span><strong>Media Foundry</strong> &middot; WT-009 &middot; Public alpha &middot; Analog broadcast media workbench &middot; Synthetic demo footage</span>
+      <div class="mf-foot-links">
+        <a href="/">Return to WASM//TASTIC</a>
+        <a href="/docs/">User guide &amp; docs</a>
+      </div>
+      <span>Preview environment &middot; noindex &middot; Zero analytics</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/experiments/media-foundry/app.js"></script>
+</body>
+</html>

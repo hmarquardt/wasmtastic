@@ -110,7 +110,7 @@
               <tr><th scope="row">JavaScript</th><td>The browser&rsquo;s native language for pages, interactions and general-purpose logic.</td><td>All interfaces, file reading, chart drawing and glue code; also some complete engines such as the JSON export tools.</td><td>Not necessarily slow &mdash; for some tasks it beats WASM.</td></tr>
               <tr><th scope="row">WebAssembly</th><td>A compact compiled format the browser runs inside a restricted sandbox.</td><td>Reused engines: DuckDB SQL, Z3 solver, Photon image filters, ONNX model runtime, small WASM cores.</td><td>Not automatically faster, safer or offline-capable. Speed is measured; privacy depends on where data and files go.</td></tr>
               <tr><th scope="row">WebGPU</th><td>A browser interface for using the graphics chip for parallel tasks.</td><td>Optional acceleration in Paper Signal&rsquo;s document model; falls back to WASM when unavailable.</td><td>Not available on every device and not automatically better for small, sequential tasks.</td></tr>
-              <tr><th scope="row">Optional AI</th><td>A remote language model that helps write a draft when you explicitly ask it to.</td><td>Drafting a rule parameter, image recipe, SQL query, schedule request or workflow description.</td><td>Not part of local calculations. It can be wrong, is not free when you call a provider, and is never quietly invoked on replay.</td></tr>
+              <tr><th scope="row">Optional AI</th><td>A remote language model that helps write a draft when you explicitly ask it to.</td><td>Drafting a rule parameter, image recipe, media recipe, SQL query, schedule request or workflow description.</td><td>Not part of local calculations. It can be wrong, is not free when you call a provider, and remote AI is never quietly invoked on replay. Local ONNX models (Paper Signal OCR/classifier) are separate offline computation.</td></tr>
             </tbody>
           </table>
         </div>
@@ -190,7 +190,7 @@
           <div><span class="mono">01</span><strong>Describe or choose</strong><p>A declarative JSON plan: operations, parameters, inputs and limits.</p></div>
           <div><span class="mono">02</span><strong>Inspect</strong><p>Readable text, not hidden code. You can edit parameters or export the plan.</p></div>
           <div><span class="mono">03</span><strong>Run locally</strong><p>The browser executes the plan with the same deterministic engines each time.</p></div>
-          <div><span class="mono">04</span><strong>Reuse</strong><p>Save, export, import, or replay on fresh files without AI inference.</p></div>
+          <div><span class="mono">04</span><strong>Reuse</strong><p>Save, export, import, or replay on fresh files without remote AI inference.</p></div>
         </div>
         <p>
           Recipes contain no customer records, document text, image bytes or executable code. That is why
@@ -205,7 +205,7 @@
         <div class="two-col-doc">
           <article class="doc-card">
             <h3>Software &amp; assets downloaded to you</h3>
-            <p>When you open an experiment, the browser fetches its HTML, styles, fonts, scripts and demo fixtures from this website. Some labs lazily fetch larger engines only when first needed &mdash; for example, TerraScope downloads its SQL spatial engine when you run the first spatial operation, and Paper Signal downloads OCR model weights only when you press Initialize.</p>
+            <p>When you open an experiment, the browser fetches its HTML, styles, fonts, scripts and demo fixtures from this website. Some labs lazily fetch larger engines only when first needed &mdash; for example, TerraScope downloads its SQL spatial engine when you run the first spatial operation, Media Foundry downloads its FFmpeg core on the first inspect/process action, and Paper Signal downloads OCR model weights only when you press Initialize.</p>
             <p>These are same-origin downloads. They are listed in the lab&rsquo;s telemetry and are separate from any data you process.</p>
           </article>
           <article class="doc-card">
@@ -285,6 +285,14 @@
             <p><strong>First experiment:</strong> classify synthetic customers into territories and read the zone totals.</p>
             <p class="pick-link"><a href="/experiments/terrascope/#first-run">One-minute walkthrough &rarr;</a></p>
           </article>
+          <article class="pick-card">
+            <p class="mono">WT-009 · PRACTICAL AUTOMATION</p>
+            <h3><a href="/experiments/media-foundry/">Media Foundry</a></h3>
+            <p><strong>What you can do:</strong> Inspect local video and audio, then compress, convert, extract audio, split timestamped segments and make a contact sheet with a reusable recipe.</p>
+            <p><strong>Try it if:</strong> you prepare recordings for sharing, training, transcription or offline knowledge extraction.</p>
+            <p><strong>First experiment:</strong> run the synthetic broadcast clip through &ldquo;Prepare for AI Knowledge Extraction&rdquo; and compare its size with the compact web video variation.</p>
+            <p class="pick-link"><a href="/experiments/media-foundry/#first-run">One-minute walkthrough &rarr;</a></p>
+          </article>
         </div>
       </section>
 
@@ -310,7 +318,7 @@
           <div><dt>Model confidence &ne; demonstrated accuracy</dt><dd>A classifier or OCR model can be confidently wrong. Confidence describes how strongly the model favoured a label; accuracy is measured against known ground truth. Synthetic corpus tests validate the pipeline, not real-world documents.</dd></div>
           <div><dt>Solver feasibility &ne; proven optimality</dt><dd>&ldquo;Feasible&rdquo; means all hard rules are satisfied. &ldquo;Proven optimal&rdquo; means no better- scoring roster exists within the stated rules and time limit. A manually edited roster can be feasible without retaining an optimality proof.</dd></div>
           <div><dt>Synthetic benchmark &ne; real-world evidence</dt><dd>Timings on generated data show how an implementation behaves in this browser and data shape. They do not predict your hardware, your files or your business outcomes.</dd></div>
-          <div><dt>Local execution &ne; no network at all</dt><dd>Deterministic calculations run locally and workflow data egress is 0 B, but code and engine assets are downloaded from this site. Optional AI drafting is a separate, user-triggered network request.</dd></div>
+          <div><dt>Local execution &ne; no network at all</dt><dd>Deterministic calculations run locally and workflow data egress is 0 B, but code and engine assets are downloaded from this site. Local ONNX model inference (Paper Signal OCR/classification) runs offline in the tab; optional remote AI drafting is a separate, user-triggered network request.</dd></div>
           <div><dt>Successful computation &ne; business correctness</dt><dd>A script can finish without error while your rule, tolerance or input was wrong. Review assumptions and exceptions; these tools assist judgment, they do not take responsibility for it.</dd></div>
         </dl>
       </section>
@@ -323,9 +331,9 @@
           a runnable synthetic demonstration, transparent inputs/outputs, portable recipes and honest limits.
         </p>
         <ul class="doc-list">
-          <li><strong>Inputs and preparation:</strong> Paper Signal reads documents; Pixel Foundry prepares images; Local Audit Desk and AgentForge work with tabular records; TerraScope handles locations.</li>
-          <li><strong>Reasoning and computation:</strong> AgentForge reconciles money in exact cents; Constraint Engine solves rule-based rosters; TerraScope runs spatial operations; Emergence Lab runs artificial-life simulations.</li>
-          <li><strong>Composition:</strong> <a href="/experiments/flow-foundry/">Flow Foundry</a> connects several labs into a typed, inspectable workflow. Its accounts-payable template uses Paper Signal &rarr; human approval &rarr; AgentForge &rarr; Local Audit Desk SQL &rarr; consolidated export. A spatial template connects TerraScope classification &rarr; Local Audit SQL &rarr; analysis export.</li>
+          <li><strong>Inputs and preparation:</strong> Paper Signal reads documents; Pixel Foundry prepares images; Media Foundry prepares video and audio; Local Audit Desk and AgentForge work with tabular records; TerraScope handles locations.</li>
+          <li><strong>Reasoning and computation:</strong> AgentForge reconciles money in exact cents; Constraint Engine solves rule-based rosters; TerraScope runs spatial operations; Media Foundry encodes and verifies media; Emergence Lab runs artificial-life simulations.</li>
+          <li><strong>Composition:</strong> <a href="/experiments/flow-foundry/">Flow Foundry</a> connects several labs into a typed, inspectable workflow. Its flagship accounts-payable template uses three labs: Paper Signal &rarr; human approval &rarr; AgentForge &rarr; Local Audit Desk SQL &rarr; consolidated export. The Scan Prep template adds Pixel Foundry before Paper Signal, and a spatial template connects TerraScope classification &rarr; Local Audit SQL &rarr; analysis export.</li>
         </ul>
         <p>
           Curious about the research direction and engineering choices? Read the <a href="/vision/">Vision &amp; Architecture</a> page.

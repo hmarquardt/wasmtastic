@@ -11,6 +11,7 @@ Cards:
   - site/assets/og-papersignal.png (WT-006 — parchment/indigo/vermilion archival document studio)
   - site/assets/og-flowfoundry.png (WT-007 — deep navy patchbay / industrial process-control diagram)
   - site/assets/og-terrascope.png (WT-008 — vintage survey map / scientific field atlas)
+  - site/assets/og-mediafoundry.png (WT-009 — analog broadcast engineering / film-editing bench)
 """
 
 from __future__ import annotations
@@ -978,6 +979,145 @@ def generate_terrascope_card() -> None:
 
 
 
+def generate_media_foundry_card() -> None:
+    out = ASSETS / "og-mediafoundry.png"
+    graphite = (28, 30, 32)
+    graphite2 = (38, 41, 44)
+    graphite3 = (51, 55, 59)
+    cream = (243, 234, 216)
+    cream_light = (251, 246, 234)
+    warm_gray = (217, 210, 197)
+    rule = (185, 170, 144)
+    rust = (184, 92, 56)
+    oxide = (138, 61, 32)
+    signal = (46, 111, 142)
+    signal_light = (91, 151, 177)
+    ink = (27, 29, 31)
+
+    def mf_font(size: int, kind: str = "body") -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+        if kind == "display":
+            candidates = [
+                "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
+                "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+            ]
+        elif kind == "mono":
+            candidates = [
+                "/System/Library/Fonts/Supplemental/Menlo.ttc",
+                "/System/Library/Fonts/Menlo.ttc",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+            ]
+        elif kind == "bold":
+            candidates = [
+                "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+                "/System/Library/Fonts/Helvetica.ttc",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            ]
+        else:
+            candidates = [
+                "/System/Library/Fonts/Supplemental/Arial.ttf",
+                "/System/Library/Fonts/Helvetica.ttc",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            ]
+        for pth in candidates:
+            if pathlib.Path(pth).exists():
+                try:
+                    return ImageFont.truetype(pth, size)
+                except Exception:
+                    continue
+        return ImageFont.load_default()
+
+    img = Image.new("RGB", (W, H), warm_gray)
+    draw = ImageDraw.Draw(img)
+    # SMPTE-style color bars across top.
+    bars = [(184, 178, 164), (216, 201, 76), (46, 139, 139), (90, 143, 95), (168, 91, 138), (181, 72, 59), (49, 95, 154)]
+    bw = W / len(bars)
+    for i, col in enumerate(bars):
+        draw.rectangle([int(i * bw), 0, int((i + 1) * bw) + 1, 46], fill=col)
+    draw.rectangle([0, 46, W, 104], fill=graphite)
+    draw.rectangle([0, 46, 16, 104], fill=rust)
+    draw.text((40, 64), "WASM//TASTIC  ·  BROADCAST BAY 09  ·  MEDIA WORKBENCH", fill=cream, font=mf_font(14, "mono"))
+    draw.text((W - 250, 64), "PUBLIC ALPHA  ·  WT-009", fill=(241, 205, 155), font=mf_font(14, "mono"))
+    draw.rectangle([0, H - 10, W, H], fill=graphite)
+
+    # Left editorial title block.
+    draw.text((44, 126), "Media", fill=graphite, font=mf_font(86, "display"))
+    mw = draw.textlength("Media", font=mf_font(86, "display"))
+    draw.text((44 + mw + 12, 126), "Foundry", fill=oxide, font=mf_font(86, "display"))
+    draw.text((48, 232), "LOCAL VIDEO & AUDIO WORKBENCH  /  NO UPLOADS", fill=signal, font=mf_font(14, "mono"))
+    draw.line([(48, 262), (640, 262)], fill=graphite, width=3)
+    draw.text((48, 282), "Inspect a recording. Apply a reusable recipe.", fill=ink, font=mf_font(20, "bold"))
+    draw.text((48, 312), "Prepare for AI knowledge extraction:", fill=ink, font=mf_font(20, "bold"))
+    draw.text((48, 342), "compact MP4 · normalized audio · segments · sheet", fill=(62, 60, 55), font=mf_font(18))
+    draw.text((48, 378), "trim · resize · fps · transcode · audio · contact sheet", fill=(62, 60, 55), font=mf_font(16))
+    chips = [("0 B MEDIA EGRESS", oxide), ("SYNTHETIC FOOTAGE", signal), ("GPL CORE · MIT WORKER", graphite2)]
+    x = 48
+    for label, color in chips:
+        tw = draw.textlength(label, font=mf_font(11, "mono"))
+        draw.rectangle([x, 422, x + tw + 20, 452], fill=cream_light, outline=color, width=2)
+        draw.text((x + 10, 430), label, fill=color, font=mf_font(11, "mono"))
+        x += tw + 28
+    draw.text((48, 482), "FFmpeg.wasm 9.0.2 single-thread · SHA-256 verified · lazy load", fill=ink, font=mf_font(15))
+    draw.text((48, 508), "Declarative JSON recipes · independent output verification", fill=ink, font=mf_font(15))
+    draw.rectangle([48, 546, 472, 594], fill=graphite, outline=graphite)
+    draw.text((64, 558), "TC 00:00:05.000  /  SEGMENT 02", fill=cream, font=mf_font(15, "mono"))
+    draw.text((64, 578), "SOURCE-RELATIVE TIMESTAMPS PRESERVED", fill=(216, 170, 120), font=mf_font(10, "mono"))
+    draw.text((48, 606), "ELASTIC BANANA  /  BROWSER-NATIVE COMPUTING LAB", fill=(58, 55, 50), font=mf_font(11, "mono"))
+
+    # Right broadcast monitor / timeline panel.
+    px0, py0, px1, py1 = 682, 126, 1154, 592
+    draw.rectangle([px0, py0, px1, py1], fill=graphite, outline=(0, 0, 0), width=2)
+    draw.rectangle([px0 + 12, py0 + 12, px1 - 12, py0 + 44], fill=graphite2)
+    draw.text((px0 + 22, py0 + 22), "MONITOR A  ·  SOURCE / OUTPUT", fill=(229, 179, 122), font=mf_font(11, "mono"))
+    # Preview frame with synthetic test card.
+    vx0, vy0, vx1, vy1 = px0 + 18, py0 + 56, px1 - 18, py0 + 266
+    draw.rectangle([vx0, vy0, vx1, vy1], fill=(15, 17, 19), outline=graphite3, width=2)
+    inner = (vx0 + 10, vy0 + 10, vx1 - 10, vy1 - 10)
+    draw.rectangle(inner, fill=(79, 102, 112))
+    # Synthetic color bars + sweep.
+    for i, col in enumerate([(200, 196, 186), (214, 200, 84), (48, 139, 139), (95, 145, 98), (166, 92, 139), (180, 74, 61), (46, 94, 154)]):
+        bx0 = inner[0] + int(i * (inner[2] - inner[0]) / 7)
+        bx1 = inner[0] + int((i + 1) * (inner[2] - inner[0]) / 7)
+        draw.rectangle([bx0, inner[1], bx1, inner[1] + int((inner[3] - inner[1]) * 0.62)], fill=col)
+    draw.rectangle([inner[0], inner[1] + int((inner[3] - inner[1]) * 0.62), inner[2], inner[3]], fill=(43, 45, 48))
+    draw.text((inner[0] + 12, inner[1] + 12), "WASMTEST // WT-009 // SYNTHETIC", fill=cream_light, font=mf_font(11, "mono"))
+    draw.text((inner[0] + 12, inner[1] + int((inner[3] - inner[1]) * 0.70)), "00:00:06.500", fill=cream, font=mf_font(18, "mono"))
+    draw.text((inner[0] + 170, inner[1] + int((inner[3] - inner[1]) * 0.74)), "960×540 · 24 fps · VP9/Opus", fill=rule, font=mf_font(11, "mono"))
+    # Timeline ruler and waveform.
+    tx0, ty0, tx1, ty1 = px0 + 18, py0 + 286, px1 - 18, py0 + 388
+    draw.rectangle([tx0, ty0, tx1, ty1], fill=(22, 25, 28), outline=graphite3, width=1)
+    for i in range(13):
+        xx = tx0 + int(i * (tx1 - tx0) / 12)
+        draw.line([(xx, ty0 + 6), (xx, ty0 + (16 if i % 3 == 0 else 11))], fill=(146, 139, 125), width=1)
+        if i % 3 == 0:
+            draw.text((xx + 3, ty0 + 18), f"{i:02d}s", fill=(159, 153, 140), font=mf_font(9, "mono"))
+    import math
+    for i in range(0, 160):
+        xx = tx0 + 4 + int(i * (tx1 - tx0 - 8) / 160)
+        amp = int((0.22 + 0.72 * abs(math.sin(i * 0.19) * math.cos(i * 0.043))) * 38)
+        col = rust if i % 40 < 3 else signal_light
+        draw.line([(xx, ty0 + 66 - amp), (xx, ty0 + 66 + amp)], fill=col, width=1)
+    draw.line([(tx0 + 84, ty0 + 42), (tx0 + 84, ty1 - 4)], fill=cream_light, width=2)
+    # Segmented outputs strip.
+    draw.text((px0 + 22, py0 + 404), "OUTPUTS  /  VERIFIED INDEPENDENTLY", fill=(229, 179, 122), font=mf_font(11, "mono"))
+    cards = [("PRIMARY MP4", "640×360 · 15 fps"), ("AUDIO MP3", "normalized −16 LUFS"), ("SEGMENTS", "00:00–00:05–00:12")]
+    cx = px0 + 18
+    for label, detail in cards:
+        draw.rectangle([cx, py0 + 424, cx + 144, py0 + 478], fill=graphite2, outline=graphite3, width=1)
+        draw.rectangle([cx, py0 + 424, cx + 4, py0 + 478], fill=signal_light)
+        draw.text((cx + 14, py0 + 434), label, fill=cream, font=mf_font(10, "mono"))
+        draw.text((cx + 14, py0 + 454), detail, fill=(176, 170, 158), font=mf_font(9))
+        cx += 152
+    draw.text((px0 + 22, py0 + 496), "CONTACT SHEET  ·  4 FRAMES  ·  SOURCE TIMECODES", fill=(176, 170, 158), font=mf_font(10, "mono"))
+    draw.text((px0 + 22, py0 + 520), "ORIGINALS PRESERVED  ·  ZIP + MANIFEST  ·  0 PAID AI CALLS", fill=(137, 189, 166), font=mf_font(10, "mono"))
+    draw.rectangle([px0 + 12, py1 - 26, px1 - 12, py1 - 10], fill=graphite2)
+    draw.text((px0 + 22, py1 - 23), "MEDIA EGRESS 0 B  ·  WORKER ISOLATED  ·  GPL-2.0 CORE", fill=(216, 180, 136), font=mf_font(10, "mono"))
+
+    img.save(out, format="PNG", optimize=True)
+    print(f"Wrote {out} ({img.size[0]}x{img.size[1]}, {out.stat().st_size // 1024} KB)")
+
+
+
 def main() -> None:
     generate_wasmtastic_card()
     generate_agentforge_card()
@@ -988,6 +1128,7 @@ def main() -> None:
     generate_paper_signal_card()
     generate_flow_foundry_card()
     generate_terrascope_card()
+    generate_media_foundry_card()
 
 
 if __name__ == "__main__":

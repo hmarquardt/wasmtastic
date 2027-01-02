@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@duckdb/duckdb-wasm": "1.29.0",
+    "@ffmpeg/core": "0.13.0",
     "@fontsource/archivo": "^5.2.8",
     "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/cormorant-garamond": "^5.3.1",

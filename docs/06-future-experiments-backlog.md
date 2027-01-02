@@ -1,19 +1,41 @@
 # Prioritized Future Experiment Backlog
 
-> **Status:** Phase 0 Research Backlog — No placeholder labs created on the homepage  
+> **Status:** Updated 2027-01-02 — shipped experiments are recorded below; unexplored candidates remain research backlog
 > **Dual-Lane Rule:** Practical small-business automation experiments identify concrete SMB value. Curiosity, scientific, and creative experiments are preserved **without** manufacturing artificial business justifications.  
 > **Source Note:** Licenses and browser capabilities verified against public project documentation (2025–2026); re-verify exact license files before shipping any dependency in Phase 1+.
 
 ---
 
+## Shipped Experiments (2027-01-02)
+
+Nine experiments are live in the public alpha, each with synthetic demonstrations, user guides and technical records:
+
+| Catalog | Experiment | Origin in this backlog | Notes |
+| :--- | :--- | :--- | :--- |
+| WT-001 | AgentForge — Reconcile // Ledger | Tier 1: Agentic Deterministic Workflows | Fixed 4-stage pipeline, exact integer cents WASM + JS parity. |
+| WT-002 | Local Audit Desk — Data // Workbench | Tier 1: Data Engineering (DuckDB-Wasm) | DuckDB-Wasm SQL workbench with local ingestion and read-only SQL workflows. |
+| WT-003 | Pixel Foundry — Image // Batch Studio | Tier 1: Image Processing (Photon) | Canvas + Photon WASM batch studio. |
+| WT-004 | Constraint Engine — Schedule // Solver | Tier 2: Constraint Solving (Z3) | Z3 WASM with route-scoped COOP/COEP. |
+| WT-005 | Emergence Lab — Field Notebook of Synthetic Ecologies | Tier 3: Physics & Artificial Life | Custom Rust/WASM fixed-step ecology + Canvas microscopy. |
+| WT-006 | Paper Signal — Document Intelligence | Tier 2: Local AI Inference (ONNX Runtime Web) | Local PP-OCRv5 OCR/classifier, PDFs/scans, redaction; no remote AI call. |
+| WT-007 | Flow Foundry — Visual Workflow Laboratory | Derived capability-composition work | Typed DAG orchestration; flagship AP uses Paper Signal → approval → AgentForge → Local Audit SQL → export; Scan Prep adds Pixel Foundry; spatial template adds TerraScope. |
+| WT-008 | TerraScope — Spatial Intelligence | Tier 2: Geospatial Computing (adapted) | DuckDB Spatial extension + offline map canvas; GDAL-WASM rejected (size/license). |
+| WT-009 | Media Foundry — Browser Media Workbench | Tier 2: Media Automation (FFmpeg.wasm) | FFmpeg.wasm 0.13.0 single-thread **GPL-2.0-or-later** core shipped as verified 12 MB gzip (<25 MiB limit); trim/resize/fps, MP4/WebM/MP3/WAV/OGG, audio extraction/loudness, segments, contact sheet, recipes, manifests. No COOP/COEP required. |
+
+Shipped records: `docs/14-wt-002-local-audit-desk.md` through `docs/22-wt-009-media-foundry.md`.
+
+## Unexplored Candidates
+
+The following candidates remain research backlog only (no placeholders on the homepage).
+
 ## Tier 1 — Near-Term High-Leverage Candidates
 
 | Domain | Candidate Tech | License (Verify at Pin) | Browser Requirements & Est. Payload | Lane | Concrete Application / Exploration |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Agentic Deterministic Workflows** | Core WASM + `@extism/extism` + `@wasmtastic/ai-runtime` | BSD-3-Clause (Extism JS) / Wasm std | Core WASM + Web Worker (`< 500 KB`) | **SMB Automation** | **AgentForge MVP:** Invoice & PO reconciliation workbench with `.aflow.json` save/replay at $0 repeat cost |
-| **Data Engineering** | **DuckDB-Wasm** | MIT | WASM + SIMD (`~5–10 MB` core); OPFS recommended; Threads optional (COI) | **SMB Automation** | **Local Audit Desk:** Drop messy CSV/Parquet/JSON exports (Stripe, bank, inventory) and run instant SQL anomaly/margin queries with zero upload |
+| ~~Agentic Deterministic Workflows~~ | Shipped as AgentForge (WT-001) + Flow Foundry (WT-007); Extism itself not used | — | — | **SMB Automation** | Shipped; Extism integration remains unexplored |
+| ~~Data Engineering~~ | Shipped as Local Audit Desk (WT-002) with **DuckDB-Wasm** | MIT | — | **SMB Automation** | Shipped |
 | **Data Engineering** | **PGlite** (ElectricSQL) | PostgreSQL License | WASM (`~3 MB` gzipped) + OPFS/IDBFS; optional `pgvector` extension | **SMB Automation** | Full offline Postgres in a tab for local-first SMB CRM/ledger prototypes and migration testing |
-| **Image Processing** | **Photon (`photon-rs`)** | Apache-2.0 | Core WASM (`~300 KB–1 MB`); fast single-threaded | **SMB Automation** | Batch product-photo resizing, EXIF stripping, watermarks, web-format prep locally with zero SaaS upload |
+| **Image Processing** | ~~Photon (`photon-rs`)~~ shipped as Pixel Foundry (WT-003) | Apache-2.0 | — | **SMB Automation** | Shipped |
 
 ---
 
@@ -21,11 +43,11 @@
 
 | Domain | Candidate Tech | License (Verify at Pin) | Browser Requirements & Est. Payload | Lane | Concrete Application / Exploration |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Constraint Solving** | **Z3 (`z3-solver` WASM)** | MIT | WASM + **COOP/COEP (`SharedArrayBuffer`)** for threaded builds (`~10–15 MB`) | **SMB Automation** | Shift rostering, small-fleet delivery constraint checking, pricing-rule conflict detection with mathematical proofs |
-| **Local AI Inference** | **ONNX Runtime Web** | MIT | **WebGPU** primary (WASM SIMD fallback); weights cached in OPFS/IDB | **SMB Automation** | Private document classification, receipt OCR, PII redaction, and local semantic embeddings (`$0` / zero egress) |
+| ~~Constraint Solving~~ | Shipped as Constraint Engine (WT-004) with **Z3 (`z3-solver` WASM)** | MIT | — | **SMB Automation** | Shipped |
+| ~~Local AI Inference (OCR/classification)~~ | Shipped as Paper Signal (WT-006) with **ONNX Runtime Web** | MIT | — | **SMB Automation** | Shipped; local semantic embeddings remain unexplored |
 | **Local AI Inference** | **wllama** (`llama.cpp` WASM) | MIT | WASM + SIMD + **COOP/COEP (`SharedArrayBuffer`)** strictly required for practical speed; hundreds of MB+ model weights | **Both** | Offline small-model drafting & structured extraction; honest speed/battery/memory comparison vs cloud OpenRouter |
-| **Geospatial Computing** | **GDAL (`gdal3.js`) + DuckDB Spatial** | MIT/X11 (check driver libs) | Large WASM (`~10–25 MB` depending on drivers); Web Worker | **SMB Automation** | Service-territory optimization, parcel/delivery radius joins, shapefile→GeoJSON conversion offline |
-| **Media Automation** | **FFmpeg.wasm** | MIT wrapper; **core is LGPL-2.1 or GPL depending on codec build!** | WASM (`~20–30 MB` core); multi-thread needs **COOP/COEP** | **SMB Automation** | Client-side trim/transcode/compress of training videos, voicemails, and product clips without cloud egress |
+| **Geospatial Computing** | **DuckDB Spatial** shipped as TerraScope (WT-008); GDAL-WASM rejected (27 MB WASM + 11 MB data exceeds 25 MiB limit) | MIT / LGPL variants | — | **SMB Automation** | Shipped via DuckDB Spatial; broader GDAL drivers remain unexplored |
+| ~~Media Automation~~ | Shipped as Media Foundry (WT-009) with **FFmpeg.wasm** `@ffmpeg/core@0.13.0` single-thread | Core metadata **GPL-2.0-or-later** (GPL build with libx264; MIT wrapper license does not apply); raw WASM 34.7 MB shipped as 12.15 MB verified gzip; no COOP/COEP for single-thread | **SMB Automation** | Shipped: trim/resize/fps, MP4/WebM/MP3/WAV/OGG, audio extraction/loudness, segments, contact sheet, recipes/manifests; multi-thread and broader codecs unexplored |
 | **Image Processing** | **OpenCV.js** | BSD-3-Clause (avoid non-free contrib modules) | Large WASM (`~8–12 MB`) | **Both** | Perspective-correcting scanned receipts/whiteboards, deskewing, optical inspection experiments |
 | **Data Engineering** | **Pyodide** | MPL-2.0 (weak copyleft — file-level) | Heavy cold start (`~10–15 MB+` core + wheels) | **Both** | Running portable Python/Pandas/NumPy scripts generated by AI inside a zero-server sandbox |
 
@@ -45,6 +67,6 @@
 
 ## Key Cross-Cutting Risks to Track
 
-1. **Asset weight vs. Cloudflare 25 MiB static limit:** `FFmpeg.wasm`, `OpenCascade.js`, and LLM weights can exceed 25 MiB per file; plan chunking or external R2/CDN opt-in download flows with clear byte-size warnings **before** fetching.
+1. **Asset weight vs. Cloudflare 25 MiB static limit:** `FFmpeg.wasm` raw WASM (34.7 MB) exceeded the limit and is shipped as a hash-verified 12.15 MB gzip archive (verified approach); `OpenCascade.js` and LLM weights remain future concerns requiring chunking or opt-in assets with clear byte-size warnings.
 2. **COOP/COEP fragmentation:** Only enable cross-origin isolation on routes that genuinely require `SharedArrayBuffer` (`z3`, `wllama`, multi-threaded `FFmpeg.wasm`).
-3. **Copyleft & non-commercial traps:** Carefully audit `FFmpeg` codec flags (LGPL vs GPL), `OpenCascade` (LGPL+exception), `Pyodide` (MPL-2.0), and ML model weights (`BirdNET` NC terms) before bundling or claiming commercial reusability.
+3. **Copyleft & non-commercial traps:** Media Foundry ships a GPL-2.0-or-later FFmpeg core (with libx264 etc.); corresponding source and license texts are preserved and documented in `THIRD-PARTY-NOTICES.md`/`docs/22-wt-009-media-foundry.md`. `OpenCascade` (LGPL+exception), `Pyodide` (MPL-2.0), and ML model weights (`BirdNET` NC terms) still require audit before bundling.

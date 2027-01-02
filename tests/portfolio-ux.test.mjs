@@ -15,6 +15,7 @@ const LABS = [
   'papersignal',
   'flow-foundry',
   'terrascope',
+  'media-foundry',
 ];
 
 test('portfolio UX standard: every experiment manifest ships plain-language outcomes and use cases', () => {
@@ -77,6 +78,9 @@ test('portfolio UX standard: homepage carries plain-language explanation, editor
     'research question',
     'flow foundry',
     'a tiny local demo: cellular automaton',
+    'quick-pick',
+    'prepare video &amp; audio locally',
+    'local onnx',
     'arch-svg',
     '/guide/',
     '/vision/',
@@ -98,14 +102,17 @@ test('portfolio UX standard: three-level public documentation is website-discove
     assert.ok(guide.includes(token), `Getting Started covers ${token}`);
   }
   for (const slug of LABS) assert.ok(guide.includes(`/experiments/${slug}/`), `guide links ${slug}`);
+  assert.ok(!/runtime execution never calls a model/i.test(read('site/vision/index.html')), 'vision distinguishes local ONNX inference from remote AI');
   const docs = read('site/docs/index.html');
   for (const level of ['LEVEL 1', 'LEVEL 2', 'LEVEL 3']) assert.ok(docs.includes(level));
   for (const slug of LABS) assert.ok(docs.includes(`/experiments/${slug}/#user-guide`) && docs.includes(`/experiments/${slug}/#first-run`), `docs hub links ${slug} guide + walkthrough`);
   assert.ok(docs.includes('/reference/') && docs.includes('/vision/') && docs.includes('/guide/'));
   const vision = read('site/vision/index.html');
-  for (const token of ['research question', 'WebAssembly is a tool, not dogma', 'Flow Foundry', 'What would change our mind', 'Honest experimentation']) assert.ok(vision.includes(token), `vision covers ${token}`);
+  for (const token of ['research question', 'WebAssembly is a tool, not dogma', 'Flow Foundry', 'What would change our mind', 'Honest experimentation', 'nine public-alpha labs']) assert.ok(vision.includes(token), `vision covers ${token}`);
+  assert.ok(vision.includes('three existing labs') && !vision.includes('four existing labs'), 'vision corrects flagship AP participation');
   const reference = read('site/reference/index.html');
-  for (const token of ['DuckDB-Wasm', 'Z3', 'Photon', 'ONNX', 'capability contracts', 'Content-Security-Policy', 'Reproducibility']) assert.ok(reference.includes(token), `reference covers ${token}`);
+  for (const token of ['DuckDB-Wasm', 'Z3', 'Photon', 'FFmpeg', 'ONNX', 'capability contracts', 'Content-Security-Policy', 'Reproducibility']) assert.ok(reference.includes(token), `reference covers ${token}`);
+  assert.ok(reference.includes('/experiments/media-foundry/') || read('site/docs/index.html').includes('/experiments/media-foundry/'), 'docs link Media Foundry');
   for (const rel of ['site/guide/index.html', 'site/docs/index.html', 'site/vision/index.html', 'site/reference/index.html']) {
     const html = read(rel);
     assert.ok(html.includes('rel="icon"') && html.includes('data:image/svg+xml,'), `${rel} inline favicon`);

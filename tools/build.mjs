@@ -374,6 +374,78 @@ async function buildTerraScopeVendor(outDir) {
   console.log(`TerraScope vendored: DuckDB spatial ${raw.byteLength} B (sha256 ${rawSha.slice(0, 16)}…), compressed ${compressed.byteLength} B; manifest assets ${manifest.assets.length}`);
 }
 
+
+async function buildMediaFoundryVendor(outDir) {
+  const pkgPath = path.join(ROOT, 'node_modules', 'ffmpeg-core-placeholder');
+  void pkgPath;
+  const coreDir = path.join(ROOT, 'node_modules', '@ffmpeg', 'core');
+  const pkg = JSON.parse(fs.readFileSync(path.join(coreDir, 'package.json'), 'utf8'));
+  if (pkg.version !== '0.13.0') throw new Error(`Unexpected @ffmpeg/core version ${pkg.version}; expected pinned 0.13.0`);
+  const gzSrc = path.join(ROOT, 'vendor', 'media-foundry', 'ffmpeg-core.wasm.gz');
+  if (!fs.existsSync(gzSrc)) throw new Error('Missing pinned Media Foundry FFmpeg core archive vendor/media-foundry/ffmpeg-core.wasm.gz');
+  const compressed = fs.readFileSync(gzSrc);
+  const expectedGzipSha = 'cfac00d085033cc80fce402c118dcad40f4b01bff97b5d559594447558e1b873';
+  const gzipSha = crypto.createHash('sha256').update(compressed).digest('hex');
+  if (gzipSha !== expectedGzipSha) throw new Error(`Media Foundry FFmpeg archive SHA-256 mismatch: ${gzipSha}`);
+  const raw = zlib.gunzipSync(compressed);
+  const rawSha = crypto.createHash('sha256').update(raw).digest('hex');
+  const expectedRawSha = '835a6df221f059011db44c2d3a77bdfc3028518e505e9deb05c380ccc6fd5996';
+  if (rawSha !== expectedRawSha) throw new Error(`Media Foundry FFmpeg WASM SHA-256 mismatch: ${rawSha}`);
+  const coreJsSrc = path.join(coreDir, 'dist', 'esm', 'ffmpeg-core.js');
+  const coreJs = fs.readFileSync(coreJsSrc);
+  const coreJsSha = crypto.createHash('sha256').update(coreJs).digest('hex');
+  const expectedJsSha = '3768cf6956aed622263e073851e8fbda70fc18edf6b4daa66d04ae55ed262b5f';
+  if (coreJsSha !== expectedJsSha) throw new Error(`Media Foundry FFmpeg core JS SHA-256 mismatch: ${coreJsSha}`);
+  if (compressed.byteLength > WORKERS_ASSET_LIMIT_BYTES) throw new Error(`Media Foundry FFmpeg gzip archive exceeds 25 MiB Workers asset limit: ${compressed.byteLength}`);
+  const mfOut = path.join(outDir, 'assets', 'lib', 'media-foundry');
+  fs.mkdirSync(mfOut, { recursive: true });
+  const gzOut = path.join(mfOut, 'ffmpeg-core.wasm.gz');
+  const jsOut = path.join(mfOut, 'ffmpeg-core.js');
+  fs.writeFileSync(gzOut, compressed);
+  fs.writeFileSync(jsOut, coreJs);
+  const manifest = {
+    schema: 'wasmtastic.mediafoundry-runtime/v0.1',
+    engine: {
+      name: 'FFmpeg.wasm (single-thread WASM)',
+      ffmpegVersion: '9.0.2',
+      emscriptenVersion: '6.0.10',
+      corePackage: '@ffmpeg/core',
+      corePackageVersion: pkg.version,
+      license: pkg.license,
+      licenseNote: 'Package metadata declares GPL-2.0-or-later. The compiled core is a GPL build (--enable-gpl) with libx264, libvpx, libmp3lame, libvorbis, libopus, libwebp, libfreetype, libfribidi, libharfbuzz, libass, libzimg and libdav1d; --disable-network. The MIT license of the @ffmpeg/ffmpeg wrapper does not apply to the core.',
+      coreBuild: 'FFmpeg 9.0.2 with Emscripten 6.0.10; --target-os=none --arch=wasm32 --enable-cross-compile --disable-programs --disable-doc --disable-runtime-cpudetect --disable-autodetect --disable-network --enable-gpl --enable-libx264 --enable-libvpx --enable-libmp3lame --enable-libtheora --enable-libvorbis --enable-libopus --enable-zlib --enable-libwebp --enable-libfreetype --enable-libfribidi --enable-libharfbuzz --enable-libass --enable-libzimg --enable-libdav1d',
+      upstream: 'https://www.npmjs.com/package/@ffmpeg/core/v/0.13.0',
+      sourceOffer: 'Corresponding source for the pinned GPL FFmpeg.wasm core is available from the @ffmpeg/core 0.13.0 npm package and the ffmpeg.wasm upstream repository (https://github.com/ffmpegwasm/ffmpeg.wasm). License texts and attribution are preserved in third_party/licenses/ and THIRD-PARTY-NOTICES.md.'
+    },
+    ffmpeg: {
+      coreWasmSha256: rawSha,
+      coreWasmBytes: raw.byteLength,
+      coreWasmGzipSha256: gzipSha,
+      coreWasmGzipBytes: compressed.byteLength,
+      coreJsSha256: coreJsSha,
+      coreJsBytes: coreJs.byteLength,
+      compression: 'gzip',
+    },
+    assets: [
+      { role: 'ffmpeg-core-wasm-gz', path: '/assets/lib/media-foundry/ffmpeg-core.wasm.gz', bytes: compressed.byteLength, decodedBytes: raw.byteLength, sha256: gzipSha, decodedSha256: rawSha, runtimeVerified: true },
+      { role: 'ffmpeg-core-js', path: '/assets/lib/media-foundry/ffmpeg-core.js', bytes: coreJs.byteLength, sha256: coreJsSha, runtimeVerified: false },
+    ],
+    licenses: {
+      ffmpegPackageLicense: 'third_party/licenses/ffmpeg-core-package-LICENSE.txt',
+      gplv2: 'third_party/licenses/ffmpeg-COPYING.GPLv2.txt',
+      lgplv21: 'third_party/licenses/ffmpeg-COPYING.LGPLv2.1.txt',
+      x264: 'third_party/licenses/x264-COPYING.txt',
+      libvpx: 'third_party/licenses/libvpx-LICENSE.txt',
+      lame: 'third_party/licenses/lame-COPYING.txt',
+      opus: 'third_party/licenses/opus-COPYING.txt',
+      libwebp: 'third_party/licenses/libwebp-COPYING.txt',
+      dav1d: 'third_party/licenses/dav1d-COPYING.txt',
+    },
+  };
+  fs.writeFileSync(path.join(mfOut, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  console.log(`Media Foundry vendored: FFmpeg ${pkg.version} core wasm ${raw.byteLength} B decoded / ${compressed.byteLength} B gzip (sha256 ${rawSha.slice(0, 16)}…), JS ${coreJs.byteLength} B`);
+}
+
 // 2. Clean target dir
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
@@ -476,6 +548,7 @@ await buildConstraintEngineVendor(outDir);
 await buildEmergenceVendor(outDir);
 await buildPaperSignalVendor(outDir);
 await buildTerraScopeVendor(outDir);
+await buildMediaFoundryVendor(outDir);
 
 // 5b. Compile AgentForge WASM kernel and copy experiment static bundle
 await compileAgentForgeWasm();
@@ -528,6 +601,10 @@ const tsSrc = path.join(ROOT, 'experiments', 'terrascope');
 if (fs.existsSync(tsSrc)) {
   copyDir(tsSrc, path.join(outDir, 'experiments', 'terrascope'));
 }
+const mfSrc = path.join(ROOT, 'experiments', 'media-foundry');
+if (fs.existsSync(mfSrc)) {
+  copyDir(mfSrc, path.join(outDir, 'experiments', 'media-foundry'));
+}
 
 // 5c. Environment-specific HTML, analytics, robots, sitemap
 const ANALYTICS_TAG = (siteId) =>
@@ -553,6 +630,7 @@ if (isProduction) {
     'experiments/papersignal/index.html',
     'experiments/flow-foundry/index.html',
     'experiments/terrascope/index.html',
+    'experiments/media-foundry/index.html',
     'guide/index.html',
     'docs/index.html',
     'vision/index.html',

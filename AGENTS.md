@@ -88,6 +88,7 @@ Key non-negotiables for deployable phases:
 ## 8. Current Release State & Authoritative References
 
 - Canonical WPS + publishing rules live only in `hmarquardt/elasticbanana` `main` (`skills/web-project-standard/SKILL.md`, `skills/web-project-standard/release-checklist.json`, `skills/publish-where-it-belongs/SKILL.md`, `publishing-registry.json`). Do not maintain drifting copies here.
+- Nine browser experiments are live (WT-001–WT-009). WT-009 Media Foundry runs a self-hosted FFmpeg.wasm 0.13.0 single-thread core (GPL-2.0-or-later, 12,153,409 B gzip / 34,716,119 B decoded, SHA-256 verified at build and runtime) in an isolated worker with zero media uploads; CSP adds `media-src 'self' blob: data:` for local preview playback. COEP remains scoped to Constraint Engine.
 - Preview Worker: `wasmtastic-preview` (`https://wasmtastic-preview.hmarquardt.workers.dev/`) — permanent isolated preview through `.github/workflows/preview.yml`, always `noindex` with zero analytics.
 - Production Worker: `wasmtastic` (`https://wasmtastic.elasticbanana.com/`) — **public alpha**, released only through gated `.github/workflows/production.yml`; `CLOUDFLARE_DEPLOY_ENABLED` remains disabled; never local Wrangler deploys.
 - Production custom domains are attached only through an explicitly authorized cutover; normal releases and rollbacks never alter DNS/Custom Domains.

@@ -265,6 +265,41 @@
         "Measure how far observation points are from the nearest waterway.",
         "Filter features by area and attributes, then export a result map or GeoJSON."
       ]
+    },
+    {
+      "slug": "media-foundry",
+      "catalogNo": "WT-009",
+      "title": "Media Foundry — Browser Media Workbench",
+      "tagline": "Inspect and process local video and audio with reusable declarative recipes — trim, resize, compress, transcode, extract and normalize audio, split timestamped segments and compose contact sheets in your browser, without uploading originals.",
+      "lane": "automation",
+      "status": "alpha",
+      "path": "/experiments/media-foundry/",
+      "sideA": "Local-first media desk with drag/drop intake, browser preview with timeline and optional waveform, reliable FFprobe metadata labelled measured/reported/estimated, and a declarative reorderable recipe bench (trim, aspect-preserving resize, fps, MP4/WebM/MP3/WAV/OGG output, quality, audio removal/extraction/loudness normalization, thumbnail, timestamped contact sheet, bounded segments). Batch processing with per-file progress, cancellation, retry and clear errors; individual downloads plus ZIP with manifests and optional untouched originals. Mandatory 'Prepare for AI Knowledge Extraction' preset producing compact MP4, normalized audio sidecar, 5-second segments, contact sheet and source-relative timestamp manifest. Combine 2–4 compatible clips. Independent FFprobe/PNG verification of every output.",
+      "sideB": "Optional BYOK OpenRouter drafting of declarative recipes via @wasmtastic/ai-runtime with strict schema and local validation, explicit Apply/Reject review and no automatic execution (request text and optionally current recipe JSON only; media bytes, filenames and media metadata are never sent; never invoked during processing or replay)",
+      "capabilities": {
+        "wasm": true,
+        "simd": true,
+        "threads": false,
+        "webgpu": false,
+        "crossOriginIsolation": false
+      },
+      "privacy": {
+        "executionEgress": "Zero media uploads: file intake, preview, probing, encoding, segmenting, verification and ZIP export all run in the browser tab. The self-hosted FFmpeg.wasm core (about 12.0 MB gzipped / 34.7 MB decoded, single-thread, built with --disable-network) loads same-origin lazily on first inspection/processing and is SHA-256 verified in an isolated worker; the worker blocks external and non-runtime requests and disables WebSocket/EventSource. Optional AI recipe drafting sends only typed request text and, when explicitly opted in, the current declarative recipe JSON to OpenRouter with the user's session key; it never sends media bytes, filenames or file metadata and is never called during processing or replay.",
+        "aiAuthoringOptional": true,
+        "mediaUploads": false,
+        "localOnlyProcessing": true
+      },
+      "identity": {
+        "themeSummary": "Analog broadcast engineering and professional film-editing bench: graphite control-room masthead (#1C1E20), warm gray desk (#D9D2C5), cream labels and IBM Plex Sans body (#F3EAD8 / #FBF6EA), signal blue (#24617D) and oxide orange (#8A3D20), SMPTE-style color bars, timecode/segment slate, Cormorant Garamond display and Space Mono telemetry"
+      },
+      "plainPurpose": "Inspect and process your own video and audio locally, turning recordings into smaller playback files, audio sidecars, timestamped segments, contact sheets and reusable recipes without uploading them.",
+      "whoItHelps": "Creators, trainers, researchers and small teams who need predictable media preparation and documentation before sharing, transcribing or analyzing recordings.",
+      "youWillLearn": "How containers, codecs, resolution, frame rate and bitrate relate to file size and fidelity, how declarative recipes make media work reproducible, and where browser WebAssembly processing is slower than native tooling.",
+      "useCases": [
+        "Prepare a recording for offline AI knowledge extraction with a compact video, separate audio, five-second segments, contact sheet and timestamped manifest.",
+        "Compress a product or training video to a shareable MP4 while preserving proportions and producing a thumbnail.",
+        "Extract and normalize speech audio as MP3, or combine two or more compatible clips into one review reel."
+      ]
     }
   ]
 }

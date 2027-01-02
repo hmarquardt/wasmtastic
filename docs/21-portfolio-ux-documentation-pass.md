@@ -1,7 +1,7 @@
 # Portfolio-wide Usability & Documentation Pass (2026-12-31)
 
 > **Scope:** All eight public-alpha experiments (WT-001–WT-008) plus the WASMtastic portal.  
-> **Guardrails:** No WT-009, no new experiments, no paid inference calls, no automatic social posting, existing computational functionality/visual identities/privacy boundaries preserved.
+> **Guardrails:** No WT-009, no new experiments, no paid inference calls, no automatic social posting, existing computational functionality/visual identities/privacy boundaries preserved. (Historical pass: WT-009 and the follow-up refinements are recorded in `docs/22-wt-009-media-foundry.md`.)
 
 ## 1. Objectives
 

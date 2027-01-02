@@ -65,6 +65,7 @@ export function buildCsp(environment = PREVIEW) {
     "default-src 'none'; " +
     "style-src 'self'; " +
     "img-src 'self' data:; " +
+    "media-src 'self' blob: data:; " +
     "font-src 'self'; " +
     "script-src 'self' 'wasm-unsafe-eval'; " +
     `connect-src ${connectSrc}; ` +
@@ -91,6 +92,12 @@ const ASSET_CONTENT_TYPES = {
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.pdf': 'application/pdf',
+  '.gz': 'application/gzip',
+  '.webm': 'video/webm',
+  '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.mp4': 'video/mp4',
   '.woff2': 'font/woff2',
   '.ttf': 'font/ttf',
   '.pfb': 'application/octet-stream',

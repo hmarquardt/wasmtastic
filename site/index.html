@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#1B2420" />
   <meta name="robots" content="noindex, nofollow" />
   <title>WASM//TASTIC — AI Designs It. Your Browser Runs It. (Public Alpha)</title>
-  <meta name="description" content="WASMtastic is an experimental browser-native computing laboratory. Explore working tools for reconciliation, data analysis, image batches, scheduling, document reading, artificial life and spatial analysis — and learn how AI can help design an automation without being needed every time it runs." />
+  <meta name="description" content="WASMtastic is an experimental browser-native computing laboratory. Try local tools for reconciliation, data analysis, images, documents, scheduling, simulation, spatial analysis and media — and see how AI can help design automation once." />
   <link rel="canonical" href="https://wasmtastic.elasticbanana.com/" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%231B2420%22%2F%3E%3Cpath%20d%3D%22M6%209h3.5l2.5%2010%203-8%203%208%202.5-10H24l-4.5%2015h-3.5l-2-5.5-2%205.5h-3.5z%22%20fill%3D%22%2391C99A%22%2F%3E%3C%2Fsvg%3E" />
 
@@ -92,7 +92,7 @@
             <a class="btn btn-wire" href="#catalog">Find an experiment</a>
           </div>
           <p class="hero-note">
-            <strong>Public alpha</strong> &middot; Eight working browser tools &middot; No account required to try the synthetic demonstrations &middot; Optional AI drafting is separately explained and never automatic
+            <strong>Public alpha</strong> &middot; Nine working browser tools &middot; No account required to try the synthetic demonstrations &middot; Optional AI drafting is separately explained and never automatic
           </p>
         </div>
 
@@ -114,6 +114,52 @@
             A tiny example of software running on your device: this pattern is calculated in the page,
             not fetched from a server. The button above runs a second, even smaller WebAssembly demo.
           </p>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- Quick experiment picker near the top -->
+    <section id="quick-pick" class="quick-band" aria-labelledby="quick-pick-title">
+      <div class="shell">
+        <div class="quick-head">
+          <div>
+            <p class="essay-kicker mono">START WITH A TASK</p>
+            <h2 id="quick-pick-title">What do you need to do today?</h2>
+          </div>
+          <p class="quick-lead">Jump straight into a working browser tool. Every page opens with a one-minute guided walkthrough using bundled synthetic data — no account, key or upload. <a href="#catalog">Browse all nine experiments &darr;</a></p>
+        </div>
+        <div class="quick-grid">
+          <a class="quick-card quick-card-new" href="/experiments/media-foundry/">
+            <span class="mono">NEW &middot; WT-009 &middot; MEDIA</span>
+            <strong>Prepare video &amp; audio locally</strong>
+            <span>Inspect, trim, compress, extract audio, split segments and make contact sheets without uploading.</span>
+          </a>
+          <a class="quick-card" href="/experiments/papersignal/">
+            <span class="mono">WT-006 &middot; DOCUMENTS</span>
+            <strong>Read invoices &amp; scans</strong>
+            <span>Local OCR extraction, field review and safe redactions — no document upload.</span>
+          </a>
+          <a class="quick-card" href="/experiments/local-audit-desk/">
+            <span class="mono">WT-002 &middot; DATA</span>
+            <strong>Answer a question with SQL</strong>
+            <span>Profile local CSV, JSON or Parquet data and save repeatable queries.</span>
+          </a>
+          <a class="quick-card" href="/experiments/agentforge/">
+            <span class="mono">WT-001 &middot; FINANCE</span>
+            <strong>Reconcile invoices &amp; POs</strong>
+            <span>Exact-cent matching with a clear exception list in your browser.</span>
+          </a>
+          <a class="quick-card" href="/experiments/pixel-foundry/">
+            <span class="mono">WT-003 &middot; IMAGES</span>
+            <strong>Batch-process photos</strong>
+            <span>Resize, compress, tone and export a folder with a reusable recipe.</span>
+          </a>
+          <a class="quick-card" href="/experiments/flow-foundry/">
+            <span class="mono">WT-007 &middot; WORKFLOWS</span>
+            <strong>Run a multi-step workflow</strong>
+            <span>Compose labs into a typed DAG with a human approval pause and receipts.</span>
+          </a>
         </div>
       </div>
     </section>
@@ -140,7 +186,7 @@
           <li>
             <span class="step-no mono">03</span>
             <h3>Let AI help design &mdash; not run every time</h3>
-            <p>Optional AI assistance can help draft a rule set, recipe or workflow once. You inspect and save that design, then the same task can run again deterministically without another AI call.</p>
+            <p>Optional AI assistance can help draft a rule set, recipe or workflow once. You inspect and save that design, then the same task can run again locally without another remote AI call.</p>
           </li>
           <li>
             <span class="step-no mono">04</span>
@@ -175,20 +221,20 @@
                 <tr>
                   <th scope="row">WebAssembly (WASM)</th>
                   <td>A compact compiled format the browser runs in a sandbox alongside JavaScript. Useful when an existing engine or a tight computation needs to come into the browser.</td>
-                  <td>Reusing SQL engines, image filters, solvers and reconciliation cores without rewriting them in JavaScript.</td>
+                  <td>Reusing SQL engines, media codecs, image filters, solvers and reconciliation cores without rewriting them in JavaScript.</td>
                   <td>Not automatically faster, more private or offline. Speed must be measured; privacy depends on where data and assets travel; an app still needs its files to be available.</td>
                 </tr>
                 <tr>
                   <th scope="row">WebGPU</th>
                   <td>A newer browser interface for using the graphics processor for parallel drawing and math.</td>
-                  <td>Optional acceleration where supported, such as document-model inference; falls back to single-threaded WASM in the public-alpha labs.</td>
+                  <td>Optional acceleration where supported, such as local document-model inference; falls back to single-threaded WASM in the public-alpha labs.</td>
                   <td>Not universally available, and not automatically better for small or sequential tasks.</td>
                 </tr>
                 <tr>
                   <th scope="row">Optional AI</th>
                   <td>A remote language model you may choose to connect with your own key to help author a rule set, recipe or workflow.</td>
-                  <td>Turning a plain-language request into an inspectable draft. It is never required for the built-in demonstrations.</td>
-                  <td>Not a deterministic calculation, not a guarantee of correctness, and not free when you use a provider. It is never invoked during the deterministic execution or replay you approve.</td>
+                  <td>Turning a plain-language request into an inspectable draft. Optional remote AI is never required for built-in demonstrations; local ONNX models in Paper Signal run offline without it.</td>
+                  <td>Not a deterministic calculation, not a guarantee of correctness, and not free when you use a provider. Remote AI is never invoked during execution or replay; local ONNX inference is separate local computation.</td>
                 </tr>
               </tbody>
             </table>
@@ -240,7 +286,7 @@
         <figure class="arch-figure">
           <svg viewBox="0 0 1120 430" role="img" aria-labelledby="arch-svg-title arch-svg-desc" class="arch-svg">
             <title id="arch-svg-title">WASMtastic architecture: optional AI authoring, validated workflow, local browser execution and reusable outputs</title>
-            <desc id="arch-svg-desc">Optional AI authoring at the top left feeds a validated declarative workflow or recipe. That plan runs in browser-native execution engines with local data and isolated workers. Human review can pause the run before reusable outputs and receipts are exported. The execution path does not require an AI call.</desc>
+            <desc id="arch-svg-desc">Optional AI authoring at the top left feeds a validated declarative workflow or recipe. That plan runs in browser-native execution engines with local data and isolated workers. Human review can pause the run before reusable outputs and receipts are exported. The execution path does not require a remote AI call; local ONNX models run offline.</desc>
             <defs>
               <marker id="arch-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#D4A366" />
@@ -274,7 +320,7 @@
             <!-- Execution engines -->
             <rect x="36" y="238" width="330" height="74" fill="#28352c" stroke="#3d4b40" stroke-width="2" />
             <text x="54" y="265" fill="#E8E5D9" font-family="IBM Plex Sans, sans-serif" font-size="16" font-weight="600">Browser-native execution engines</text>
-            <text x="54" y="285" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="13">DuckDB · Z3 · Photon · ONNX · custom cores</text>
+            <text x="54" y="285" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="13">DuckDB · Z3 · Photon · FFmpeg · ONNX · custom cores</text>
             <text x="54" y="302" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="13">JavaScript + WebAssembly (+ optional WebGPU)</text>
 
             <rect x="410" y="238" width="286" height="74" fill="#28352c" stroke="#3d4b40" stroke-width="2" />
@@ -301,7 +347,7 @@
             <path d="M 920 224 L 920 266" stroke="#91C99A" stroke-width="2.5" marker-end="url(#arch-arrow-teal)" />
             <path d="M 366 275 L 406 275" stroke="#91C99A" stroke-width="2.5" marker-end="url(#arch-arrow-teal)" />
             <path d="M 366 345 L 366 388 L 920 388 L 920 344" fill="none" stroke="#91C99A" stroke-width="2.5" marker-end="url(#arch-arrow-teal)" />
-            <text x="490" y="405" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Deterministic execution path: no AI call required at run time · workflow data egress generally 0 B</text>
+            <text x="490" y="405" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Deterministic execution path: no remote AI call · local ONNX models run offline · data egress generally 0 B</text>
             <text x="780" y="132" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Human checkpoints apply where a task needs judgment</text>
           </svg>
           <figcaption>
@@ -316,7 +362,7 @@
           </article>
           <article>
             <h3>Flow Foundry connects them</h3>
-            <p><a href="/experiments/flow-foundry/">Flow Foundry</a> is the concrete step from separate tools to composable workflows. Its accounts-payable template chains Paper Signal extraction, a human approval pause, AgentForge reconciliation, Local Audit Desk SQL reporting and a consolidated export &mdash; with typed contracts and an execution receipt for every stage. A spatial template does the same for TerraScope classification and SQL summarisation.</p>
+            <p><a href="/experiments/flow-foundry/">Flow Foundry</a> is the concrete step from separate tools to composable workflows. Its flagship accounts-payable template chains three labs &mdash; Paper Signal extraction, a human approval pause, AgentForge reconciliation and Local Audit Desk SQL reporting &mdash; into a consolidated export with typed contracts and a per-stage receipt. A separate Scan Prep template adds Pixel Foundry preprocessing before Paper Signal, and a spatial template composes TerraScope classification with SQL summarisation.</p>
           </article>
           <article>
             <h3>What we measure and what we do not claim</h3>
@@ -351,7 +397,7 @@
           <li>
             <span class="essay-no mono">02</span>
             <h3>AI-assisted authoring versus repeated AI inference</h3>
-            <p>An AI model is useful for translating intent into a first draft. It is wasteful and unpredictable to ask it to redo the same deterministic task every month. Here, optional AI produces a declarative plan that a person reviews; execution then uses fixed software with zero AI calls.</p>
+            <p>An AI model is useful for translating intent into a first draft. It is wasteful and unpredictable to ask it to redo the same deterministic task every month. Here, optional AI produces a declarative plan that a person reviews; execution then uses fixed software with zero remote AI calls (local ONNX inference in Paper Signal runs offline in the tab).</p>
           </li>
           <li>
             <span class="essay-no mono">03</span>
@@ -366,7 +412,7 @@
           <li>
             <span class="essay-no mono">05</span>
             <h3>Honest experimentation and comparative benchmarking</h3>
-            <p>We measure instead of asserting. AgentForge shows where a JavaScript hash map can beat a small WASM scan; TerraScope reports lazy engine initialization alongside query speed; Paper Signal separates model confidence from accuracy; Constraint Engine distinguishes feasible, proven-optimal and manual results.</p>
+            <p>We measure instead of asserting. AgentForge shows where a JavaScript hash map can beat a small WASM scan; TerraScope reports lazy engine initialization alongside query speed; Media Foundry separates synthetic rehearsal sizes from real-footage behavior; Paper Signal separates model confidence from accuracy; Constraint Engine distinguishes feasible, proven-optimal and manual results.</p>
           </li>
           <li>
             <span class="essay-no mono">06</span>
@@ -377,8 +423,8 @@
       </div>
 
       <div class="shell evidence-strip" aria-label="Current accomplishments">
-        <div><strong>8</strong><span>working browser experiments in the public alpha</span></div>
-        <div><strong>4</strong><span>labs composed inside Flow Foundry workflows, plus TerraScope spatial composition</span></div>
+        <div><strong>9</strong><span>working browser experiments in the public alpha</span></div>
+        <div><strong>3</strong><span>labs in the flagship AP workflow (+ Pixel Foundry in Scan Prep, TerraScope in spatial)</span></div>
         <div><strong>0 B</strong><span>workflow data egress in deterministic runs (initial same-origin downloads reported separately)</span></div>
         <div><strong>0</strong><span>paid AI calls required to run any demonstration or replay a saved workflow</span></div>
       </div>
@@ -411,13 +457,14 @@
         <div class="lane-col">
           <p class="lane-kicker">Lane 01 &middot; Practical automation</p>
           <h2 id="lanes-title">Practical automation</h2>
-          <p>Local-first tools built to keep sensitive business data inside the browser and reduce recurring software and inference spend.</p>
+          <p>Local-first tools built to keep sensitive business data and media inside the browser and reduce recurring software and remote-inference spend.</p>
           <ul class="lane-list">
             <li><strong><a href="/experiments/agentforge/">AgentForge</a>:</strong> invoice-to-purchase-order reconciliation with an exception list.</li>
             <li><strong><a href="/experiments/local-audit-desk/">Local Audit Desk</a>:</strong> plain SQL analysis over CSV, JSON and Parquet exports.</li>
             <li><strong><a href="/experiments/pixel-foundry/">Pixel Foundry</a>:</strong> batch photo resizing, compression and repeatable recipes.</li>
             <li><strong><a href="/experiments/papersignal/">Paper Signal</a>:</strong> local invoice/scan reading, field review and safe redaction.</li>
             <li><strong><a href="/experiments/flow-foundry/">Flow Foundry</a>:</strong> connect labs into approval-gated, replayable workflows.</li>
+            <li><strong><a href="/experiments/media-foundry/">Media Foundry</a>:</strong> prepare local video and audio with reusable recipes, segments and contact sheets.</li>
           </ul>
           <p class="lane-more"><a href="/guide/#pick">Which experiment should I try? &rarr;</a></p>
         </div>

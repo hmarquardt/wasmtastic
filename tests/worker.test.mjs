@@ -17,6 +17,7 @@ test('preview CSP allows wasm-unsafe-eval, self fonts/scripts, BYOK OpenRouter, 
   assert.match(csp, /connect-src 'self' https:\/\/openrouter\.ai;/);
   assert.match(csp, /font-src 'self';/);
   assert.match(csp, /img-src 'self' data:;/);
+  assert.match(csp, /media-src 'self' blob: data:;/);
   assert.match(csp, /object-src 'none';/);
   assert.match(csp, /frame-ancestors 'none';/);
   assert.doesNotMatch(csp, /'unsafe-eval'/);
@@ -51,6 +52,12 @@ test('secureResponse applies noindex, nofollow, HSTS, and cache controls on prev
     { environment: 'preview' },
   );
   assert.equal(fontRes.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
+});
+
+test('secureResponse infers Media Foundry and local preview MIME types', () => {
+  assert.equal(inferAssetContentType('/assets/lib/media-foundry/ffmpeg-core.wasm.gz'), 'application/gzip');
+  assert.equal(inferAssetContentType('/experiments/media-foundry/demo/broadcast-test-card.webm'), 'video/webm');
+  assert.equal(inferAssetContentType('/experiments/media-foundry/demo/field-tone.wav'), 'audio/wav');
 });
 
 test('secureResponse supplies application/octet-stream for ONNX assets when asset store omits Content-Type', () => {
@@ -103,6 +110,7 @@ test('production CSP allows CFLab collector and OpenRouter BYOK without unsafe-e
   const csp = buildCsp('production');
   assert.match(csp, /script-src 'self' 'wasm-unsafe-eval';/);
   assert.match(csp, /connect-src 'self' https:\/\/openrouter\.ai https:\/\/analytics\.aismallbizguru\.com;/);
+  assert.match(csp, /media-src 'self' blob: data:;/);
   assert.doesNotMatch(csp, /'unsafe-eval'/);
   assert.doesNotMatch(csp, /'unsafe-inline'/);
   assert.doesNotMatch(csp, /http:\/\//);

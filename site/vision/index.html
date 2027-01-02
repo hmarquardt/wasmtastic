@@ -64,7 +64,7 @@
           concrete engineering question: <strong>how much useful software can be authored with AI, expressed
           as an inspectable plan, and then executed repeatedly and portably inside a browser?</strong>
         </p>
-        <p class="doc-meta mono">Public alpha · eight working experiments · measurements included</p>
+        <p class="doc-meta mono">Public alpha · nine working experiments · measurements included</p>
       </header>
 
       <nav class="doc-toc" aria-label="On this page">
@@ -116,7 +116,7 @@
           </li>
           <li>
             <h3><span class="mono">02</span> AI-assisted authoring versus repeated AI inference</h3>
-            <p>AI is useful for turning intent into a first draft, challenging assumptions and presenting alternatives. It is a poor fit for repeating an unchanged deterministic procedure. Our optional drafting helpers stay on the authoring side; runtime execution never calls a model, and tests intercept optional AI requests.</p>
+            <p>AI is useful for turning intent into a first draft, challenging assumptions and presenting alternatives. It is a poor fit for repeating an unchanged deterministic procedure. Our optional drafting helpers stay on the authoring side; runtime execution never calls a remote model, while local ONNX models (Paper Signal OCR/classification) run offline as ordinary local computation. Tests intercept optional remote AI requests.</p>
           </li>
           <li>
             <h3><span class="mono">03</span> Ownership, portability and computational independence</h3>
@@ -169,11 +169,11 @@
             <rect x="30" y="146" width="500" height="64" fill="#28352c" stroke="#3d4b40" stroke-width="2" />
             <text x="46" y="170" fill="#E8E5D9" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600">Typed capabilities &amp; contract registry</text>
             <text x="46" y="188" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Schemas, params, limits, network boundaries, SHA-256 integrity digests</text>
-            <text x="46" y="203" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Flow Foundry · Local Audit Desk · AgentForge · Paper Signal · Pixel Foundry · TerraScope</text>
+            <text x="46" y="203" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Flow Foundry · Local Audit Desk · AgentForge · Paper Signal · Pixel Foundry · TerraScope · Media Foundry</text>
 
             <rect x="30" y="236" width="500" height="62" fill="#28352c" stroke="#91C99A" stroke-width="2" />
             <text x="46" y="260" fill="#E8E5D9" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600">Isolated workers + local engines</text>
-            <text x="46" y="278" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">DuckDB · Z3 · Photon · ONNX Runtime · custom WASM + JavaScript</text>
+            <text x="46" y="278" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">DuckDB · Z3 · Photon · FFmpeg · ONNX Runtime · custom WASM + JavaScript</text>
             <text x="46" y="292" fill="#C9C6B9" font-family="Archivo, sans-serif" font-size="12">Self-hosted assets, route-scoped isolation where required</text>
 
             <rect x="700" y="98" width="320" height="62" fill="#28352c" stroke="#C77957" stroke-width="2" />
@@ -200,8 +200,9 @@
         <p>
           WASM is used when bringing an existing, mature engine into a self-contained browser tool avoids
           reimplementing a complicated domain. DuckDB Spatial gives SQL joins and geometry predicates; Z3 gives
-          a real SMT solver with unsat cores; Photon provides Rust image filters; ONNX Runtime Web runs local
-          models; small custom cores demonstrate exact integer reconciliation and deterministic simulation.
+          a real SMT solver with unsat cores; Photon provides Rust image filters; FFmpeg.wasm provides local
+          media codecs and segmentation; ONNX Runtime Web runs local models offline; small custom cores
+          demonstrate exact integer reconciliation and deterministic simulation.
         </p>
         <p>
           It is not treated as an automatic performance upgrade. The dashboard of each lab reports where the
@@ -217,24 +218,26 @@
       <section id="ecosystem" class="article-section" aria-labelledby="ecosystem-title">
         <h2 id="ecosystem-title">From separate experiments to composable workflows</h2>
         <p>
-          The eight public-alpha labs began as independent investigations. Each owns a different visual language
+          The nine public-alpha labs began as independent investigations. Each owns a different visual language
           and a distinct computing problem: exact-cent reconciliation, SQL analysis, batch image processing,
-          constraint solving, individual-based simulation, local document extraction, spatial analysis and
-          orchestration.
+          constraint solving, individual-based simulation, local document extraction, spatial analysis,
+          local media preparation and orchestration.
         </p>
         <p>
           <strong>Flow Foundry is the concrete evidence that they form an ecosystem rather than a list of
-          utilities.</strong> Its accounts-payable workflow assembles four existing labs behind narrow typed
-          adapters: Paper Signal extracts fields from synthetic invoices; a human verification checkpoint pauses
-          for review; AgentForge reconciles approved records in exact integer cents; Local Audit Desk runs a
-          read-only SQL summary; and a deterministic export bundles the outputs. Flow Foundry did not rewrite
-          those labs. It declared their contracts, pinned their artifact digests and orchestrated them as a
-          bounded DAG with failure propagation and a replayable receipt.
+          utilities.</strong> Its flagship accounts-payable workflow assembles three existing labs behind narrow
+          typed adapters: Paper Signal extracts fields from synthetic invoices; a human verification checkpoint
+          pauses for review; AgentForge reconciles approved records in exact integer cents; Local Audit Desk
+          runs a read-only SQL summary; and a deterministic export bundles the outputs. Flow Foundry did not
+          rewrite those labs. It declared their contracts, pinned their artifact digests and orchestrated them
+          as a bounded DAG with failure propagation and a replayable receipt.
         </p>
         <p>
-          A later spatial template applies the same pattern to TerraScope classification followed by Local
-          Audit Desk SQL summarisation and an analysis export. The point is not the number of nodes; it is that
-          composition happens through inspectable contracts and local execution rather than opaque API chains.
+          The other templates show different combinations: Scan Prep adds Pixel Foundry preprocessing before
+          Paper Signal OCR, and the spatial template applies the pattern to TerraScope classification followed
+          by Local Audit Desk SQL summarisation and an analysis export. Pixel Foundry is not part of the
+          flagship accounts-payable graph. The point is not the number of nodes; it is that composition happens
+          through inspectable contracts and local execution rather than opaque API chains.
         </p>
       </section>
 
@@ -242,10 +245,10 @@
         <h2 id="evidence-title">Current accomplishments and measured evidence</h2>
         <p>Claims in this laboratory are anchored to working demonstrations and repeatable checks:</p>
         <ul class="doc-list">
-          <li><strong>Eight working experiments</strong> in the public alpha, each with synthetic demonstrations, independent ground truth or self-checking invariants, browser verification and unit tests.</li>
-          <li><strong>Browser-native engines:</strong> DuckDB-Wasm with a pinned SHA-256-verified spatial extension; Z3 5.5.0 WASM with route-scoped cross-origin isolation; ONNX Runtime Web with self-hosted PP-OCRv5 models and a project-trained classifier; Photon WASM; custom AgentForge and Emergence cores.</li>
-          <li><strong>Measured performance, not promises:</strong> TerraScope reports ~0.9&ndash;1.0 s local lazy engine initialization and 6&ndash;14 ms point-in-polygon queries at 250&ndash;4,000 features, with Canvas rendering measured separately; AgentForge compares WASM and JavaScript honestly; Paper Signal evaluates OCR and extraction on a synthetic 11-document corpus with CER/WER against known ground truth.</li>
-          <li><strong>Portable artifacts:</strong> SQL workflows, image recipes, document extraction recipes, scheduling models, simulation protocols, spatial recipes and typed Flow Foundry workflows export as JSON and replay without AI.</li>
+          <li><strong>Nine working experiments</strong> in the public alpha, each with synthetic demonstrations, independent ground truth or self-checking invariants, browser verification and unit tests.</li>
+          <li><strong>Browser-native engines:</strong> DuckDB-Wasm with a pinned SHA-256-verified spatial extension; Z3 5.5.0 WASM with route-scoped cross-origin isolation; ONNX Runtime Web with self-hosted PP-OCRv5 models and a project-trained classifier (local offline inference, not a remote AI call); FFmpeg.wasm 0.13.0 single-thread (GPL build, hash-verified gzip asset) for local media processing; Photon WASM; custom AgentForge and Emergence cores.</li>
+          <li><strong>Measured performance, not promises:</strong> TerraScope reports ~0.9&ndash;1.0 s local lazy engine initialization and 6&ndash;14 ms point-in-polygon queries at 250&ndash;4,000 features, with Canvas rendering measured separately; AgentForge compares WASM and JavaScript honestly; Paper Signal evaluates OCR and extraction on a synthetic 11-document corpus with CER/WER against known ground truth; Media Foundry reports FFmpeg core init, per-file processing time, throughput, sizes and independently verified outputs on synthetic test footage.</li>
+          <li><strong>Portable artifacts:</strong> SQL workflows, image recipes, document extraction recipes, media recipes, scheduling models, simulation protocols, spatial recipes and typed Flow Foundry workflows export as JSON and replay without a remote AI call or subscription.</li>
           <li><strong>Human review is real:</strong> Paper Signal field approvals and Flow Foundry approval gates block downstream steps until a person confirms; rejection propagates as failure.</li>
           <li><strong>Transparent boundaries:</strong> every lab reports execution location, downloaded assets, network egress, memory caveats and known limitations. Production analytics is first-party, cookieless and page-view only.</li>
         </ul>
@@ -264,7 +267,7 @@
 
       <section id="ambitions" class="article-section" aria-labelledby="ambitions-title">
         <h2 id="ambitions-title">Longer-term ambitions</h2>
-        <p>These are directions, not announced products. WT-009 is intentionally not started; the laboratory adds a new experiment only when a real question and runnable implementation exist.</p>
+        <p>These are directions, not announced products. WT-009 Media Foundry shipped in this release; future labs are added only when a real question and runnable implementation exist.</p>
         <ul class="doc-list">
           <li><strong>A richer composition layer:</strong> more typed capabilities and better workflow authoring while keeping execution deterministic, bounded and inspectable.</li>
           <li><strong>Stronger reproducibility:</strong> cross-run receipts, provenance hashes and clear separation between deterministic replay and timestamped external state.</li>

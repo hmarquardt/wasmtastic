@@ -10,8 +10,10 @@ import hashlib
 import http.server
 import io
 import json
+import os
 import pathlib
 import re
+import shutil
 import socketserver
 import tempfile
 import threading
@@ -78,6 +80,7 @@ LOCAL_PREVIEW_CSP = (
     "default-src 'none'; "
     "style-src 'self'; "
     "img-src 'self' data:; "
+    "media-src 'self' blob: data:; "
     "font-src 'self'; "
     "script-src 'self' 'wasm-unsafe-eval'; "
     "connect-src 'self' https://openrouter.ai; "
@@ -92,6 +95,7 @@ LOCAL_PRODUCTION_CSP = (
     "default-src 'none'; "
     "style-src 'self'; "
     "img-src 'self' data:; "
+    "media-src 'self' blob: data:; "
     "font-src 'self'; "
     "script-src 'self' 'wasm-unsafe-eval'; "
     "connect-src 'self' https://openrouter.ai https://analytics.aismallbizguru.com; "
@@ -117,6 +121,98 @@ ANALYTICS_VIOLATION_PATTERNS = (
     r"posthog\.com",
     r"lab\.aismallbizguru\.com",
 )
+
+
+
+def mp4_box_info(data: bytes) -> dict[str, Any] | None:
+    """Independent minimal ISO-BMFF parser used by Media Foundry verification."""
+    if len(data) < 12 or data[4:8] != b"ftyp":
+        return None
+    boxes: list[str] = []
+    off = 0
+    while off + 8 <= len(data):
+        size = int.from_bytes(data[off:off + 4], "big")
+        typ = data[off + 4:off + 8].decode("latin1", errors="replace")
+        header = 8
+        if size == 1:
+            if off + 16 > len(data):
+                break
+            size = int.from_bytes(data[off + 8:off + 16], "big")
+            header = 16
+        elif size == 0:
+            size = len(data) - off
+        if size < header or off + size > len(data) + 1:
+            break
+        boxes.append(typ)
+        off += size
+    duration = None
+    i = data.find(b"mvhd")
+    if i >= 0 and i + 24 <= len(data):
+        version = data[i + 4]
+        if version == 1 and i + 36 <= len(data):
+            timescale = int.from_bytes(data[i + 24:i + 28], "big")
+            ticks = int.from_bytes(data[i + 28:i + 36], "big")
+        else:
+            timescale = int.from_bytes(data[i + 16:i + 20], "big")
+            ticks = int.from_bytes(data[i + 20:i + 24], "big")
+        if timescale:
+            duration = ticks / timescale
+    return {
+        "brand": data[8:12].decode("latin1", errors="replace"),
+        "boxes": boxes,
+        "durationSec": duration,
+        "hasFtyp": "ftyp" in boxes,
+        "hasMoov": "moov" in boxes or b"moov" in data,
+        "hasMdat": "mdat" in boxes or b"mdat" in data,
+        "hasAvc1": b"avc1" in data or b"avcC" in data,
+        "hasMp4a": b"mp4a" in data,
+    }
+
+
+def png_header_size(data: bytes) -> tuple[int, int] | None:
+    if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
+        return None
+    return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+
+
+def wav_info(data: bytes) -> dict[str, Any] | None:
+    if len(data) < 12 or data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+        return None
+    pos = 12
+    fmt: dict[str, Any] | None = None
+    data_bytes = 0
+    while pos + 8 <= len(data):
+        cid = data[pos:pos + 4]
+        size = int.from_bytes(data[pos + 4:pos + 8], "little")
+        payload = pos + 8
+        if cid == b"fmt " and payload + 16 <= len(data):
+            fmt = {
+                "audioFormat": int.from_bytes(data[payload:payload + 2], "little"),
+                "channels": int.from_bytes(data[payload + 2:payload + 4], "little"),
+                "sampleRate": int.from_bytes(data[payload + 4:payload + 8], "little"),
+                "bitsPerSample": int.from_bytes(data[payload + 14:payload + 16], "little"),
+            }
+        elif cid == b"data":
+            data_bytes = min(size, max(0, len(data) - payload))
+            break
+        pos = payload + size + (size & 1)
+    if not fmt:
+        return None
+    duration = data_bytes / (fmt["sampleRate"] * max(1, fmt["channels"]) * max(1, fmt["bitsPerSample"] // 8)) if fmt["sampleRate"] else None
+    return {"format": fmt, "dataBytes": data_bytes, "durationSec": duration}
+
+
+def is_mp3(data: bytes) -> bool:
+    if data[:3] == b"ID3":
+        return len(data) > 1000
+    if len(data) < 4:
+        return False
+    # MPEG audio frame sync: 11 set bits.
+    return data[0] == 0xFF and (data[1] & 0xE0) == 0xE0
+
+
+def is_ogg(data: bytes) -> bool:
+    return data[:4] == b"OggS" and b"OpusHead" in data[:200]
 
 
 class PreviewHTTPServer(http.server.ThreadingHTTPServer):
@@ -324,6 +420,22 @@ def main(argv: list[str] | None = None) -> int:
                 ("/assets/lib/terrascope/spatial.duckdb_extension.wasm", "application/wasm"),
                 ("/experiments/terrascope/demo/service-territory/ground_truth.json", "json"),
                 ("/assets/og-terrascope.png", "image/png"),
+                ("/experiments/media-foundry/", "text/html"),
+                ("/experiments/media-foundry/app.js", "javascript"),
+                ("/experiments/media-foundry/styles.css", "text/css"),
+                ("/experiments/media-foundry/src/recipe.js", "javascript"),
+                ("/experiments/media-foundry/src/media-info.js", "javascript"),
+                ("/experiments/media-foundry/src/worker.js", "javascript"),
+                ("/experiments/media-foundry/src/engine-client.js", "javascript"),
+                ("/experiments/media-foundry/src/contracts.js", "javascript"),
+                ("/experiments/media-foundry/demo/broadcast-test-card.webm", "webm"),
+                ("/experiments/media-foundry/demo/second-reel.webm", "webm"),
+                ("/experiments/media-foundry/demo/field-tone.wav", "wav"),
+                ("/experiments/media-foundry/demo/ground_truth.json", "json"),
+                ("/assets/lib/media-foundry/manifest.json", "json"),
+                ("/assets/lib/media-foundry/ffmpeg-core.js", "javascript"),
+                ("/assets/lib/media-foundry/ffmpeg-core.wasm.gz", "gzip"),
+                ("/assets/og-mediafoundry.png", "image/png"),
                 ("/guide/", "text/html"),
                 ("/docs/", "text/html"),
                 ("/vision/", "text/html"),
@@ -546,6 +658,27 @@ def main(argv: list[str] | None = None) -> int:
                     errors.append("Production TerraScope must label AI drafting experimental")
                 if "no external tile" not in ts_html.lower() and "no external map tiles" not in ts_html.lower():
                     errors.append("Production TerraScope must disclose offline/no-external-tile map behavior")
+            st_mf, _, body_mf = fetch(f"{base}/experiments/media-foundry/")
+            if st_mf != 200:
+                errors.append(f"GET /experiments/media-foundry/ returned {st_mf}")
+            else:
+                mf_html = body_mf.decode("utf-8", errors="ignore")
+                if 'name="robots" content="noindex' in mf_html.lower():
+                    errors.append("Production Media Foundry must not declare noindex meta")
+                if f'data-site="{args.analytics_site_id}"' not in mf_html:
+                    errors.append("Production Media Foundry missing CFLab analytics tag/Site ID")
+                if "og-mediafoundry.png" not in mf_html:
+                    errors.append("Production Media Foundry missing og-mediafoundry.png social card")
+                if "public alpha" not in mf_html.lower():
+                    errors.append("Production Media Foundry must identify the public alpha")
+                if "preview environment" in mf_html.lower():
+                    errors.append("Production Media Foundry must not claim Preview environment")
+                if "experimental" not in mf_html.lower() and "not live-verified" not in mf_html.lower():
+                    errors.append("Production Media Foundry must label AI drafting experimental")
+                if "zero analytics" in mf_html.lower() or "no upload" not in mf_html.lower():
+                    errors.append("Production Media Foundry must disclose local/no-upload behavior")
+                if "gpl-2.0" not in mf_html.lower() and "gpl" not in mf_html.lower():
+                    errors.append("Production Media Foundry must disclose GPL FFmpeg core license")
             for doc_path, doc_name, doc_token in (
                 ("/guide/", "Getting Started guide", "WebAssembly"),
                 ("/docs/", "Documentation Hub", "User Guides"),
@@ -595,6 +728,8 @@ def main(argv: list[str] | None = None) -> int:
                         errors.append("Production sitemap missing Flow Foundry URL")
                     if f"{PRODUCTION_ORIGIN}/experiments/terrascope/" not in locs:
                         errors.append("Production sitemap missing TerraScope URL")
+                    if f"{PRODUCTION_ORIGIN}/experiments/media-foundry/" not in locs:
+                        errors.append("Production sitemap missing Media Foundry URL")
                     for doc_slug in ("guide", "docs", "vision", "reference"):
                         if f"{PRODUCTION_ORIGIN}/{doc_slug}/" not in locs:
                             errors.append(f"Production sitemap missing /{doc_slug}/ URL")
@@ -660,6 +795,9 @@ def main(argv: list[str] | None = None) -> int:
                 st_ts_h, hdrs_ts, _ = fetch(f"{base}/experiments/terrascope/")
                 if st_ts_h == 200 and hdrs_ts.get("cross-origin-embedder-policy"):
                     errors.append("COEP must stay scoped to the Constraint Engine route and must not affect TerraScope")
+                st_mf_h, hdrs_mf, _ = fetch(f"{base}/experiments/media-foundry/")
+                if st_mf_h == 200 and hdrs_mf.get("cross-origin-embedder-policy"):
+                    errors.append("COEP must stay scoped to the Constraint Engine route and must not affect Media Foundry")
                 if args.check_www:
                     host = "wasmtastic.elasticbanana.com"
                     st_w, hdrs_w, _ = fetch_no_redirect(f"https://www.{host}/")
@@ -706,6 +844,7 @@ def main(argv: list[str] | None = None) -> int:
             ("/assets/og-papersignal.png", "ogPaperSignalImage"),
             ("/assets/og-flowfoundry.png", "ogFlowFoundryImage"),
             ("/assets/og-terrascope.png", "ogTerraScopeImage"),
+            ("/assets/og-mediafoundry.png", "ogMediaFoundryImage"),
         ):
             st_og, hdrs_og, body_og = fetch(f"{base}{card_path}")
             if st_og != 200 or not hdrs_og.get("content-type", "").startswith("image/png"):
@@ -907,6 +1046,28 @@ def main(argv: list[str] | None = None) -> int:
                                 "steps": ts_steps,
                             },
                         }
+                    elif "media_foundry_recipe_candidate" in raw_post:
+                        mf_bad = "BAD_CANDIDATE" in raw_post
+                        mf_ops = [
+                            {"id": "op-format", "type": "format", "enabled": True, "params": {"container": "mp4", "quality": 30, "audioBitrateKbps": 96}},
+                            {"id": "op-resize", "type": "resize", "enabled": True, "params": {"maxWidth": 640, "maxHeight": 360}},
+                            {"id": "op-fps", "type": "fps", "enabled": True, "params": {"value": 15}},
+                            {"id": "op-thumb", "type": "thumbnail", "enabled": True, "params": {"atSec": 2, "width": 480}},
+                        ]
+                        if mf_bad:
+                            mf_ops.append({"id": "op-exec", "type": "exec", "enabled": True, "params": {"args": ["-i", "x"]}})
+                        draft: dict[str, Any] = {
+                            "name": "AI compact clips",
+                            "description": "Compact 640x360 MP4 at 15 fps with a thumbnail for local review.",
+                            "recipe": {
+                                "schema": "wasmtastic.mediafoundry-recipe/v0.1",
+                                "id": "ai-compact-clip",
+                                "name": "AI compact clip",
+                                "description": "AI-drafted compact MP4 recipe for explicit local review.",
+                                "version": "1.0.0",
+                                "operations": mf_ops,
+                            },
+                        }
                     elif "pixel_foundry_recipe" in raw_post:
                         draft: dict[str, Any] = {
                             "name": "Moody web export",
@@ -948,11 +1109,14 @@ def main(argv: list[str] | None = None) -> int:
                 failure = str(r.failure or "")
                 url = r.url
                 return "ERR_ABORTED" in failure and (
-                    "src/image-worker.js" in url
+                    url.startswith("blob:")
+                    or "src/image-worker.js" in url
                     or "/experiments/terrascope/" in url
                     or "/experiments/constraint-engine/" in url
                     or "/assets/lib/z3/" in url
                     or "/experiments/papersignal/corpus/thumbs/" in url
+                    or "/experiments/media-foundry/" in url
+                    or "/assets/lib/media-foundry/" in url
                 )
 
             page.on(
@@ -4320,6 +4484,569 @@ def main(argv: list[str] | None = None) -> int:
                 if ts_external:
                     errors.append(f"TerraScope leaked external requests: {ts_external}")
 
+                # E2E Check I2: Media Foundry (WT-009)
+                mf_outbound: list[str] = []
+                mf_requests: list[str] = []
+
+                def mf_track_request(r: Any) -> None:
+                    url = r.url
+                    mf_requests.append(url)
+                    if url.startswith(base) or url.startswith("data:") or url.startswith("blob:"):
+                        return
+                    if is_production and url.startswith("https://analytics.aismallbizguru.com/"):
+                        return
+                    mf_outbound.append(url)
+
+                page.on("request", mf_track_request)
+                page.set_viewport_size({"width": 1440, "height": 900})
+                page.goto(f"{base}/experiments/media-foundry/", wait_until="load", timeout=30000)
+                page.evaluate("() => document.fonts.ready")
+                if not wait_js_condition(page, "() => Boolean(window.__mediaFoundry && window.__mediaFoundry.state.engineManifest)", 20):
+                    errors.append("Media Foundry runtime manifest did not load")
+                if page.locator("h1").count() != 1 or "Media" not in (page.locator("h1").text_content() or ""):
+                    errors.append(f"Media Foundry <h1> unexpected: {page.locator('h1').text_content()!r}")
+                mf_initial = page.evaluate("""() => ({
+                  engineReady: window.__mediaFoundry.state.engineReady,
+                  engine: window.__mediaFoundry.state.engine,
+                  manifest: window.__mediaFoundry.state.engineManifest,
+                  items: window.__mediaFoundry.state.items.length,
+                  recipeId: window.__mediaFoundry.state.recipe.id,
+                  recipeValid: window.__mediaFoundry.state.recipeValid,
+                  ops: window.__mediaFoundry.state.recipe.operations.map(o => o.type),
+                  badge: document.querySelector('#mf-engine-badge')?.textContent || '',
+                  manifestLoaded: Boolean(window.__mediaFoundry.state.engineManifest),
+                })""")
+                if mf_initial["engineReady"] or mf_initial["engine"]:
+                    errors.append("Media Foundry FFmpeg engine must lazy-load, not initialize on page load")
+                if mf_initial["recipeId"] != "ai-knowledge-extraction" or not mf_initial["recipeValid"]:
+                    errors.append(f"Media Foundry default preset unexpected: {mf_initial['recipeId']} valid={mf_initial['recipeValid']}")
+                for needed_op in ("format", "resize", "fps", "normalizeAudio", "extractAudio", "segments", "contactSheet"):
+                    if needed_op not in mf_initial["ops"]:
+                        errors.append(f"Media Foundry default knowledge-extraction recipe missing {needed_op}")
+                mf_manifest = mf_initial.get("manifest") or {}
+                mf_assets = {a.get("role"): a for a in mf_manifest.get("assets", [])}
+                if (mf_assets.get("ffmpeg-core-wasm-gz") or {}).get("bytes") != 12153409 or (mf_assets.get("ffmpeg-core-js") or {}).get("bytes") != 114239:
+                    errors.append(f"Media Foundry runtime asset manifest unexpected: {mf_assets}")
+                if (mf_manifest.get("ffmpeg") or {}).get("coreWasmBytes") != 34716119 or (mf_manifest.get("ffmpeg") or {}).get("coreWasmSha256") != "835a6df221f059011db44c2d3a77bdfc3028518e505e9deb05c380ccc6fd5996":
+                    errors.append("Media Foundry FFmpeg core hash/size manifest unexpected")
+                if (mf_manifest.get("engine") or {}).get("license") != "GPL-2.0-or-later":
+                    errors.append("Media Foundry manifest must declare GPL-2.0-or-later core license")
+                if "gzip" not in (mf_manifest.get("ffmpeg") or {}).get("compression", ""):
+                    errors.append("Media Foundry manifest must declare gzip compression")
+                if any("/assets/lib/media-foundry/ffmpeg-core.wasm.gz" in u for u in mf_requests):
+                    errors.append("Media Foundry fetched FFmpeg archive before lazy initialization")
+
+                # Load synthetic demo batch via UI; browser preview/basic metadata works without engine.
+                page.locator("#btn-load-demo").click()
+                if not wait_js_condition(page, "() => window.__mediaFoundry.state.items.length === 3 && window.__mediaFoundry.state.items.every(i => i.basic)", 20):
+                    errors.append(f"Media Foundry synthetic demo batch did not load: {page.locator('#mf-desk-status').text_content()!r}")
+                mf_demo = page.evaluate("""() => ({
+                  items: window.__mediaFoundry.state.items.map(i => ({ id: i.id, name: i.name, size: i.size, basic: i.basic, kind: i.kindGuess })),
+                  selected: window.__mediaFoundry.state.selectedId,
+                  videoVisible: !document.querySelector('#mf-video').hidden,
+                  videoDuration: document.querySelector('#mf-video').duration,
+                  timelineMax: Number(document.querySelector('#mf-timeline').max),
+                  engineReady: window.__mediaFoundry.state.engineReady,
+                })""")
+                if [(i["name"], i["size"]) for i in mf_demo["items"]] != [("broadcast-test-card.webm", 706363), ("second-reel.webm", 80255), ("field-tone.wav", 352878)]:
+                    errors.append(f"Media Foundry synthetic demo fixtures unexpected: {mf_demo['items']}")
+                if not mf_demo["items"][0]["basic"] or not mf_demo["items"][0]["basic"].get("ok") or abs((mf_demo["items"][0]["basic"].get("durationSec") or 0) - 12.008) > 0.1:
+                    errors.append(f"Media Foundry browser preview metadata for first fixture unexpected: {mf_demo['items'][0]['basic']}")
+                if not mf_demo["videoVisible"] or abs((mf_demo["videoDuration"] or 0) - 12.008) > 0.1 or mf_demo["timelineMax"] < 12:
+                    errors.append(f"Media Foundry local preview/timeline not ready: video={mf_demo['videoVisible']} duration={mf_demo['videoDuration']} timelineMax={mf_demo['timelineMax']}")
+                if mf_demo["engineReady"]:
+                    errors.append("Media Foundry engine initialized before explicit inspect/process")
+                if not any("/experiments/media-foundry/demo/broadcast-test-card.webm" in u for u in mf_requests):
+                    errors.append("Media Foundry synthetic demo fixture was not fetched same-origin")
+
+                # Explicit inspect loads engine lazily, verifies hashes, and reports measured/reported/estimated labels.
+                page.locator("#btn-inspect-selected").click()
+                if not wait_js_condition(page, "() => window.__mediaFoundry.state.engineReady && Boolean(window.__mediaFoundry.state.items[0].probeInfo) && (document.querySelector('#mf-inspector')?.textContent || '').includes('Reported by FFprobe')", 60):
+                    errors.append(f"Media Foundry lazy engine initialization/inspection failed: {page.locator('#mf-engine-info').text_content()!r}")
+                mf_engine = page.evaluate("""() => ({
+                  info: window.__mediaFoundry.state.engineInfo,
+                  badge: document.querySelector('#mf-engine-badge')?.textContent || '',
+                  probe: window.__mediaFoundry.state.items[0].probeInfo,
+                  tags: Array.from(document.querySelectorAll('#mf-inspector .mf-source-tag')).map(e => e.textContent),
+                  inspector: document.querySelector('#mf-inspector')?.textContent || '',
+                  status: document.querySelector('#mf-engine-info')?.textContent || '',
+                })""")
+                mf_ei = mf_engine.get("info") or {}
+                if (mf_ei.get("wasmGzBytes") != 12153409 or mf_ei.get("wasmDecodedBytes") != 34716119 or mf_ei.get("verifiedDecodedSha256") != "835a6df221f059011db44c2d3a77bdfc3028518e505e9deb05c380ccc6fd5996" or not mf_ei.get("gzipSha256") == "cfac00d085033cc80fce402c118dcad40f4b01bff97b5d559594447558e1b873"):
+                    errors.append(f"Media Foundry verified engine init provenance unexpected: {mf_ei}")
+                if not all(isinstance(mf_ei.get(k), (int, float)) and mf_ei.get(k) >= 0 for k in ("initMs", "fetchMs", "decompressMs", "instantiateMs")):
+                    errors.append(f"Media Foundry engine init timings missing: {mf_ei}")
+                if not any("/assets/lib/media-foundry/ffmpeg-core.wasm.gz" in u for u in mf_requests):
+                    errors.append("Media Foundry did not fetch the self-hosted FFmpeg gzip archive")
+                if any("/assets/lib/media-foundry/ffmpeg-core.wasm" in u and "/ffmpeg-core.wasm.gz" not in u for u in mf_requests):
+                    errors.append("Media Foundry transferred decoded FFmpeg WASM over the network instead of using verified in-memory bytes")
+                mf_probe = mf_engine.get("probe") or {}
+                if mf_probe.get("container") != "WebM / Matroska" or (mf_probe.get("video") or {}).get("codec") != "vp9" or (mf_probe.get("video") or {}).get("width") != 960 or (mf_probe.get("video") or {}).get("fps") != 24 or (mf_probe.get("audio") or {}).get("codec") != "opus":
+                    errors.append(f"Media Foundry FFprobe inspection unexpected: {mf_probe}")
+                tags = mf_engine.get("tags") or []
+                if not all(any(t == x for t in tags) for x in ("measured", "reported", "estimated")) and not ("measured" in " ".join(tags) and "reported" in " ".join(tags) and "estimated" in " ".join(tags)):
+                    errors.append(f"Media Foundry inspector must label measured/reported/estimated values: {set(tags)}")
+                if "synthetic" not in (page.locator(".mf-disclaimer").text_content() or "").lower():
+                    errors.append("Media Foundry must disclose synthetic demo footage")
+
+                # Recipe editor: reorderable operations, validation, add/remove, export/save/import rejection.
+                mf_ops_before = page.evaluate("() => window.__mediaFoundry.state.recipe.operations.map(o => o.id)")
+                page.locator('#mf-ops [data-op-id] [data-op-action="down"]').first.click()
+                mf_ops_after = page.evaluate("() => window.__mediaFoundry.state.recipe.operations.map(o => o.id)")
+                if mf_ops_after[:2] != [mf_ops_before[1], mf_ops_before[0]] or mf_ops_after[2:] != mf_ops_before[2:]:
+                    errors.append(f"Media Foundry operation reorder did not apply: {mf_ops_before[:3]} -> {mf_ops_after[:3]}")
+                page.locator('#mf-add-type').select_option("thumbnail")
+                page.locator("#btn-add-op").click()
+                mf_ops_added = page.evaluate("() => window.__mediaFoundry.state.recipe.operations.map(o => o.type)")
+                if "thumbnail" not in mf_ops_added:
+                    errors.append("Media Foundry Add operation did not append thumbnail")
+                page.locator("#btn-reset-recipe").click()
+                if not wait_js_condition(page, "() => window.__mediaFoundry.state.recipe.id === 'ai-knowledge-extraction' && window.__mediaFoundry.state.recipe.operations.length === 7", 5):
+                    errors.append("Media Foundry Reset preset did not restore default recipe")
+                # Invalid local edit: out-of-range quality disables processing and shows an error.
+                page.evaluate("""() => { const el = document.querySelector('[data-op-id="op-format"] [data-op-param="quality"]'); el.value = '99'; el.dispatchEvent(new Event('input', { bubbles: true })); }""")
+                if not wait_js_condition(page, "() => window.__mediaFoundry.state.recipeValid === false && document.querySelector('#btn-process-selected').disabled && (document.querySelector('#mf-recipe-errors').textContent || '').length > 0", 5):
+                    errors.append(f"Media Foundry invalid recipe edit was not blocked: {page.locator('#mf-recipe-errors').text_content()!r}")
+                page.locator("#btn-reset-recipe").click()
+                if not wait_js_condition(page, "() => window.__mediaFoundry.state.recipeValid === true && !document.querySelector('#btn-process-selected').disabled", 5):
+                    errors.append("Media Foundry recipe remained invalid after reset")
+                # Export declarative recipe JSON (must contain no media bytes/filenames/metadata).
+                with page.expect_download(timeout=15000) as mf_recipe_dl:
+                    page.locator("#btn-export-recipe").click()
+                mf_recipe_path = pathlib.Path(tempfile.mkdtemp(prefix="mf-recipe-")) / "recipe.json"
+                mf_recipe_dl.value.save_as(str(mf_recipe_path))
+                mf_recipe_json = json.loads(mf_recipe_path.read_text(encoding="utf-8"))
+                if mf_recipe_json.get("schema") != "wasmtastic.mediafoundry-recipe/v0.1" or mf_recipe_json.get("id") != "ai-knowledge-extraction" or len(mf_recipe_json.get("operations", [])) != 7:
+                    errors.append(f"Media Foundry recipe export schema/content unexpected: {str(mf_recipe_json)[:180]}")
+                mf_recipe_text = json.dumps(mf_recipe_json)
+                for leak in ("broadcast-test-card", "706363", "video/", "sha256", "data:video"):
+                    if leak in mf_recipe_text:
+                        errors.append(f"Media Foundry exported recipe leaked media/filename token {leak!r}")
+                page.locator("#btn-save-recipe").click()
+                page.wait_for_timeout(150)
+                if page.locator("#mf-saved-list .mf-saved-item").count() < 1:
+                    errors.append("Media Foundry Save recipe did not store a local recipe")
+                # Import invalid recipe file -> explicit rejection, current recipe unchanged.
+                mf_bad_recipe = mf_recipe_path.parent / "bad-recipe.json"
+                mf_bad_recipe.write_text(json.dumps({"schema": "wasmtastic.mediafoundry-recipe/v0.1", "id": "bad", "name": "Bad", "operations": [{"id": "op", "type": "exec", "enabled": True, "params": {"args": ["-i"]}}]}), encoding="utf-8")
+                page.locator("#mf-recipe-import").set_input_files(str(mf_bad_recipe))
+                if not wait_js_condition(page, "() => /rejected/i.test(document.querySelector('#mf-recipe-status').textContent || '') && window.__mediaFoundry.state.recipe.id === 'ai-knowledge-extraction'", 8):
+                    errors.append(f"Media Foundry invalid recipe import was not rejected safely: {page.locator('#mf-recipe-status').text_content()!r}")
+                # Import valid exported recipe -> loads.
+                page.locator("#mf-recipe-import").set_input_files(str(mf_recipe_path))
+                if not wait_js_condition(page, "() => /imported and validated/i.test(document.querySelector('#mf-recipe-status').textContent || '') && window.__mediaFoundry.state.recipe.id === 'ai-knowledge-extraction'", 8):
+                    errors.append(f"Media Foundry valid recipe import failed: {page.locator('#mf-recipe-status').text_content()!r}")
+
+                # Process selected 12 s demo with mandatory knowledge-extraction preset.
+                page.locator("#btn-process-selected").click()
+                if not wait_js_condition(page, "() => window.__mediaFoundry.state.recipeRunning === true", 3):
+                    page.wait_for_timeout(120)
+                mf_proc_done = wait_js_condition(page, "() => !window.__mediaFoundry.state.recipeRunning && window.__mediaFoundry.state.items[0].status === 'done'", 75)
+                mf_item0 = page.evaluate("""() => { const i = window.__mediaFoundry.state.items[0]; return { status: i.status, error: i.error, stats: i.stats, outputs: i.outputs.map(o => ({ role: o.role, file: o.file, downloadName: o.downloadName, size: o.size, sha256: o.sha256, durationSec: o.durationSec, width: o.width, height: o.height, fps: o.fps, probe: o.probe, checks: o.verification?.checks, ok: o.verification?.ok, frames: o.frames, segmentIndex: o.segmentIndex, sourceStartSec: o.sourceStartSec, sourceEndSec: o.sourceEndSec })), manifest: i.manifest }; }""")
+                if not mf_proc_done or mf_item0.get("status") != "done":
+                    errors.append(f"Media Foundry knowledge-extraction recipe failed: {mf_item0.get('status')} {mf_item0.get('error')} {page.locator('#mf-run-status').text_content()!r}")
+                mf_outputs0 = {o["file"]: o for o in mf_item0.get("outputs", [])}
+                for needed_file in ("primary.mp4", "audio.mp3", "contact-sheet.png", "segment-000.mp4", "segment-001.mp4", "segment-002.mp4"):
+                    if needed_file not in mf_outputs0:
+                        errors.append(f"Media Foundry knowledge-extraction output missing {needed_file}; got {list(mf_outputs0)}")
+                for out in mf_outputs0.values():
+                    if not out.get("ok"):
+                        errors.append(f"Media Foundry output {out.get('file')} did not carry independent verification ok")
+                mf_primary_meta = mf_outputs0.get("primary.mp4") or {}
+                if mf_primary_meta.get("width") != 640 or mf_primary_meta.get("height") != 360 or mf_primary_meta.get("fps") != 15 or mf_primary_meta.get("durationSec") is None or abs((mf_primary_meta.get("durationSec") or 0) - 12) > 0.5:
+                    errors.append(f"Media Foundry primary output properties unexpected: {mf_primary_meta}")
+                if (mf_primary_meta.get("probe") or {}).get("videoCodec") != "h264" or (mf_primary_meta.get("probe") or {}).get("audioCodec") != "aac":
+                    errors.append(f"Media Foundry primary output codec unexpected: {mf_primary_meta.get('probe')}")
+                if mf_primary_meta.get("size", 0) >= 706363:
+                    errors.append(f"Media Foundry knowledge-extraction primary should be smaller than the 706363 B source: {mf_primary_meta.get('size')}")
+                mf_stats0 = mf_item0.get("stats") or {}
+                for stat_key in ("totalMs", "commandMs", "probeMs", "sourceBytes", "outputBytes", "workerInitMs"):
+                    if not isinstance(mf_stats0.get(stat_key), (int, float)) or mf_stats0.get(stat_key) <= 0:
+                        errors.append(f"Media Foundry processing telemetry missing {stat_key}: {mf_stats0}")
+
+                # Download and independently verify primary MP4, audio MP3, contact sheet PNG, manifest JSON and ZIP.
+                mf_tmp = pathlib.Path(tempfile.mkdtemp(prefix="mf-verify-"))
+                mf_iid = page.evaluate("() => window.__mediaFoundry.state.items[0].id")
+
+                def mf_download(selector: str, filename: str) -> bytes:
+                    with page.expect_download(timeout=30000) as dl:
+                        page.locator(selector).click()
+                    target = mf_tmp / filename
+                    dl.value.save_as(str(target))
+                    return target.read_bytes()
+
+                mf_primary_bytes = mf_download(f'#mf-results [data-result-item="{mf_iid}"] button[data-download-file="primary.mp4"]', "primary.mp4")
+                mf_mp4 = mp4_box_info(mf_primary_bytes)
+                if not mf_mp4 or not mf_mp4["hasFtyp"] or not mf_mp4["hasMoov"] or not mf_mp4["hasMdat"] or not mf_mp4["hasAvc1"] or not mf_mp4["hasMp4a"] or mf_mp4["durationSec"] is None or abs(mf_mp4["durationSec"] - 12.0) > 0.5:
+                    errors.append(f"Media Foundry downloaded primary MP4 failed independent box/duration parse: {mf_mp4}")
+                if hashlib.sha256(mf_primary_bytes).hexdigest() != mf_primary_meta.get("sha256"):
+                    errors.append("Media Foundry downloaded primary MP4 SHA-256 does not match displayed output hash")
+                mf_audio_bytes = mf_download(f'#mf-results [data-result-item="{mf_iid}"] button[data-download-file="audio.mp3"]', "audio.mp3")
+                if len(mf_audio_bytes) < 50000 or not is_mp3(mf_audio_bytes) or (mf_outputs0.get("audio.mp3") or {}).get("probe", {}).get("audioCodec") != "mp3":
+                    errors.append(f"Media Foundry downloaded audio sidecar invalid MP3: {len(mf_audio_bytes)} bytes head={mf_audio_bytes[:12]!r}")
+                mf_sheet_bytes = mf_download(f'#mf-results [data-result-item="{mf_iid}"] button[data-download-file="contact-sheet.png"]', "contact-sheet.png")
+                mf_sheet_size = png_header_size(mf_sheet_bytes)
+                mf_expected_sheet_size = (16 * 2 + 3 * 320 + 2 * 12, 16 * 2 + 34 + 2 * (180 + 24) + 12)
+                if mf_sheet_size != mf_expected_sheet_size:
+                    errors.append(f"Media Foundry contact sheet PNG dimensions unexpected: {mf_sheet_size} expected {mf_expected_sheet_size}")
+                mf_manifest_bytes = mf_download(f'#mf-results [data-result-item="{mf_iid}"] button[data-download-manifest="1"]', "manifest.json")
+                mf_manifest_json = json.loads(mf_manifest_bytes.decode("utf-8"))
+                if mf_manifest_json.get("schema") != "wasmtastic.mediafoundry-manifest/v0.1" or mf_manifest_json.get("engineVersion") != "wasmtastic-mediafoundry/0.1.0":
+                    errors.append(f"Media Foundry manifest schema unexpected: {mf_manifest_json.get('schema')}")
+                mf_mf = mf_manifest_json
+                if (mf_mf.get("network") or {}).get("mediaEgressBytes") != 0:
+                    errors.append("Media Foundry manifest network mediaEgressBytes must be 0")
+                if (mf_mf.get("source") or {}).get("sha256") != "b4ea8f2970ba74912c99891ab28196305c7d5479560584dd70f8333aeb541208" or (mf_mf.get("source") or {}).get("sizeBytes") != 706363:
+                    errors.append(f"Media Foundry manifest source provenance unexpected: {mf_mf.get('source')}")
+                if (mf_mf.get("recipe") or {}).get("id") != "ai-knowledge-extraction" or len((mf_mf.get("recipe") or {}).get("operations", [])) != 7:
+                    errors.append("Media Foundry manifest recipe summary unexpected")
+                mf_mf_segments = mf_mf.get("segments") or []
+                if len(mf_mf_segments) != 3 or abs((mf_mf_segments[0].get("sourceStartSec") or 0) - 0) > 0.01 or abs((mf_mf_segments[1].get("sourceStartSec") or 0) - 5.0) > 0.15 or abs((mf_mf_segments[2].get("sourceStartSec") or 0) - 10.0) > 0.2:
+                    errors.append(f"Media Foundry manifest segment timeline unexpected: {mf_mf_segments}")
+                mf_mf_sheet = mf_mf.get("contactSheet") or {}
+                if mf_mf_sheet.get("columns") != 3 or mf_mf_sheet.get("tileWidth") != 320 or mf_mf_sheet.get("tileHeight") != 180 or [f.get("sourceTimeSec") for f in mf_mf_sheet.get("frames", [])] != [0, 3, 6, 9]:
+                    errors.append(f"Media Foundry manifest contact-sheet metadata unexpected: {mf_mf_sheet}")
+                if not all(o.get("verification", {}).get("ok") for o in mf_mf.get("outputs", [])):
+                    errors.append("Media Foundry manifest contains an unverified output")
+                if any((o.get("codec") or {}) and o.get("role") == "primary" and o["codec"].get("container") != "MP4 / MOV family" for o in mf_mf.get("outputs", [])):
+                    errors.append("Media Foundry manifest primary codec container unexpected")
+                mf_zip_bytes = mf_download("#btn-download-zip", "media-foundry.zip")
+                mf_zip_path = mf_tmp / "media-foundry.zip"
+                mf_zip_hashes: dict[str, str] = {}
+                try:
+                    with zipfile.ZipFile(mf_zip_path) as zf:
+                        if zf.testzip() is not None:
+                            errors.append("Media Foundry ZIP failed CRC test")
+                        mf_zip_names = zf.namelist()
+                        for required_entry in (
+                            "broadcast-test-card/outputs/output.mp4",
+                            "broadcast-test-card/outputs/audio.mp3",
+                            "broadcast-test-card/outputs/contact-sheet.png",
+                            "broadcast-test-card/manifest.json",
+                            "originals/broadcast-test-card/broadcast-test-card.webm",
+                            "batch-manifest.json",
+                            "README.txt",
+                        ):
+                            if required_entry not in mf_zip_names:
+                                errors.append(f"Media Foundry ZIP missing {required_entry}; got {mf_zip_names[:12]}")
+                        mf_zip_batch = json.loads(zf.read("batch-manifest.json").decode("utf-8"))
+                        if mf_zip_batch.get("schema") != "wasmtastic.mediafoundry-manifest/v0.1" or (mf_zip_batch.get("network") or {}).get("mediaEgressBytes") != 0:
+                            errors.append("Media Foundry ZIP batch-manifest schema/egress unexpected")
+                        mf_zip_seg = [n for n in mf_zip_names if "/outputs/part-" in n]
+                        if len(mf_zip_seg) != 3:
+                            errors.append(f"Media Foundry ZIP should contain 3 segment MP4s, got {mf_zip_seg}")
+                        for seg_name in mf_zip_seg:
+                            seg_info = mp4_box_info(zf.read(seg_name))
+                            if not seg_info or not seg_info["hasFtyp"] or seg_info["durationSec"] is None or seg_info["durationSec"] <= 0 or seg_info["durationSec"] > 5.8:
+                                errors.append(f"Media Foundry ZIP segment {seg_name} invalid independent MP4 parse: {seg_info}")
+                        orig_sha = hashlib.sha256(zf.read("originals/broadcast-test-card/broadcast-test-card.webm")).hexdigest()
+                        if orig_sha != "b4ea8f2970ba74912c99891ab28196305c7d5479560584dd70f8333aeb541208":
+                            errors.append("Media Foundry ZIP included original is not byte-identical to synthetic source")
+                        mf_zip_hashes = {n: hashlib.sha256(zf.read(n)).hexdigest() for n in mf_zip_names if n.endswith((".mp4", ".mp3", ".png"))}
+                except zipfile.BadZipFile as zip_exc:
+                    errors.append(f"Media Foundry ZIP invalid: {zip_exc}")
+
+                # Batch with mixed media: video files succeed, audio-only file fails explicitly under video recipe.
+                page.locator("#btn-process-all").click()
+                if not wait_js_condition(page, "() => window.__mediaFoundry.state.recipeRunning === true", 3):
+                    page.wait_for_timeout(100)
+                mf_batch_done = wait_js_condition(page, "() => !window.__mediaFoundry.state.recipeRunning && window.__mediaFoundry.state.items.every(i => ['done','error','cancelled'].includes(i.status))", 120)
+                mf_batch = page.evaluate("() => window.__mediaFoundry.state.items.map(i => ({ id: i.id, name: i.name, status: i.status, error: i.error, outputs: i.outputs.length }))")
+                if not mf_batch_done or [i["status"] for i in mf_batch] != ["done", "done", "error"]:
+                    errors.append(f"Media Foundry batch processing/error isolation unexpected: {mf_batch}")
+                if not any("video" in (i.get("error") or "").lower() for i in mf_batch if i["name"] == "field-tone.wav"):
+                    errors.append(f"Media Foundry audio-only source error under video recipe not explicit: {mf_batch}")
+                if page.locator("#btn-retry-failed").is_disabled():
+                    errors.append("Media Foundry retry failed/cancelled button should be enabled after a failed item")
+
+                # Audio-only outputs: MP3 (preset), WAV, OGG and WebM output family.
+                mf_audio_item = page.evaluate("() => window.__mediaFoundry.state.items[2].id")
+                page.locator(f'#mf-queue [data-item-select="{mf_audio_item}"]').click()
+                page.wait_for_timeout(150)
+                page.locator("#mf-preset").select_option("audio-extract")
+                page.locator("#btn-load-preset").click()
+                if not wait_js_condition(page, "() => window.__mediaFoundry.state.recipe.id === 'audio-extract' && window.__mediaFoundry.state.recipeValid", 5):
+                    errors.append("Media Foundry audio-extract preset did not load")
+                page.locator("#btn-process-selected").click()
+                if not wait_js_condition(page, "() => !window.__mediaFoundry.state.recipeRunning && window.__mediaFoundry.state.items[2].status === 'done'", 45):
+                    errors.append(f"Media Foundry audio-extract MP3 failed: {page.locator('#mf-run-status').text_content()!r}")
+                mf_mp3_bytes = mf_download(f'#mf-results [data-result-item="{mf_audio_item}"] button[data-download-file="primary.mp3"]', "tone.mp3")
+                if not is_mp3(mf_mp3_bytes) or (len(mf_mp3_bytes) < 10000):
+                    errors.append(f"Media Foundry MP3 audio output invalid: {len(mf_mp3_bytes)} bytes")
+                # Change output container declaratively to WAV then OGG.
+                for fmt, ext, checker in (("wav", "wav", "wave"), ("ogg", "ogg", "ogg")):
+                    page.evaluate("""(fmt) => { const sel = document.querySelector('[data-op-id="op-format"] select[data-op-param="container"]'); sel.value = fmt; sel.dispatchEvent(new Event('change', { bubbles: true })); }""", fmt)
+                    page.wait_for_timeout(120)
+                    page.locator("#btn-process-selected").click()
+                    if not wait_js_condition(page, f"() => !window.__mediaFoundry.state.recipeRunning && window.__mediaFoundry.state.items[2].status === 'done' && window.__mediaFoundry.state.items[2].outputs.some(o => o.file === 'primary.{ext}')", 45):
+                        errors.append(f"Media Foundry audio-only {fmt.upper()} output did not complete: {page.locator('#mf-run-status').text_content()!r}")
+                    if fmt == "wav":
+                        wav_bytes = mf_download(f'#mf-results [data-result-item="{mf_audio_item}"] button[data-download-file="primary.wav"]', "tone.wav")
+                        winfo = wav_info(wav_bytes)
+                        if not winfo or winfo["format"]["sampleRate"] != 48000 or winfo["format"]["bitsPerSample"] != 16 or winfo["format"]["channels"] != 1 or winfo["durationSec"] is None or abs(winfo["durationSec"] - 4.0) > 0.15:
+                            errors.append(f"Media Foundry WAV output failed independent RIFF parse: {winfo}")
+                    else:
+                        ogg_bytes = mf_download(f'#mf-results [data-result-item="{mf_audio_item}"] button[data-download-file="primary.ogg"]', "tone.ogg")
+                        if not is_ogg(ogg_bytes):
+                            errors.append(f"Media Foundry OGG output failed independent OggS/OpusHead check: {ogg_bytes[:20]!r}")
+                mf_webm_item = page.evaluate("() => window.__mediaFoundry.state.items[1].id")
+                page.locator(f'#mf-queue [data-item-select="{mf_webm_item}"]').click()
+                page.wait_for_timeout(150)
+                page.locator("#mf-preset").select_option("webm-open")
+                page.locator("#btn-load-preset").click()
+                if not wait_js_condition(page, "() => window.__mediaFoundry.state.recipe.id === 'webm-open' && window.__mediaFoundry.state.recipeValid", 5):
+                    errors.append("Media Foundry webm-open preset did not load")
+                page.locator("#btn-process-selected").click()
+                if not wait_js_condition(page, "() => !window.__mediaFoundry.state.recipeRunning && window.__mediaFoundry.state.items[1].status === 'done' && window.__mediaFoundry.state.items[1].outputs.some(o => o.file === 'primary.webm')", 75):
+                    errors.append(f"Media Foundry WebM output did not complete: {page.locator('#mf-run-status').text_content()!r}")
+                mf_webm_bytes = mf_download(f'#mf-results [data-result-item="{mf_webm_item}"] button[data-download-file="primary.webm"]', "second.webm")
+                mf_webm_out = page.evaluate("() => { const i = window.__mediaFoundry.state.items[1]; const o = i.outputs.find(x => x.file === 'primary.webm'); return { ok: o?.verification?.ok, probe: o?.probe, duration: o?.durationSec, size: o?.size, error: i.error }; }")
+                if mf_webm_bytes[:4] != b"\x1aE\xdf\xa3" or not mf_webm_out.get("ok") or (mf_webm_out.get("probe") or {}).get("videoCodec") != "vp8" or (mf_webm_out.get("probe") or {}).get("audioCodec") != "opus":
+                    errors.append(f"Media Foundry WebM output verification unexpected: {mf_webm_out} head={mf_webm_bytes[:8]!r}")
+
+                # Combine 2 compatible video clips.
+                page.locator("#mf-combine-mf-1").check()
+                page.locator("#mf-combine-mf-2").check()
+                if not page.locator("#btn-combine").is_enabled():
+                    errors.append("Media Foundry combine button did not enable for two compatible video clips")
+                page.locator("#btn-combine").click()
+                if not wait_js_condition(page, "() => window.__mediaFoundry.state.combineBusy === true", 3):
+                    page.wait_for_timeout(100)
+                mf_combine_done = wait_js_condition(page, "() => !window.__mediaFoundry.state.combineBusy && window.__mediaFoundry.state.combined.length === 1", 75)
+                mf_combined = page.evaluate("() => { const c = window.__mediaFoundry.state.combined[0]; return c ? { name: c.name, size: c.size, durationSec: c.durationSec, width: c.width, height: c.height, hasAudio: c.hasAudio, sha256: c.sha256, ok: c.verification.ok, sources: c.sources.map(s => s.name), checks: c.verification.checks.length } : null; }")
+                if not mf_combine_done or not mf_combined or not mf_combined.get("ok") or mf_combined.get("width") != 960 or mf_combined.get("height") != 540 or mf_combined.get("durationSec") is None or abs(mf_combined["durationSec"] - 18.016) > 1.0 or not mf_combined.get("hasAudio"):
+                    errors.append(f"Media Foundry combine output unexpected: {mf_combined} status={page.locator('#mf-combine-status').text_content()!r}")
+                mf_combined_bytes = mf_download("#mf-results button[data-download-combined]", "combined.mp4")
+                mf_combined_mp4 = mp4_box_info(mf_combined_bytes)
+                if not mf_combined_mp4 or not mf_combined_mp4["hasAvc1"] or not mf_combined_mp4["hasMp4a"] or mf_combined_mp4["durationSec"] is None or abs(mf_combined_mp4["durationSec"] - 18.0) > 1.2:
+                    errors.append(f"Media Foundry combined MP4 independent parse unexpected: {mf_combined_mp4}")
+
+                # Benchmark: init phases, native vs FFmpeg measurements, memory honesty, JSON export.
+                page.locator("#btn-run-benchmark").click()
+                if not wait_js_condition(page, "() => Boolean(window.__mediaFoundry.state.benchmark) && !window.__mediaFoundry.state.benchmarkRunning", 60):
+                    errors.append(f"Media Foundry benchmark did not finish: {page.locator('#mf-benchmark-status').text_content()!r}")
+                mf_bench = page.evaluate("() => window.__mediaFoundry.state.benchmark")
+                if not mf_bench or mf_bench.get("schema") != "wasmtastic.mediafoundry-benchmark/v0.1":
+                    errors.append(f"Media Foundry benchmark schema missing: {str(mf_bench)[:160]}")
+                else:
+                    bres = {r["id"]: r for r in mf_bench.get("results", [])}
+                    if set(bres) != {"native-metadata", "ffmpeg-probe", "native-thumbnail", "ffmpeg-thumbnail"} or not bres["ffmpeg-probe"].get("ok") or not bres["native-metadata"].get("ok") or not bres["ffmpeg-thumbnail"].get("ok"):
+                        errors.append(f"Media Foundry benchmark result set unexpected: {mf_bench.get('results')}")
+                    if (mf_bench.get("engine", {}).get("init") or {}).get("wasmGzBytes") != 12153409 or (mf_bench.get("engine", {}).get("init") or {}).get("wasmDecodedBytes") != 34716119:
+                        errors.append("Media Foundry benchmark init payload provenance unexpected")
+                    if (mf_bench.get("memory") or {}).get("exactWasmLinearMemoryBytes") is not None or "linear memory" not in ((mf_bench.get("memory") or {}).get("note") or "").lower():
+                        errors.append(f"Media Foundry benchmark memory transparency unexpected: {mf_bench.get('memory')}")
+                    if (mf_bench.get("network") or {}).get("mediaEgressBytes") != 0 or (mf_bench.get("network") or {}).get("externalRequests") != 0:
+                        errors.append("Media Foundry benchmark network egress fields unexpected")
+                with page.expect_download(timeout=15000) as mf_bench_dl:
+                    page.locator("#btn-export-benchmark").click()
+                mf_bench_path = mf_tmp / "benchmark.json"
+                mf_bench_dl.value.save_as(str(mf_bench_path))
+                mf_bench_export = json.loads(mf_bench_path.read_text(encoding="utf-8"))
+                if mf_bench_export.get("schema") != "wasmtastic.mediafoundry-benchmark/v0.1":
+                    errors.append("Media Foundry exported benchmark JSON schema unexpected")
+
+                # Optional BYOK AI recipe drafting (intercepted): strict validation, explicit Apply/Reject, no media/filename leaks.
+                page.evaluate("() => { document.querySelector('.mf-ai-config').open = true; }")
+                page.wait_for_timeout(120)
+                page.locator("#mf-ai-config #key-input").fill("sk-or-v1-" + "mediafoundrytest0000")
+                page.locator("#mf-ai-config #save-btn").click()
+                page.wait_for_timeout(150)
+                if "0000" not in (page.locator("#mf-ai-config #fp").text_content() or ""):
+                    errors.append("Media Foundry AI session key was not saved")
+                page.locator("#mf-ai-config #mock-btn").click()
+                if not wait_js_condition(page, "() => (document.querySelector('#mf-ai-config')?.shadowRoot?.querySelectorAll('#model-select option').length || 0) > 0", 10):
+                    errors.append("Media Foundry mock model catalog did not populate")
+                if page.locator("#mf-ai-include-recipe").is_checked():
+                    errors.append("Media Foundry AI include-current-recipe option should default off")
+                page.locator("#mf-ai-request").fill("Make a compact 640 wide MP4 at 15 fps with a thumbnail. BAD_CANDIDATE")
+                openrouter_bodies.clear()
+                page.locator("#btn-ai-generate").click()
+                if not wait_js_condition(page, "() => document.getElementById('btn-ai-generate').disabled === false", 20):
+                    errors.append("Media Foundry invalid AI candidate request did not settle")
+                if not page.locator("#btn-ai-apply").is_disabled() or page.evaluate("() => window.__mediaFoundry.state.recipe.id") != "webm-open":
+                    errors.append("Media Foundry invalid AI candidate was not rejected without applying")
+                if "rejected" not in (page.locator("#mf-ai-output").text_content() or "").lower():
+                    errors.append("Media Foundry invalid AI candidate did not show local validation errors")
+                page.locator("#mf-ai-request").fill("Make a compact 640 wide MP4 at 15 fps with a thumbnail.")
+                page.locator("#mf-ai-include-recipe").check()
+                openrouter_bodies.clear()
+                page.locator("#btn-ai-generate").click()
+                if not wait_js_condition(page, "() => document.getElementById('btn-ai-generate').disabled === false && document.getElementById('btn-ai-apply').disabled === false", 20):
+                    errors.append(f"Media Foundry valid AI candidate not ready: {page.locator('#mf-ai-status').text_content()!r}")
+                if not openrouter_bodies:
+                    errors.append("Media Foundry AI drafting did not send an OpenRouter request")
+                else:
+                    sent_mf = openrouter_bodies[-1]
+                    raw_mf = json.dumps(sent_mf)
+                    rf_mf = sent_mf.get("response_format", {})
+                    if rf_mf.get("type") != "json_schema" or rf_mf.get("json_schema", {}).get("name") != "media_foundry_recipe_candidate":
+                        errors.append(f"Media Foundry AI request missing strict media_foundry_recipe_candidate schema: {rf_mf.get('type')}")
+                    for leaked in ("broadcast-test-card", "706363", "12.008", "sk-or-v1", "mediafoundrytest0000", "b64", "data:video", "audio/", "video/"):
+                        if leaked in raw_mf:
+                            errors.append(f"Media Foundry AI request leaked media/filename/credential token {leaked!r}")
+                    if "Current recipe parameters" not in raw_mf or "quality" not in raw_mf or "maxWidth" not in raw_mf:
+                        errors.append("Media Foundry opt-in recipe JSON was not included as operation names/numbers")
+                    if len(raw_mf) > 9000:
+                        errors.append(f"Media Foundry AI request unexpectedly large ({len(raw_mf)} chars); media bytes may have leaked")
+                if page.evaluate("() => window.__mediaFoundry.state.recipe.id") != "webm-open":
+                    errors.append("Media Foundry AI candidate applied before explicit Apply")
+                mf_ai_outputs_before = page.evaluate("() => window.__mediaFoundry.state.items.map(i => i.outputs.length)")
+                page.locator("#btn-ai-apply").click()
+                if not wait_js_condition(page, "() => window.__mediaFoundry.state.recipe.id === 'ai-compact-clip' && window.__mediaFoundry.state.recipe.operations.length === 4", 10):
+                    errors.append(f"Media Foundry AI recipe Apply failed: {page.locator('#mf-ai-status').text_content()!r}")
+                if page.evaluate("() => Boolean(window.__mediaFoundry.state.recipeRunning)") or page.evaluate("() => window.__mediaFoundry.state.items.map(i => i.outputs.length)") != mf_ai_outputs_before:
+                    errors.append("Media Foundry AI Apply must not auto-execute the recipe or alter existing outputs")
+                if "not been run" not in (page.locator("#mf-ai-status").text_content() or "").lower():
+                    errors.append("Media Foundry AI Apply should state the recipe has not been run")
+                page.locator("#mf-ai-request").fill("Make a compact 640 wide MP4 at 15 fps with a thumbnail.")
+                openrouter_bodies.clear()
+                page.locator("#btn-ai-generate").click()
+                if not wait_js_condition(page, "() => document.getElementById('btn-ai-apply').disabled === false", 20):
+                    errors.append("Media Foundry second valid AI candidate not ready for reject test")
+                page.locator("#btn-ai-reject").click()
+                if not page.locator("#btn-ai-apply").is_disabled() or page.evaluate("() => window.__mediaFoundry.state.recipe.id") != "ai-compact-clip":
+                    errors.append("Media Foundry AI Reject did not discard candidate/keep recipe")
+                page.locator("#mf-ai-include-recipe").uncheck()
+
+                # Malformed media, unsupported extension, oversize file, batch limit handling.
+                page.locator("#btn-clear-desk").click()
+                page.wait_for_timeout(150)
+                mf_notmedia = mf_tmp / "not-media.mp4"
+                mf_notmedia.write_text("this is not a media file\\n", encoding="utf-8")
+                mf_bad_ext = mf_tmp / "notes.txt"
+                mf_bad_ext.write_text("unsupported extension\\n", encoding="utf-8")
+                mf_big = mf_tmp / "too-big.mp4"
+                mf_big.touch()
+                os.truncate(mf_big, 101 * 1024 * 1024)
+                page.locator("#mf-file-upload").set_input_files([str(mf_notmedia), str(mf_bad_ext), str(mf_big)])
+                if not wait_js_condition(page, "() => window.__mediaFoundry.state.items.length === 1", 15):
+                    errors.append(f"Media Foundry intake limit/unsupported filtering unexpected: {page.evaluate('() => window.__mediaFoundry.state.items.map(i => i.name)')}")
+                mf_intake_status = page.locator("#mf-desk-status").text_content() or ""
+                if "unsupported" not in mf_intake_status.lower() or "exceeds" not in mf_intake_status.lower():
+                    errors.append(f"Media Foundry intake rejection messages missing: {mf_intake_status!r}")
+                page.evaluate("() => window.__mediaFoundry.loadPreset('ai-knowledge-extraction')")
+                page.locator("#btn-process-selected").click()
+                if not wait_js_condition(page, "() => !window.__mediaFoundry.state.recipeRunning && window.__mediaFoundry.state.items[0].status === 'error'", 45):
+                    errors.append(f"Media Foundry malformed media did not fail explicitly: {page.locator('#mf-run-status').text_content()!r}")
+                mf_malformed_err = page.evaluate("() => ({ status: window.__mediaFoundry.state.items[0].status, error: window.__mediaFoundry.state.items[0].error, outputs: window.__mediaFoundry.state.items[0].outputs.length })")
+                if mf_malformed_err.get("outputs") != 0 or "ffprobe" not in (mf_malformed_err.get("error") or "").lower():
+                    errors.append(f"Media Foundry malformed probe error unexpected: {mf_malformed_err}")
+                # Seven small files -> batch limit six.
+                page.locator("#btn-clear-desk").click()
+                page.wait_for_timeout(150)
+                mf_small_files = []
+                mf_tone_src = pathlib.Path(ROOT) / "experiments" / "media-foundry" / "demo" / "field-tone.wav"
+                for idx in range(7):
+                    dest = mf_tmp / f"tone-{idx}.wav"
+                    shutil.copyfile(mf_tone_src, dest)
+                    mf_small_files.append(str(dest))
+                page.locator("#mf-file-upload").set_input_files(mf_small_files)
+                if not wait_js_condition(page, "() => window.__mediaFoundry.state.items.length === 6", 20):
+                    errors.append(f"Media Foundry 6-file batch cap unexpected: {page.evaluate('() => window.__mediaFoundry.state.items.length')}")
+                if "batch limit" not in (page.locator("#mf-desk-status").text_content() or "").lower():
+                    errors.append(f"Media Foundry 6-file limit message missing: {page.locator('#mf-desk-status').text_content()!r}")
+
+                # Cancellation terminates worker; subsequent processing recovers by lazy reloading and re-verifying the engine.
+                page.locator("#btn-load-demo").click()
+                if not wait_js_condition(page, "() => window.__mediaFoundry.state.items.length === 3 && window.__mediaFoundry.state.items.every(i => i.basic)", 20):
+                    errors.append("Media Foundry demo batch did not reload for cancellation test")
+                page.evaluate("() => window.__mediaFoundry.loadPreset('ai-knowledge-extraction')")
+                page.locator("#btn-process-selected").click()
+                if not wait_js_condition(page, "() => window.__mediaFoundry.state.recipeRunning === true", 3):
+                    page.wait_for_timeout(80)
+                page.locator("#btn-cancel").click()
+                mf_cancelled = wait_js_condition(page, "() => !window.__mediaFoundry.state.recipeRunning && window.__mediaFoundry.state.items[0].status === 'cancelled'", 15)
+                mf_cancel_state = page.evaluate("() => ({ ready: window.__mediaFoundry.state.engineReady, engine: Boolean(window.__mediaFoundry.state.engine), status: window.__mediaFoundry.state.items[0].status, error: window.__mediaFoundry.state.items[0].error, runStatus: document.querySelector('#mf-run-status')?.textContent || '', cancelDisabled: document.getElementById('btn-cancel').disabled })")
+                if not mf_cancelled or mf_cancel_state.get("ready") is not False or mf_cancel_state.get("engine") is not False or "cancelled" not in mf_cancel_state.get("runStatus", "").lower():
+                    errors.append(f"Media Foundry cancellation did not terminate worker/reset engine: {mf_cancel_state}")
+                if "cancelled" not in (mf_cancel_state.get("error") or "").lower():
+                    errors.append(f"Media Foundry cancelled item explanation missing: {mf_cancel_state.get('error')!r}")
+                page.locator("#btn-process-selected").click()
+                mf_recovered = wait_js_condition(page, "() => !window.__mediaFoundry.state.recipeRunning && window.__mediaFoundry.state.items[0].status === 'done' && window.__mediaFoundry.state.engineReady", 90)
+                mf_recover_state = page.evaluate("() => ({ status: window.__mediaFoundry.state.items[0].status, outputs: window.__mediaFoundry.state.items[0].outputs.length, ready: window.__mediaFoundry.state.engineReady, initMs: window.__mediaFoundry.state.engineInfo?.initMs })")
+                if not mf_recovered or mf_recover_state.get("outputs", 0) < 6:
+                    errors.append(f"Media Foundry did not recover after cancellation: {mf_recover_state} {page.locator('#mf-run-status').text_content()!r}")
+
+                # Responsive / accessibility checks on the populated Media Foundry page (guidance visible).
+                if page.locator("h1").count() != 1:
+                    errors.append(f"Media Foundry expected 1 <h1>, got {page.locator('h1').count()}")
+                mf_skips = page.evaluate("""() => {
+                  const hs = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).map(h => Number(h.tagName[1]));
+                  const skipped = [];
+                  for (let i = 1; i < hs.length; i++) if (hs[i] > hs[i-1] + 1) skipped.push(`h${hs[i-1]}->h${hs[i]}`);
+                  return skipped;
+                }""")
+                if mf_skips:
+                    errors.append(f"Media Foundry skipped heading levels: {mf_skips}")
+                mf_contrast = page.evaluate(CONTRAST_JS)
+                if mf_contrast["failures"]:
+                    errors.append(f"Media Foundry contrast failures: {mf_contrast['failures'][:8]}")
+                mf_overflows: dict[str, int] = {}
+                for w, h in VIEWPORTS:
+                    page.set_viewport_size({"width": w, "height": h})
+                    page.wait_for_timeout(120)
+                    diff = int(page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"))
+                    mf_overflows[f"{w}x{h}"] = diff
+                    if diff > 1:
+                        errors.append(f"Media Foundry horizontal overflow at {w}x{h}: {diff}px")
+                    if w == 390:
+                        mf_bad_targets = page.evaluate("""() => {
+                          const bad = [];
+                          for (const el of document.querySelectorAll('button, input:not([type="hidden"]), select, textarea')) {
+                            if (el.type === 'checkbox' || el.type === 'radio') continue;
+                            const r = el.getBoundingClientRect();
+                            const cs = getComputedStyle(el);
+                            if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || cs.display === 'none') continue;
+                            if (r.height < 43.5) bad.push({ tag: el.tagName, id: el.id, type: el.type, text: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30), h: Math.round(r.height * 10) / 10 });
+                          }
+                          return bad;
+                        }""")
+                        if mf_bad_targets:
+                            errors.append(f"Media Foundry mobile targets < 44px: {mf_bad_targets[:8]}")
+                page.set_viewport_size({"width": 1440, "height": 900})
+                mf_external = [u for u in mf_outbound if "openrouter.ai" not in u]
+                if mf_external:
+                    errors.append(f"Media Foundry leaked external requests: {mf_external}")
+                report["mediaFoundry"] = {
+                    "engine": "FFmpeg.wasm @ffmpeg/core 0.13.0 single-thread (FFmpeg 9.0.2)",
+                    "license": "GPL-2.0-or-later",
+                    "archiveBytes": 12153409,
+                    "decodedBytes": 34716119,
+                    "initMs": mf_ei.get("initMs"),
+                    "initPhasesMs": {"fetch": mf_ei.get("fetchMs"), "decompress": mf_ei.get("decompressMs"), "instantiate": mf_ei.get("instantiateMs")},
+                    "knowledgeExtraction": {
+                        "sourceBytes": 706363,
+                        "primaryBytes": mf_primary_meta.get("size"),
+                        "primaryDurationSec": mf_primary_meta.get("durationSec"),
+                        "segments": len(mf_mf_segments),
+                        "contactSheetFrames": len(mf_mf_sheet.get("frames", [])),
+                        "wallMs": mf_stats0.get("totalMs"),
+                        "commandMs": mf_stats0.get("commandMs"),
+                        "throughputX": mf_stats0.get("throughputX"),
+                        "zipEntries": len(mf_zip_names),
+                        "zipSha256VerifiedEntries": len(mf_zip_hashes),
+                    },
+                    "batch": mf_batch,
+                    "audioFormats": ["mp3", "wav (48 kHz 16-bit PCM after loudnorm resample)", "ogg (Opus)"],
+                    "webmOutput": mf_webm_out,
+                    "combined": mf_combined,
+                    "benchmark": {
+                        "schema": (mf_bench or {}).get("schema"),
+                        "results": [{k: r.get(k) for k in ("id", "ok", "elapsedMs")} for r in (mf_bench or {}).get("results", [])],
+                        "memoryExact": (mf_bench or {}).get("memory", {}).get("exactWasmLinearMemoryBytes"),
+                    },
+                    "ai": {"validated": True, "invalidRejected": True, "appliedNotRun": True, "rejected": True, "leakFree": True},
+                    "malformed": mf_malformed_err,
+                    "intakeLimits": {"unsupportedRejected": True, "oversizeRejected": True, "batchCap": 6},
+                    "cancellation": {"workerTerminated": mf_cancel_state.get("ready") is False, "recovered": mf_recovered},
+                    "overflowPx": mf_overflows,
+                    "contrastChecked": mf_contrast["checked"],
+                    "externalRequests": mf_external,
+                }
+                shutil.rmtree(mf_tmp, ignore_errors=True)
+                shutil.rmtree(mf_recipe_path.parent, ignore_errors=True)
+
                 # E2E Check J: Fresh-session portfolio usability, onboarding & documentation walkthroughs.
                 usability_report: dict[str, Any] = {"pages": {}, "experiments": {}}
 
@@ -4354,14 +5081,21 @@ def main(argv: list[str] | None = None) -> int:
                         "honest_wasm_caveat": "not automatically faster" in home_text.lower() and "not automatically" in home_text.lower(),
                         "research_question": "research question" in home_text.lower(),
                         "flow_foundry_evidence": "Flow Foundry" in home_text and "concrete step from separate tools" in home_text,
+                        "local_onnx_vs_remote_ai": "local onnx" in home_text.lower() and "remote ai" in home_text.lower(),
+                        "quick_pick_near_top": ux_page.locator("#quick-pick .quick-card").count() >= 6,
                         "architecture_svg": ux_page.locator("svg.arch-svg").count() >= 1,
                         "docs_links": all(ux_page.locator(f'a[href="{href}"]').count() >= 1 for href in ("/guide/", "/vision/", "/docs/")),
                     }
                     if not all(home_checks.values()):
                         errors.append(f"Homepage editorial narrative checks failed: {[k for k, v in home_checks.items() if not v]}")
                     home_cards = ux_page.locator(".cat-card")
-                    if home_cards.count() != 8:
-                        errors.append(f"Homepage expected 8 outcome-oriented experiment cards, got {home_cards.count()}")
+                    if home_cards.count() != 9:
+                        errors.append(f"Homepage expected 9 outcome-oriented experiment cards, got {home_cards.count()}")
+                    if ux_page.locator("#quick-pick .quick-card").count() < 6 or ux_page.locator('#quick-pick a[href="/experiments/media-foundry/"]').count() < 1:
+                        errors.append("Homepage quick-pick section near top missing experiment choices")
+                    if ux_page.locator("#quick-pick").count() and ux_page.locator("#quick-pick").bounding_box() and home_cards.count() and ux_page.locator("#catalog .cat-card").first.bounding_box():
+                        if int(ux_page.locator("#quick-pick").bounding_box()["y"]) > int(ux_page.locator("#catalog .cat-card").first.bounding_box()["y"]):
+                            errors.append("Homepage quick-pick is not above the full catalog")
                     else:
                         for idx in range(home_cards.count()):
                             card = home_cards.nth(idx)
@@ -4379,7 +5113,7 @@ def main(argv: list[str] | None = None) -> int:
                         "/guide/": ["WebAssembly", "JavaScript", "WebGPU", "BYOK", "Local processing versus cloud processing", "How saved workflows and recipes work", "Privacy boundaries", "Complete your first experiment", "How to interpret results"],
                         "/docs/": ["LEVEL 1", "LEVEL 2", "LEVEL 3", "User Guides", "Technical Reference", "Getting Started"],
                         "/vision/": ["research question", "Flow Foundry", "browser as a general-purpose computing platform", "Honest experimentation", "What would change our mind"],
-                        "/reference/": ["DuckDB-Wasm", "Z3", "Photon", "ONNX", "capability contracts", "Content-Security-Policy", "Reproducibility"],
+                        "/reference/": ["DuckDB-Wasm", "Z3", "Photon", "FFmpeg", "ONNX", "capability contracts", "Content-Security-Policy", "Reproducibility"],
                     }
                     for doc_path, tokens in doc_expectations.items():
                         ux_page.goto(f"{base}{doc_path}", wait_until="networkidle", timeout=30000)
@@ -4404,11 +5138,11 @@ def main(argv: list[str] | None = None) -> int:
                             if diff > 1:
                                 errors.append(f"Documentation page {doc_path} horizontal overflow at {vw}x{vh}: {diff}px")
                         if doc_path == "/guide/":
-                            for slug in ("agentforge", "local-audit-desk", "pixel-foundry", "constraint-engine", "emergence-lab", "papersignal", "flow-foundry", "terrascope"):
+                            for slug in ("agentforge", "local-audit-desk", "pixel-foundry", "constraint-engine", "emergence-lab", "papersignal", "flow-foundry", "terrascope", "media-foundry"):
                                 if ux_page.locator(f'a[href="/experiments/{slug}/"]').count() < 1:
                                     errors.append(f"Getting Started guide missing discovery link to {slug}")
                         if doc_path == "/docs/":
-                            for slug in ("agentforge", "local-audit-desk", "pixel-foundry", "constraint-engine", "emergence-lab", "papersignal", "flow-foundry", "terrascope"):
+                            for slug in ("agentforge", "local-audit-desk", "pixel-foundry", "constraint-engine", "emergence-lab", "papersignal", "flow-foundry", "terrascope", "media-foundry"):
                                 if ux_page.locator(f'a[href="/experiments/{slug}/#user-guide"]').count() < 1 or ux_page.locator(f'a[href="/experiments/{slug}/#first-run"]').count() < 1:
                                     errors.append(f"Documentation hub missing Level 2 guide/walkthrough links for {slug}")
                             if ux_page.locator('a[href="/reference/"]').count() < 1:
@@ -4433,6 +5167,7 @@ def main(argv: list[str] | None = None) -> int:
                     ("papersignal", "Paper Signal"),
                     ("flow-foundry", "Flow Foundry"),
                     ("terrascope", "TerraScope"),
+                    ("media-foundry", "Media"),
                 ]
                 for slug, title_token in ux_labs:
                     lctx = ux_new_context()
@@ -4456,7 +5191,7 @@ def main(argv: list[str] | None = None) -> int:
                             errors.append(f"Usability: {slug} needs at least 2 contextual help blocks")
                         if lpage.locator('a[href="/docs/"], a[href="/guide/"]').count() < 1:
                             errors.append(f"Usability: {slug} onboarding missing documentation links")
-                        if title_token.lower() not in (lpage.locator("h1").first.text_content() or "").lower() and slug not in ("agentforge", "papersignal", "flow-foundry", "terrascope", "emergence-lab", "constraint-engine", "pixel-foundry", "local-audit-desk"):
+                        if title_token.lower() not in (lpage.locator("h1").first.text_content() or "").lower() and slug not in ("agentforge", "papersignal", "flow-foundry", "terrascope", "media-foundry", "emergence-lab", "constraint-engine", "pixel-foundry", "local-audit-desk"):
                             errors.append(f"Usability: {slug} heading mismatch")
                         # Start guided demo
                         lpage.locator("#first-run [data-walkthrough-start]").click()

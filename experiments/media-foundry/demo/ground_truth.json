@@ -1,0 +1,125 @@
+{
+  "schema": "wasmtastic.mediafoundry-groundtruth/v0.1",
+  "synthetic": true,
+  "origin": "Generated locally for WASMtastic WT-009 with system ffmpeg lavfi synthetic sources (testsrc2/smptebars, sine, drawtext). No third-party footage, music, voice or trademarks.",
+  "generator": "tools/generate_media_foundry_fixtures.py",
+  "files": [
+    {
+      "name": "broadcast-test-card.webm",
+      "kind": "video",
+      "bytes": 706363,
+      "sha256": "b4ea8f2970ba74912c99891ab28196305c7d5479560584dd70f8333aeb541208",
+      "synthetic": true,
+      "description": "12 s synthetic SMPTE-style color bars, moving sweep and timecode slate with 440 Hz + 660 Hz stereo tones; VP9/Opus 960x540 24 fps"
+    },
+    {
+      "name": "second-reel.webm",
+      "kind": "video",
+      "bytes": 80255,
+      "sha256": "eba0503ebe3c526ac0a0a555d60b08cc5f27fb3a93187499a5e678fe9a0677c3",
+      "synthetic": true,
+      "description": "6 s synthetic secondary color-block reel with 880 Hz mono tone; VP9/Opus 640x360 24 fps"
+    },
+    {
+      "name": "field-tone.wav",
+      "kind": "audio",
+      "bytes": 352878,
+      "sha256": "f2a511bb4a025a868b8a50c931889c1919d63c3ff2d8eef790648ad3061fd51f",
+      "synthetic": true,
+      "description": "4 s synthetic 330 Hz mono reference tone; 44.1 kHz 16-bit PCM WAV"
+    }
+  ],
+  "recipeExpectations": {
+    "ai-knowledge-extraction": {
+      "source": "broadcast-test-card.webm",
+      "primary": {
+        "container": "mp4",
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "width": 640,
+        "height": 360,
+        "fps": 15,
+        "durationSec": 12.0,
+        "durationToleranceSec": 0.5
+      },
+      "audioSidecar": {
+        "container": "mp3",
+        "audioCodec": "mp3",
+        "durationSec": 12.0,
+        "durationToleranceSec": 0.65
+      },
+      "segments": {
+        "count": 3,
+        "maxSegmentSec": 5.8,
+        "sourceRelativeCumulativeSec": 12.0,
+        "toleranceSec": 0.9
+      },
+      "contactSheet": {
+        "frames": 4,
+        "sourceTimesSec": [
+          0,
+          3,
+          6,
+          9
+        ],
+        "columns": 3,
+        "tileWidth": 320,
+        "tileHeight": 180
+      },
+      "manifestSchema": "wasmtastic.mediafoundry-manifest/v0.1",
+      "maxPrimaryBytesToSourceRatio": 1.0,
+      "sizeObservation": "Measured browser output is ~0.36 MB vs 0.71 MB source on the synthetic clip; this is an observation, not a universal compression claim."
+    },
+    "web-video-compact": {
+      "source": "broadcast-test-card.webm",
+      "primary": {
+        "container": "mp4",
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "width": 960,
+        "height": 540,
+        "fps": 24,
+        "durationSec": 12.0,
+        "durationToleranceSec": 0.5
+      },
+      "thumbnail": {
+        "format": "png",
+        "width": 640,
+        "height": 360,
+        "sourceTimeSec": 1.0
+      }
+    },
+    "product-highlight": {
+      "source": "broadcast-test-card.webm",
+      "primary": {
+        "container": "mp4",
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "width": 960,
+        "height": 540,
+        "fps": 24,
+        "durationSec": 6.0,
+        "durationToleranceSec": 0.45
+      },
+      "thumbnail": {
+        "format": "png",
+        "width": 480,
+        "height": 270,
+        "sourceTimeSec": 1.0
+      }
+    },
+    "webm-open": {
+      "source": "second-reel.webm",
+      "primary": {
+        "container": "webm",
+        "videoCodec": "vp8",
+        "audioCodec": "opus",
+        "width": 640,
+        "height": 360,
+        "fps": 24,
+        "durationSec": 6.0,
+        "durationToleranceSec": 0.5
+      }
+    }
+  }
+}
